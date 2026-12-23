@@ -30,6 +30,7 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Xoay camera | Chuột |
 | Đánh thường | Chuột trái |
 | Ba chiêu | Q, E, R |
+| Giữ R rồi thả (Vạn Tinh Triều Bái) | Niệm 1, 3 hoặc 5 giây, thả ra thì 2 giây sau cột sáng giáng; lướt để hủy |
 | Lướt | Shift |
 | Nhảy, bấm lần nữa trên không để ngự kiếm | Phím Cách |
 | Mở bảng chọn chiêu | Tab |

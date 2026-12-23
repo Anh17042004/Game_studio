@@ -83,6 +83,7 @@ func fire(b: StringName) -> void:
 		note("Đã học %s. Bấm lần nữa để dùng" % Spells.LIST[near]["name"], 2.4)
 	else:
 		var was := player.flying
+		player.hold(b)
 		player.press(b)
 		if player.flying and not was:
 			note("Giữ Nhảy để bay lên, chạm nhẹ để đáp xuống")
@@ -146,6 +147,7 @@ func _up(id: int) -> void:
 		player.release_jump()
 	if _held.get(id, &"") == &"attack":
 		player.hold_attack = false
+	player.release(_held.get(id, &""))
 	_held.erase(id)
 
 
@@ -162,7 +164,7 @@ func _drag(id: int, p: Vector2, rel: Vector2) -> void:
 			_pinch = d
 		else:
 			rig.look(rel * 0.0052)
-	elif _held.get(id, &"") == &"attack":
+	elif _held.get(id, &"") == &"attack" or (player.charge != &"" and _held.get(id, &"") == player.charge):
 		rig.look(rel * 0.0052)      # giữ nút đánh rồi kéo để vừa đánh vừa xoay
 
 
@@ -227,6 +229,8 @@ func _draw() -> void:
 			_text(p + Vector2(0, 9), "%.1f" % left, 24, Color.WHITE)
 		elif not touch_mode and BUTTONS[b][2] != "":
 			_text(p + Vector2(0, r + 18), BUTTONS[b][2], 14, Color(1, 1, 1, 0.65))
+	if player.charge != &"":
+		_draw_charge(at(player.charge), BUTTONS[player.charge][1])
 	if touch_mode:
 		var c := _stick_from if _stick_id >= 0 else Vector2(165, size.y - 165)
 		draw_circle(c, 78, Color(0.05, 0.07, 0.09, 0.28), true, -1.0, true)
@@ -245,6 +249,21 @@ func _draw() -> void:
 	_text(w.get_center() + Vector2(0, 6), "Chọn chiêu" + ("" if touch_mode else "  (Tab)"), 16, Color(1, 0.90, 0.68, 0.95))
 	if _note_t > 0.0 and duel.wait <= 0.0 and player.arena.shout.is_empty():
 		_text(Vector2(size.x / 2, 130), _note, 24, Color(1, 0.92, 0.75, minf(_note_t * 2.0, 1.0)))
+
+
+## Vòng niệm quanh nút: ba mốc 1, 3, 5 giây; giữa màn hình ghi đang ở mức mấy.
+func _draw_charge(p: Vector2, r: float) -> void:
+	var t := player.charge_t
+	var lv := int(t >= VanTinh.STEP[0]) + int(t >= VanTinh.STEP[1]) + int(t >= VanTinh.STEP[2])
+	var c: Color = [Color(0.70, 0.78, 0.90), Color(0.56, 0.80, 1.0), Color(0.72, 0.66, 1.0), Color(1.0, 0.86, 0.52)][lv]
+	draw_arc(p, r + 8.0, 0, TAU, 64, Color(0.03, 0.05, 0.10, 0.6), 9.0, true)
+	draw_arc(p, r + 8.0, -PI / 2, -PI / 2 + TAU * minf(t / VanTinh.STEP[2], 1.0), 64, c, 7.0, true)
+	for k: float in VanTinh.STEP:
+		var d := Vector2.UP.rotated(TAU * k / VanTinh.STEP[2])
+		draw_line(p + d * (r + 2.0), p + d * (r + 13.0), Color.WHITE if t >= k else Color(1, 1, 1, 0.55), 3.0, true)
+	var o := Vector2(size.x * 0.34, size.y - 150)
+	_text(o, "Đang tụ sao" if lv == 0 else "Mức %d" % lv, 26, c)
+	_text(o + Vector2(0, 26), "Thả nút để giáng, lướt để hủy", 16, Color(1, 1, 1, 0.8))
 
 
 func _bar(r: Rect2, k: float, lag: float, c: Color) -> void:

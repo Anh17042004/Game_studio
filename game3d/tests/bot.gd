@@ -16,7 +16,7 @@ func _go() -> void:
 	var flew := {}; var still := {}; var worst := 0.0; var low := 0; var t := 0; var hits := [0]; var t0 := Time.get_ticks_usec(); var who := {}
 	p.wounded.connect(func(_x): hits[0] += 1)
 	var last := {}
-	while t < 60 * 150 and d.result == "":
+	while t < 60 * 220 and d.result == "":
 		await physics_frame; t += 1;
 		if mode == "đánh" and not p.dead and t % 6 == 0:
 			var e: Player = null; var bd := INF

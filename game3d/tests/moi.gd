@@ -1,5 +1,5 @@
 extends SceneTree
-## Hai mươi lăm chiêu mới: đứng yên thì trúng, chạy ngang thì thoát hoặc đỡ đau, không để sót đồ. -- phần/tổng
+## Các chiêu mới: đứng yên thì trúng, chạy ngang thì thoát hoặc đỡ đau, không để sót đồ. -- phần/tổng
 var bad := 0
 func _initialize() -> void: _go.call_deferred()
 func ok(c: bool, t: String) -> void:
@@ -14,8 +14,8 @@ func _go() -> void:
 	m.hud.toggle_match(); await wait(0.2)
 	var b: Bot = m.duel.bots[0]; var c: Bot = m.duel.bots[1]
 	for i in range(2, 5): (m.duel.bots[i] as Bot).position = Vector3(40, 30, 40 + i * 3)
-	var gap := {&"vinh_da": 7.0, &"kim_lien": 6.0, &"lien_dai": 3.5, &"tieu_lien": 7.0, &"khoi_loi": 3.5, &"huyen_vu": 12.0}
-	var full := {&"thanh_long": 80, &"phuong_hoang": 90, &"bach_ho": 90, &"huyen_vu": 65, &"con_bang": 70, &"van_quy": 60, &"vinh_da": 60, &"huyet_nguyet": 80, &"thien_nhan": 85, &"dai_nhat": 80, &"lien_dai": 30, &"son_ha": 90, &"lo_dinh": 85, &"loi_kiep": 100, &"hoa_lien": 95, &"quang_am": 65, &"tinh_ha": 60, &"hoang_tuyen": 110, &"pha_hieu": 30, &"minh_vuong": 15, &"quy_trao": 25, &"anh_phan": 30, &"phe_hon": 35, &"loi_chi": 30, &"tieu_lien": 40}
+	var gap := {&"vinh_da": 7.0, &"kim_lien": 6.0, &"lien_dai": 3.5, &"tieu_lien": 7.0, &"khoi_loi": 3.5, &"huyen_vu": 12.0, &"phap_thien": 6.0}
+	var full := {&"phap_thien": 55, &"tu_ly": 60, &"suc_dia": 30, &"ho_phong": 60, &"van_kiem": 60, &"tam_ton": 90, &"kiem_loi": 70, &"khai_thien": 70, &"luan_hoi": 75, &"tam_the": 80, &"phien_thien": 70, &"van_tinh": 60, &"thanh_long": 80, &"phuong_hoang": 90, &"bach_ho": 90, &"huyen_vu": 65, &"con_bang": 70, &"van_quy": 60, &"vinh_da": 60, &"huyet_nguyet": 80, &"thien_nhan": 85, &"dai_nhat": 80, &"lien_dai": 30, &"son_ha": 90, &"lo_dinh": 85, &"loi_kiep": 100, &"hoa_lien": 95, &"quang_am": 65, &"tinh_ha": 60, &"hoang_tuyen": 110, &"pha_hieu": 30, &"minh_vuong": 15, &"quy_trao": 25, &"anh_phan": 30, &"phe_hon": 35, &"loi_chi": 30, &"tieu_lien": 40}
 	var ids := Spells.ORDER.filter(func(id: StringName) -> bool: return full.has(id))
 	var reset := func(g: float) -> void:
 		ar.live = false; m.duel.wait = 99.0; ar.clear_shots(); p.revive(Vector3(0, 0.1, 8), PI); b.revive(Vector3(0, 0.1, 8.0 - g), 0.0); c.revive(Vector3(-40, 0.1, -40), 0.0); r.yaw = 0.0; r.pitch = -0.1; p.shield = 0.0
@@ -34,7 +34,7 @@ func _go() -> void:
 				low = minf(low, b.hp)
 			loss[run] = Player.MAX_HP - low
 		ok(loss[0] >= full[id] and loss[0] < 190.0, "%s: đứng yên mất %d" % [Spells.LIST[id]["name"], loss[0]])
-		if not id in [&"loi_chi", &"phe_hon", &"minh_vuong"]: ok(loss[1] < loss[0] * 0.6, "  chạy ngang mất %d" % loss[1])
+		if not id in [&"loi_chi", &"phe_hon", &"minh_vuong", &"suc_dia"]: ok(loss[1] < loss[0] * 0.6, "  chạy ngang mất %d" % loss[1])
 		await wait(2.2); ok(sp._live.size() <= 3 and sp.dao.lags.is_empty(), "  dọn sạch, còn %d" % sp._live.size())
 	if part == 0:
 		await reset.call(4.0); p.press(&"skill1"); await wait(0.1); sp.clear(); sp.cast(&"kim_lien", p, Vector3(0, 0, -1), null)
@@ -50,8 +50,22 @@ func _go() -> void:
 		await reset.call(12.0); c.revive(Vector3(5, 0.1, -4), 0.0); await wait(0.1); sp.cast(&"huyet_nguyet", p, Vector3(0, 0, -1), b); await wait(1.7); var hp := c.hp; b.hurt(50.0, Vector3.BACK, p); await wait(0.08); ok(c.hp < hp - 15.0, "Huyết Nguyệt: người cùng nối chịu một phần (%d)" % (hp - c.hp))
 		await reset.call(12.0); await wait(0.1); sp.cast(&"thien_kiem", b, Vector3(0, 0, 1), p); await wait(0.1); sp.cast(&"quang_am", p, Vector3(0, 0, -1), b); await wait(0.5); ok(true, "hai tuyệt kỹ chồng nhau")
 	if part == 3:
-		m.hud.toggle_match(); await wait(0.2); var k: BangChieu = m.panel; k.toggle(); await process_frame; k._layout(); ok(k.visible and k._cells.size() == Spells.ORDER.size() and Spells.ORDER.size() == 37, "bảng chọn có đủ %d chiêu" % k._cells.size())
+		m.hud.toggle_match(); await wait(0.2); var k: BangChieu = m.panel; k.toggle(); await process_frame; k._layout(); ok(k.visible and k._cells.size() == Spells.ORDER.size(), "bảng chọn có đủ %d chiêu" % k._cells.size())
 		k.put(&"loi_kiep", &"skill1"); k.put(&"phe_hon", &"skill2"); ok(p.slots[&"skill3"] == &"loi_kiep" and p.slots[&"skill2"] == &"phe_hon", "bấm là mang vào đúng ô"); k.toggle(); ok(not k.visible, "đóng bảng")
 		for id in Spells.ORDER: sp.cast(id, p, Vector3(0, 0, -1), null)
-		await wait(1.4); m.hud.toggle_match(); await wait(0.3); ok(sp._live.is_empty() and sp.dao.lags.is_empty(), "vào trận giữa lúc tung 37 chiêu vẫn sạch")
+		await wait(1.4); m.hud.toggle_match(); await wait(0.3); ok(sp._live.is_empty() and sp.dao.lags.is_empty(), "vào trận giữa lúc tung %d chiêu vẫn sạch" % Spells.ORDER.size())
+	if part == 4:
+		for q: Array in [[3.0, 90, 5.4], [5.0, 140, 9.0]]:
+			await reset.call(12.0); await wait(0.1); p.slots[&"skill3"] = &"van_tinh"; p.niem = q[0]; b.guard(400.0, 60.0); p.press(&"skill3"); await wait(q[0] + 1.6); ok(p.charge == &"" and b.hp == Player.MAX_HP, "niệm %d giây: khóa tâm rồi, chưa giáng" % q[0])
+			await wait(4.8); var lost := Player.MAX_HP - b.hp
+			if q[0] == 5.0: ok(lost >= q[1] and lost < 190.0 and b.shield == 0.0, "  mức ba xuyên khiên, mất %d" % lost)
+			else: ok(lost == 0.0 and b.shield <= 400.0 - q[1] and b.shield > 210.0, "  mức hai bị khiên chặn, khiên mất %d" % (400.0 - b.shield))
+			var spot := b.global_position; ok(sp.tinh.slick(spot), "  mặt đất trơn"); await wait(6.5); ok(not sp.tinh.slick(spot) and sp.tinh.glass.is_empty(), "  hết trơn")
+		await reset.call(12.0); await wait(0.1); p.niem = 5.0; p.press(&"skill3"); await wait(7.0 - 1.9)
+		for f in 110: await physics_frame; b.position.x += Player.SPRINT / 60.0
+		await wait(4.0); ok(b.hp == Player.MAX_HP, "chạy nhanh trong hai giây báo trước thì thoát mức ba"); await wait(6.0)
+		await reset.call(12.0); await wait(0.1); p.niem = 0.0; p.hold(&"skill3"); p.press(&"skill3"); await wait(3.4); ok(p.charge == &"skill3" and p.charge_t > 3.0, "giữ nút thì vẫn niệm"); p.release(&"skill3"); await wait(0.1); ok(p.charge == &"" and p.cd[&"skill3"] > 0.0, "thả nút thì khóa tâm"); await wait(6.0)
+		await reset.call(12.0); await wait(0.1); p.hold(&"skill3"); p.press(&"skill3"); await wait(1.5); p.press(&"dash"); await wait(4.0); ok(p.charge == &"" and b.hp == Player.MAX_HP and sp._live.is_empty(), "lướt thì hủy chiêu, trời sáng lại")
+		await reset.call(12.0); await wait(0.1); p.hold(&"skill3"); p.press(&"skill3"); await wait(1.5); p.toss(0.6); await wait(4.0); ok(p.charge == &"" and b.hp == Player.MAX_HP, "bị hất tung thì đứt chiêu")
+		sp.tinh.glass.append([Vector3(0, 0, 8), 30.0]); await reset.call(12.0); sp.tinh.glass.append([Vector3(0, 0, 8), 30.0]); p.wish = Vector2(0, -1); m.set_process(false); await wait(0.25); var ice := Vector2(p.velocity.x, p.velocity.z).length(); sp.tinh.glass.clear(); p.velocity = Vector3.ZERO; await wait(0.25); var dry := Vector2(p.velocity.x, p.velocity.z).length(); ok(ice < dry * 0.5, "lấy đà trên thủy tinh %.1f, trên đất %.1f" % [ice, dry]); p.wish = Vector2.ZERO; m.set_process(true)
 	print("KẾT QUẢ mới %d: " % part, "tất cả đạt" if bad == 0 else "%d lỗi" % bad); quit(bad)

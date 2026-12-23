@@ -139,7 +139,7 @@ Tuyệt kỹ theo pháp bảo mở ở Kim Đan, theo pháp bảo 1, mang màu v
 
 **Tinh thần chung (theo góp ý ngày 23/12/2026):** tuyệt kỹ phải hoa mỹ và khổng lồ, từ trên trời giáng xuống, cho cảm giác đại lão cảnh giới cao trấn áp tiểu bối. Trời tối lại, mây xoáy mở ra, camera lùi và ngước lên để thấy trọn chiêu.
 
-**Đã dựng 23 tuyệt kỹ và 14 chiêu thường, chơi được hết trong bãi tập:** bấm Tab để mở bảng chọn chiêu. Trong 23 tuyệt kỹ có 21 chiêu từ ngọc giản Thiên giai (Trấn Yêu Bảo Tháp cũng thuộc nhóm pháp bảo), cộng Thiên Kiếm Giáng Thế và Kình Thiên Cự Chưởng. Bản thử hồi 30 giây trong trận, ở bãi tập chỉ 4 giây (chiêu thường 2 giây), chưa khóa theo cảnh giới.
+**Đã dựng 33 tuyệt kỹ và 15 chiêu thường, chơi được hết trong bãi tập:** bấm Tab để mở bảng chọn chiêu. Mười một chiêu mới nhất nằm ở mục "Đợt chiêu đã duyệt". Trong 23 tuyệt kỹ đợt trước có 21 chiêu từ ngọc giản Thiên giai (Trấn Yêu Bảo Tháp cũng thuộc nhóm pháp bảo), cộng Thiên Kiếm Giáng Thế và Kình Thiên Cự Chưởng. Bản thử hồi 30 giây trong trận, ở bãi tập chỉ 4 giây (chiêu thường 2 giây), chưa khóa theo cảnh giới.
 
 **Uy áp, làm cùng lúc với cảnh giới:** khi người ra tuyệt kỹ cao hơn mục tiêu ít nhất một đại cảnh giới, mục tiêu đứng trong vòng báo trước bị chậm lại. Vẫn phải thoát được bằng lướt, để người yếu còn cửa sống.
 
@@ -233,9 +233,34 @@ Chiêu thường cho nút Chiêu 1 và Chiêu 2, **đã dựng cả chín**:
 | Tiểu Hỏa Liên | Hỏa | Bông sen nhỏ đặt xuống đất, địch lại gần thì nở |
 | Khôi Lỗi Thuật | Không hệ | Thả rối gỗ dụ bot đánh nhầm, tối đa 14 giây, vỡ thì nổ mảnh gỗ |
 
+### Đợt chiêu đã duyệt
+
+Người dùng duyệt 37 chiêu ngày 23/12/2026: tuyệt kỹ làm trước, chiêu thường làm sau. Mười một chiêu đầu làm theo thứ tự người dùng chốt.
+
+**Đã dựng, chờ nhận xét hình ảnh:**
+
+| Thứ tự | Tên | Loại | Hình ảnh |
+|---|---|---|---|
+| 1 | Pháp Thiên Tượng Địa | Tuyệt kỹ | Người ra chiêu hóa thân cao mười bốn mét, đánh thường thành nện và giậm |
+| 2 | Tụ Lý Càn Khôn | Tuyệt kỹ | Tay áo khổng lồ mở ra giữa trời, bên trong là tinh không, hút địch và nuốt chiêu bay |
+| 3 | Súc Địa Thành Thốn | Chiêu thường | Đất co lại dưới chân, một bước hiện ra sau lưng địch |
+| 4 | Hô Phong Hoán Vũ | Tuyệt kỹ | Mưa bão trút xuống, ba vòi rồng càn quét, sét đánh |
+| 5 | Vạn Kiếm Triều Tông | Tuyệt kỹ | Kiếm bay lên xếp thành vầng quanh kiếm vương, hóa sông kiếm quét ngang, vọt lên trời rồi trút xuống thành rừng kiếm; kiếm vương cắm chốt giữa |
+| 6 | Tam Tôn Trấn Thế | Tuyệt kỹ | Pháp thân Tiên, Ma, Phật cao 50 đến 62 mét, lần lượt giáng đòn |
+| 7 | Kiếm Dẫn Cửu Tiêu | Tuyệt kỹ | Kiếm dẫn sét chín tầng trời, chém một đường dài 38 mét |
+| 8 | Nhất Kiếm Khai Thiên | Tuyệt kỹ | Chém đôi biển mây, cổng trời mở, cột sáng giáng xuống |
+| 9 | Luân Hồi Quyền | Tuyệt kỹ | Nắm đấm khổng lồ xuyên vỡ sáu cõi luân hồi |
+| 10 | Tam Thế Thân | Tuyệt kỹ | Thân quá khứ và vị lai bước ra từ gương thời gian, cùng chém |
+| 11 | Phiên Thiên Ấn | Tuyệt kỹ | Ấn ngọc to như ngọn núi lật úp, đập xuống và in chữ lên đất |
+| 12 | Vạn Tinh Triều Bái | Tuyệt kỹ | Người dùng giao ngày 24/12/2026. Giữ nút niệm 1, 3 hoặc 5 giây; thả nút thì khóa tâm, 2 giây sau cột sáng giáng (bán kính 3; 5,4; 9 mét). Mức 3 xuyên khiên. Đất hóa thủy tinh trơn 10 giây. Lướt thì hủy |
+
+**Tuyệt kỹ chưa dựng (15):** Tát Đậu Thành Binh, Ngũ Chỉ Sơn, Đinh Đầu Thất Tiễn, Thân Ngoại Hóa Thân, Tứ Tuyệt Kiếm Trận, Cửu Khúc Hoàng Hà Trận, Hỗn Nguyên Kim Đấu, Kim Giao Tiễn, Thái Cực Đồ, Tam Đầu Lục Tí, Kiếm Ti Thiên La, Nguyên Từ Sơn, Bích Hải Minh Nguyệt, Diệt Thế Nhất Chỉ, Túy Tiên Chú.
+
+**Chiêu thường chưa dựng (12):** Định Thân Thuật, Di Hình Hoán Vị, Phi Sa Tẩu Thạch, Tam Muội Chân Hỏa, Chỉ Địa Thành Cương, Định Hải Thần Châu, Khổn Tiên Thằng, Hỗn Thiên Lăng, Trảm Tiên Phi Đao, Lôi Dực, Nhiên Huyết Quyết, Nguyên Thần Xuất Khiếu.
+
 ### Thứ tự nên làm tiếp
 
-1. Chơi thử cả 37 chiêu, chấm từng chiêu: giữ, sửa hay bỏ.
+1. Chơi thử cả 48 chiêu, chấm từng chiêu: giữ, sửa hay bỏ.
 2. **Cảnh giới và đột phá**, dùng lại Cửu Trọng Lôi Kiếp cho cảnh độ kiếp, kèm uy áp.
 3. Chín tuyệt kỹ theo pháp bảo còn lại ở bảng đầu mục này (chưa dựng).
 

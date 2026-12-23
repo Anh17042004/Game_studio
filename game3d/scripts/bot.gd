@@ -114,6 +114,10 @@ func _steer(to: Vector3) -> void:
 	sprint = far > like + 5.0 or _flee > 0.0
 	w = w.normalized()
 	var way := Basis(Vector3.UP, rig.yaw) * Vector3(w.x, 0, w.y)
+	var run := arena.spells.way_out(self)
+	if run != Vector3.ZERO:
+		way = run
+		sprint = true
 	var from := global_position + Vector3(0, 0.7, 0)
 	if not _open(from, from + way * 2.4):
 		if _turn == 0.0:
@@ -181,6 +185,7 @@ func _fight(far: float, dt: float) -> void:
 	for b: StringName in slots:
 		var fit: Array = Spells.LIST[slots[b]]["bot"]
 		if cd[b] <= 0.0 and far >= fit[0] and far <= fit[1] and randf() < 0.38:
+			niem = [1.0, 3.0, 3.0, 5.0].pick_random()
 			press(b)
 			_rest_t = _pause()
 			return

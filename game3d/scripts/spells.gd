@@ -40,8 +40,20 @@ const LIST := {
 	&"quang_am": {"name": "Nhất Niệm Quang Âm", "he": "Tuyệt kỹ", "say": "Thời gian đứng lại: địch và chiêu của địch chậm hẳn", "icon": preload("res://ui/quang_am.svg"), "color": Color(0.64,0.88,1.00), "cd": 30.0, "reach": 18.0, "bot": [0.0,17.0], "ult": true},
 	&"tinh_ha": {"name": "Tinh Hà Trụy Địa", "he": "Tuyệt kỹ", "say": "Ngày hóa đêm sao, mười tám ngôi sao rơi xuống", "icon": preload("res://ui/tinh_ha.svg"), "color": Color(0.60,0.76,1.00), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"hoang_tuyen": {"name": "Hoàng Tuyền Nhất Kiếm", "he": "Tuyệt kỹ", "say": "Trời đất hóa tranh thủy mặc, một nét mực cắt ngang tất cả", "icon": preload("res://ui/hoang_tuyen.svg"), "color": Color(0.90,0.88,0.84), "cd": 30.0, "reach": 30.0, "bot": [0.0,24.0], "ult": true},
+	&"phap_thien": {"name": "Pháp Thiên Tượng Địa", "he": "Tuyệt kỹ", "say": "Hóa thân cao mười bốn mét: nút đánh thường thành nện và giậm", "icon": preload("res://ui/phap_thien.svg"), "color": Color(1.00,0.80,0.42), "cd": 30.0, "reach": 0.0, "bot": [0.0,9.0], "ult": true},
+	&"tu_ly": {"name": "Tụ Lý Càn Khôn", "he": "Tuyệt kỹ", "say": "Tay áo mở ra giữa trời, bên trong là cả tinh không, hút địch và nuốt chiêu bay", "icon": preload("res://ui/tu_ly.svg"), "color": Color(0.62,0.74,1.00), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
+	&"tam_ton": {"name": "Tam Tôn Trấn Thế", "he": "Tuyệt kỹ", "say": "Pháp thân Tiên, Ma, Phật hiện sau lưng địch, lần lượt giáng một đấm", "icon": preload("res://ui/tam_ton.svg"), "color": Color(1.0,0.84,0.52), "cd": 32.0, "reach": 24.0, "bot": [0.0,22.0], "ult": true},
+	&"kiem_loi": {"name": "Kiếm Dẫn Cửu Tiêu", "he": "Tuyệt kỹ", "say": "Giơ kiếm hút chín tầng sét trời, bổ xuống một nhát sét dài", "icon": preload("res://ui/kiem_loi.svg"), "color": Color(0.55,0.78,1.0), "cd": 28.0, "reach": 30.0, "bot": [0.0,28.0], "ult": true},
+	&"khai_thien": {"name": "Nhất Kiếm Khai Thiên", "he": "Tuyệt kỹ", "say": "Một nhát chém tách đôi biển mây, cổng trời mở ra, thiên quang giáng xuống", "icon": preload("res://ui/khai_thien.svg"), "color": Color(1.0,0.80,0.42), "cd": 32.0, "reach": 34.0, "bot": [0.0,30.0], "ult": true},
+	&"luan_hoi": {"name": "Luân Hồi Quyền", "he": "Tuyệt kỹ", "say": "Sáu cõi luân hồi xếp thành đường hầm, một đấm phá nát từng cõi", "icon": preload("res://ui/luan_hoi.svg"), "color": Color(1.0,0.62,0.30), "cd": 28.0, "reach": 28.0, "bot": [0.0,26.0], "ult": true},
+	&"tam_the": {"name": "Tam Thế Thân", "he": "Tuyệt kỹ", "say": "Bản thân quá khứ và tương lai bước ra từ gương thời gian, ba đời cùng chém", "icon": preload("res://ui/tam_the.svg"), "color": Color(0.72,0.84,1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
+	&"phien_thien": {"name": "Phiên Thiên Ấn", "he": "Tuyệt kỹ", "say": "Ấn ngọc lớn bằng quả núi, lật úp giữa trời rồi nện xuống", "icon": preload("res://ui/phien_thien.svg"), "color": Color(0.50,0.95,0.70), "cd": 30.0, "reach": 24.0, "bot": [0.0,22.0], "ult": true},
+	&"van_kiem": {"name": "Vạn Kiếm Triều Tông", "he": "Tuyệt kỹ", "say": "Vạn kiếm mọc từ đất, đổ thành sông kiếm rồi trút xuống thành rừng kiếm", "icon": preload("res://ui/van_kiem.svg"), "color": Color(0.60,0.86,1.0), "cd": 30.0, "reach": 24.0, "bot": [0.0,22.0], "ult": true},
+	&"ho_phong": {"name": "Hô Phong Hoán Vũ", "he": "Tuyệt kỹ", "say": "Mưa bão trút xuống, ba vòi rồng càn quét, sét đánh", "icon": preload("res://ui/ho_phong.svg"), "color": Color(0.62,0.84,0.95), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
+	&"suc_dia": {"name": "Súc Địa Thành Thốn", "he": "Không gian", "say": "Đất co lại dưới chân, một bước hiện ra sau lưng địch", "icon": preload("res://ui/suc_dia.svg"), "color": Color(1.00,0.86,0.56), "cd": 7.0, "reach": 18.0, "bot": [4.0,17.0]},
+	&"van_tinh": {"name": "Vạn Tinh Triều Bái", "he": "Tuyệt kỹ", "say": "Giữ nút 1, 3 hoặc 5 giây rồi thả: vạn sao hội tụ, hai giây sau cột sáng giáng", "icon": preload("res://ui/van_tinh.svg"), "color": Color(0.56,0.78,1.0), "cd": 34.0, "reach": 24.0, "bot": [6.0,22.0], "ult": true},
 }
-const ORDER: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"pha_hieu", &"kim_lien", &"minh_vuong", &"quy_trao", &"anh_phan", &"phe_hon", &"loi_chi", &"tieu_lien", &"khoi_loi", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap", &"bach_ho", &"huyen_vu", &"con_bang", &"van_quy", &"vinh_da", &"huyet_nguyet", &"thien_nhan", &"dai_nhat", &"lien_dai", &"son_ha", &"lo_dinh", &"loi_kiep", &"hoa_lien", &"quang_am", &"tinh_ha", &"hoang_tuyen"]
+const ORDER: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"pha_hieu", &"kim_lien", &"minh_vuong", &"quy_trao", &"anh_phan", &"phe_hon", &"loi_chi", &"tieu_lien", &"khoi_loi", &"suc_dia", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap", &"bach_ho", &"huyen_vu", &"con_bang", &"van_quy", &"vinh_da", &"huyet_nguyet", &"thien_nhan", &"dai_nhat", &"lien_dai", &"son_ha", &"lo_dinh", &"loi_kiep", &"hoa_lien", &"quang_am", &"tinh_ha", &"hoang_tuyen", &"phap_thien", &"tu_ly", &"ho_phong", &"van_kiem", &"tam_ton", &"kiem_loi", &"khai_thien", &"luan_hoi", &"tam_the", &"phien_thien", &"van_tinh"]
 const JADES: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap"]
 const POOL := 5.0                  # bán kính xoáy nước
 const BELL := 6.0                  # bán kính tiếng chuông
@@ -51,6 +63,9 @@ var arena: Arena
 var ults := Ults.new()
 var dao := Dao.new()
 var phap := Phap.new()
+var than := ThanThong.new()
+var quyet := KiemQuyet.new()
+var tinh := VanTinh.new()
 var cap := 420                     # số hạt tối đa, giảm theo mức đồ họa
 var _live: Array[Dictionary] = []
 var _burn: Array[Dictionary] = []
@@ -100,6 +115,9 @@ func _ready() -> void:
 	ults.setup(self)
 	dao.setup(self)
 	phap.setup(self)
+	than.setup(self)
+	quyet.setup(self)
+	tinh.setup(self)
 	var q := QuadMesh.new()
 	q.material = _mats["khi"]
 	_bits = MultiMesh.new()
@@ -384,6 +402,9 @@ func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
 			ults.cast(id, by, dir, t)
 			dao.cast(id, by, dir, t)
 			phap.cast(id, by, dir, t)
+			than.cast(id, by, dir, t)
+			quyet.cast(id, by, dir, t)
+			tinh.cast(id, by, dir, t)
 	if LIST[id].has("ult"):
 		arena.shout = {"by": by, "id": id, "t": 0.0}
 
@@ -439,6 +460,17 @@ func sap(d: Node3D, by: Player, dmg: float) -> void:
 
 
 ## Đang có chiêu nào đe dọa người này: trả về mã để bot phản ứng một lần.
+## Đang đứng trong vùng sắp bị giáng lớn thì trả về hướng chạy ra, không thì trả về số không.
+func way_out(who: Player) -> Vector3:
+	for x in _live:
+		if x.has("wide") and x.has("danger") and is_instance_valid(x["by"]) and x["by"] != who:
+			var to: Vector3 = who.global_position - x["danger"][0]
+			to.y = 0.0
+			if to.length() < x["danger"][3] + 1.2:
+				return to.normalized() if to.length() > 0.2 else Vector3.RIGHT
+	return Vector3.ZERO
+
+
 func threats(who: Player) -> Array:
 	var o := []
 	for s in _live:
@@ -807,7 +839,8 @@ func _thuy(by: Player, dir: Vector3, t: Node3D) -> void:
 			m["pool"] = pool
 			m["jet"] = jet
 		var k := smoothstep(0.0, 0.35, now) * (1.0 - gone)
-		(m["pool"] as MeshInstance3D).set_instance_shader_parameter("fade", k)
+		if is_instance_valid(m["pool"]):      # vũng nước có thể tan trước chiêu một nhịp
+			m["pool"].set_instance_shader_parameter("fade", k)
 		var jet: MeshInstance3D = m["jet"]
 		jet.set_instance_shader_parameter("fade", k)
 		jet.scale = Vector3(k * 0.4 + 0.6, 1.0, k * 0.4 + 0.6)
@@ -970,7 +1003,6 @@ func _shielding() -> void:
 	for d in arena.targets + [arena.me]:
 		if d is Player and (d as Player).shield > 0.0 and d.alive() and not _shells.has(d):
 			var n := _node(_meshes["chuong"], _mats["khien"], d.global_position)
-			n.scale = Vector3(0.62, 0.76, 0.62)
 			_shells[d] = n
 	for d in _shells.keys():
 		var n: MeshInstance3D = _shells[d]
@@ -982,6 +1014,8 @@ func _shielding() -> void:
 			_shells.erase(d)
 			continue
 		n.position = d.global_position
+		n.scale = Vector3(0.62, 0.76, 0.62) * d.big
+		n.visible = d.big < 1.2
 		n.set_instance_shader_parameter("fade", clampf(d.shield_t * 2.0, 0.0, 1.0) * (0.45 + 0.55 * d.shield / SHIELD))
 
 

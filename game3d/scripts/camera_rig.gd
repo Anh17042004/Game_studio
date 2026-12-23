@@ -8,10 +8,17 @@ var yaw := 0.0
 var pitch := -0.16
 var zoom := 4.4
 var far := 1.0                     # lùi xa thêm khi ngự kiếm
+var tall := 0.0                    # 0..1: đang là thân khổng lồ, camera cao và xa hơn
 var _gaze_t := 0.0                 # đang ngước nhìn tuyệt kỹ
 var _gaze := 0.0
 var _back := 0.85
 var _tilt := 0.0
+var _side := 0.0                   # bước sang bên bao nhiêu mét khi nhìn tuyệt kỹ
+var _sway := 0.0
+var _wide := 0.0                   # mở góc nhìn thêm bao nhiêu độ
+var _lift := 0.0
+var _lean := 0.0                   # độ ngẩng và độ cao đang có, đuổi theo _tilt và _lift để hai nhịp nhìn nối nhau êm
+var _high := 0.0
 var cam := Camera3D.new()
 var _dist := 4.4
 var _zoom := 4.4
@@ -45,8 +52,12 @@ func shake(v: float) -> void:
 
 
 ## Lùi ra và ngước lên một lúc để thấy trọn chiêu từ trên trời.
-## back: lùi xa thêm bao nhiêu lần; tilt: ngẩng thêm bao nhiêu radian.
-func gaze(t: float, back := 0.85, tilt := 0.0) -> void:
+## back: lùi xa thêm bao nhiêu lần; tilt: ngẩng thêm bao nhiêu radian; side: bước sang phải mấy mét để nhìn chéo;
+## wide: mở góc nhìn thêm mấy độ; lift: nâng máy thêm mấy mét.
+func gaze(t: float, back := 0.85, tilt := 0.0, side := 0.0, wide := 0.0, lift := 0.0) -> void:
+	_side = side
+	_wide = wide
+	_lift = lift
 	_tilt = tilt
 	_gaze_t = t
 	_back = back
@@ -68,10 +79,15 @@ func update(speed: float, dt: float) -> void:
 	_gaze_t = maxf(_gaze_t - dt, 0.0)
 	_gaze = move_toward(_gaze, 1.0 if _gaze_t > 0.0 else 0.0, dt * 1.9)
 	var up := smoothstep(0.0, 1.0, _gaze)
-	_zoom = lerpf(_zoom, zoom * far * (1.0 + _back * up), 1.0 - exp(-(10.0 if is_equal_approx(far, 1.0) else 4.0) * dt))
-	var b := Basis.from_euler(Vector3(pitch + (clampf(pitch, 0.02, 0.12) + _tilt - pitch) * up, yaw, 0))
-	var from := _pos + Vector3(0, EYE, 0)
-	var to := from + b * Vector3(0.42, 0.12, _zoom) + Vector3(0, 2.6 * up, 0)
+	var ease_ := 1.0 if _gaze < 0.15 else 1.0 - exp(-5.0 * dt)
+	_lean = lerpf(_lean, _tilt, ease_)
+	_high = lerpf(_high, _lift, ease_)
+	_sway = lerpf(_sway, _side * up, 1.0 - exp(-7.0 * dt))
+	_zoom = lerpf(_zoom, zoom * far * (1.0 + _back * up * (1.0 - tall)) * (1.0 + 3.5 * tall), 1.0 - exp(-(10.0 if is_equal_approx(far, 1.0) else 4.0) * dt))
+	var late := up * up if _side != 0.0 else up          # lùi máy trước rồi mới ngẩng, khỏi cắt mất chân nhân vật
+	var b := Basis.from_euler(Vector3(minf(pitch + (clampf(pitch, 0.02, 0.12) + _lean - pitch) * late + 0.30 * tall, 1.2), yaw + _sway * 0.032, 0))
+	var from := _pos + Vector3(0, EYE + 3.2 * tall, 0)
+	var to := from + b * Vector3(0.42 + _sway, 0.12, _zoom) + Vector3(0, (2.6 + _high) * up, 0)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _ball
 	q.collision_mask = 1
@@ -85,5 +101,5 @@ func update(speed: float, dt: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var s := Vector3(sin(t * 61.0), sin(t * 73.0 + 1.0), 0) * _shake * 0.09
 	cam.global_transform = Transform3D(b, from.lerp(to, k) + b * s)
-	_fov = lerpf(_fov, 62.0 + 7.0 * smoothstep(5.5, 9.0, speed) + 9.0 * smoothstep(12.0, 22.0, speed), 1.0 - exp(-6.0 * dt))
+	_fov = lerpf(_fov, 62.0 + _wide * up + 7.0 * smoothstep(5.5, 9.0, speed) + 9.0 * smoothstep(12.0, 22.0, speed), 1.0 - exp(-6.0 * dt))
 	cam.fov = _fov

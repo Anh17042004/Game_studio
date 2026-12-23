@@ -4,7 +4,7 @@ extends Control
 
 const FONT := Hud.FONT
 const GOLD := Hud.GOLD
-const COLS := 8
+const COLS := 10
 var player: Player
 var hud: Hud
 var slot := &"skill1"               # chiêu thường bấm vào sẽ vào ô này
@@ -62,7 +62,9 @@ func _layout() -> void:
 	_cells.clear()
 	var b := _box()
 	var w := (b.size.x - 36.0) / COLS
-	var h := (b.size.y - 172.0) / 5.0
+	var ults := Spells.ORDER.filter(func(id: StringName) -> bool: return Spells.LIST[id].has("ult")).size()
+	var rows := ceilf(ults / float(COLS)) + ceilf((Spells.ORDER.size() - ults) / float(COLS))
+	var h := (b.size.y - 172.0) / rows
 	var y := b.position.y + 82.0
 	for ult: bool in [false, true]:
 		var i := 0

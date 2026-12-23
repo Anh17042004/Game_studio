@@ -144,7 +144,7 @@ Các mốc dưới đây là mục tiêu tôi tự đặt, phải đo trên đi�
 
 **Đã có trận thử với bot:** người chơi và 5 tu sĩ máy, ai trụ cuối cùng thì thắng. Mỗi người 300 máu, sau 5 giây không trúng đòn thì hồi dần; lướt đúng lúc là né được đòn. Bot đánh yếu hơn người chơi (60%). Các số này là tạm, sẽ chỉnh lại khi có cảnh giới.
 
-**Đã có 14 chiêu thường và 23 tuyệt kỹ:** ở bãi tập, bấm Tab để mở bảng chọn chiêu; hoặc đứng cạnh ngọc giản rồi bấm ô chiêu muốn thay. Không thêm nút đánh nào. Số liệu đang dùng nằm ở đầu tệp `game3d/scripts/spells.gd`.
+**Đã có 15 chiêu thường và 33 tuyệt kỹ:** ở bãi tập, bấm Tab để mở bảng chọn chiêu; hoặc đứng cạnh ngọc giản rồi bấm ô chiêu muốn thay. Không thêm nút đánh nào. Số liệu đang dùng nằm ở đầu tệp `game3d/scripts/spells.gd`.
 
 **Cần cân bằng khi làm trận đấu:** ngự kiếm đang bay không giới hạn để thử cảm giác. Vào trận thật phải tốn linh lực hoặc mở theo cảnh giới, nếu không ai cũng bay để tránh đánh nhau.
 

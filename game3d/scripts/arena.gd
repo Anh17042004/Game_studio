@@ -14,6 +14,7 @@ var targets: Array[Node3D] = []        # ai có thể bị đánh: hình nhân h
 var me: Player                         # người chơi
 var live := false                      # trận đang diễn ra, bot được ra tay
 var sun := DirectionalLight3D.new()
+var _dawn: DirectionalLight3D       # ánh sáng từ cổng trời, chỉ bật khi cần
 var env := Environment.new()
 var grass: Array[MultiMeshInstance3D] = []
 var grass_mat: ShaderMaterial
@@ -25,6 +26,7 @@ var _fx: Array[Dictionary] = []
 var _dots: MultiMesh
 var _p: Array[Dictionary] = []          # hạt: p, v, t, life, size, c
 var _sounds := {}
+var fine := 2                       # mức đồ họa đang dùng
 var _voices: Array[AudioStreamPlayer3D] = []
 var _voice := 0
 var _palm: Mesh = load("res://assets/hero/palm.res")
@@ -116,8 +118,10 @@ func height(x: float, z: float) -> float:
 func _terrain() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/ground.gdshader")
+	_ground_mat = mat
 	for k: Array in [["grass", "leafy_grass"], ["dirt", "aerial_grass_rock"], ["rock", "cliff_side"], ["slab", "slab_tiles"]]:
 		mat.set_shader_parameter(k[0], _tex(k[1]))
+	mat.set_shader_parameter("cols", PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
 	mat.set_shader_parameter("rock_n", _tex("cliff_side", "nor_gl"))
 	mat.set_shader_parameter("slab_n", _tex("slab_tiles", "nor_gl"))
 	var body := StaticBody3D.new()
@@ -713,14 +717,67 @@ func melee(from: Vector3, dir: Vector3, reach: float, dmg: float, step: int, by:
 var shout := {}                    # tuyệt kỹ vừa xuất ra, để hiện tên chiêu
 var _dark := 0.0
 var _dark_t := 0.0
+var _wet := 0.0
+var _wet_t := 0.0
+var _ground_mat: ShaderMaterial
 
 ## Trời tối lại khi có tuyệt kỹ.
+func soak(t: float) -> void:
+	_wet_t = maxf(_wet_t, t)
+
+
+## Chớp trời hắt lên mặt sân ướt.
+func shine(k: float) -> void:
+	_ground_mat.set_shader_parameter("flash", k)
+
+
+## Bốn cột sáng (x, z, bề rộng, độ sáng) soi bóng xuống mặt sân ướt.
+func mirror(cols: PackedVector4Array) -> void:
+	_ground_mat.set_shader_parameter("cols", cols)
+
+
+## Ánh sáng ấm rọi cả sân từ một hướng trên trời (way chỉ về phía nguồn sáng). k = 0 là tắt.
+func dawn(way: Vector3, k: float, c := Color(1.0, 0.76, 0.44)) -> void:
+	if _dawn == null:
+		_dawn = DirectionalLight3D.new()
+		_dawn.shadow_enabled = false
+		_dawn.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		add_child(_dawn)
+	_dawn.visible = k > 0.01
+	if _dawn.visible:
+		_dawn.basis = Basis.looking_at(-way, Vector3.UP)
+		_dawn.light_color = c
+		_dawn.light_energy = k
+
+
+## Nguồn sáng lớn tỏa từ một chỗ trong cảnh (dấu ấn nung đỏ, lòng đất rực); k = 0 thì tắt.
+var _ember: OmniLight3D
+func ember(at: Vector3, k: float, r := 30.0, c := Color(1.0, 0.40, 0.13)) -> void:
+	if _ember == null:
+		_ember = OmniLight3D.new()
+		_ember.shadow_enabled = false
+		_ember.omni_attenuation = 1.1
+		_ember.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(_ember)
+	_ember.visible = k > 0.01
+	if _ember.visible:
+		_ember.position = at
+		_ember.light_color = c
+		_ember.omni_range = r
+		_ember.light_energy = k
+
+
 func gloom(t: float) -> void:
 	_dark_t = maxf(_dark_t, t)
 
 
 func _physics_process(dt: float) -> void:
 	_dark_t = maxf(_dark_t - dt, 0.0)
+	_wet_t = maxf(_wet_t - dt, 0.0)
+	var w := move_toward(_wet, 1.0 if _wet_t > 0.0 else 0.0, dt * (0.9 if _wet_t > 0.0 else 0.35))
+	if w != _wet:
+		_wet = w
+		_ground_mat.set_shader_parameter("wet", w)
 	var k := move_toward(_dark, 1.0 if _dark_t > 0.6 else 0.0, dt * 2.2)
 	if k != _dark:
 		_dark = k
@@ -983,6 +1040,7 @@ func keep_inside(b: CharacterBody3D) -> void:
 
 ## 0 thấp, 1 vừa, 2 cao.
 func quality(q: int) -> void:
+	fine = q
 	sun.shadow_enabled = q > 0
 	sun.directional_shadow_max_distance = 48.0 if q == 2 else 26.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL

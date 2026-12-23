@@ -45,6 +45,7 @@ func _ready() -> void:
 		if m.mesh.surface_get_material(0) is ShaderMaterial:
 			cloth.append(m)
 	_arm(body)
+	Vo.teach(_ap, skel)
 	var bt := AnimationNodeBlendTree.new()
 	var loco := AnimationNodeBlendSpace1D.new()
 	loco.min_space = 0.0

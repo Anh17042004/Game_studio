@@ -47,6 +47,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and not e.echo:
 		if not e.pressed and e.keycode == KEY_SPACE:
 			player.release_jump()
+		if not e.pressed and KEYS.has(e.keycode):
+			player.release(KEYS[e.keycode])
 		if e.pressed and e.keycode == KEY_TAB:
 			panel.toggle()
 		elif panel.visible:
