@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d1902f"/></linearGradient><linearGradient id="j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9f7dc"/><stop offset="1" stop-color="#2f9f82"/></linearGradient></defs>
+<path d="M33 12 Q33 3 40 3 Q47 3 47 12" fill="none" stroke="#1c2230" stroke-width="8"/><path d="M33 12 Q33 3 40 3 Q47 3 47 12" fill="none" stroke="#f0c455" stroke-width="3.5"/>
+<path d="M24 18 Q40 6 56 18 Q60 40 62 54 L70 66 Q40 74 10 66 L18 54 Q20 40 24 18 Z" fill="url(#g)" stroke="#1c2230" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M21 38 Q40 44 59 38 M17 57 Q40 64 63 57" fill="none" stroke="#8a5a1e" stroke-width="3"/><path d="M29 21 Q26 32 26 34" stroke="#fff6d5" stroke-width="4" stroke-linecap="round"/>
+<circle cx="40" cy="49" r="6" fill="url(#j)" stroke="#8a5a1e" stroke-width="2.6"/><path d="M34 26 H46 M36 31 H44" stroke="#8a5a1e" stroke-width="2.6"/><circle cx="40" cy="73" r="5" fill="#8a5a1e" stroke="#1c2230" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

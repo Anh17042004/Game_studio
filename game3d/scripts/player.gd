@@ -1,0 +1,558 @@
+class_name Player
+extends CharacterBody3D
+## Điều khiển nhân vật. Mọi thao tác (phím, chuột, nút cảm ứng) đều đi qua wish / press().
+
+signal acted(kind: StringName)
+signal fallen(who: Player, by: Node3D)
+signal wounded(dmg: float)
+
+const MAX_HP := 300.0
+
+const RUN := 5.0
+const SPRINT := 7.6
+const JUMP := 6.6
+const GRAVITY := 17.0
+const DASH_SPEED := 17.0
+const DASH_TIME := 0.24
+const FLY := 13.0
+const FLY_BOOST := 24.0
+const CEILING := 26.0            # cao nhất so với mặt đất
+const HOLD := 0.20               # giữ Nhảy lâu hơn mức này là bay lên, ngắn hơn là đáp xuống
+const MELEE := 3.1
+const CD := {&"attack": 0.45, &"dash": 3.0}
+const BUFFER := 0.18
+
+var hero := Hero.new()
+var title := "Bạn"
+var robe := Color.WHITE
+var hp := MAX_HP
+var power := 1.0                   # hệ số sát thương
+var dead := false
+var slots := {&"skill1": &"hoa", &"skill2": &"kim", &"skill3": &"cu_chuong"}      # ô chiêu -> chiêu đang mang
+var shield := 0.0
+var shield_t := 0.0
+var slow_t := 0.0
+var bound_t := 0.0                 # bị trói: không đi, không lướt, vẫn ra chiêu được
+var stun_t := 0.0                  # bị hất tung: không làm gì được
+var swift_t := 0.0                 # chạy nhanh hơn
+var blind_t := 0.0                 # chỉ thấy địch trong 6 mét
+var seen_t := 0.0                  # đang lộ vị trí
+var lag_t := 0.0                   # thời gian quanh mình chậm lại
+var rot_t := 0.0                   # hồi máu kém đi một nửa
+var ward := 0                      # số đòn còn đỡ được
+var ward_t := 0.0
+var _firm := 0.0                   # vừa bị khống chế xong thì miễn nhiễm một lúc
+var _kneel := false
+var _tug := Vector3.ZERO
+var _tug_t := 0.0
+var _calm := 0.0                   # thời gian từ lần trúng đòn gần nhất
+var _push := Vector3.ZERO
+var rig: CameraRig
+var arena: Arena
+var wish := Vector2.ZERO          # hướng cần ảo, độ dài 0..1
+var sprint := false
+var hold_attack := false
+var cd := {&"attack": 0.0, &"dash": 0.0, &"skill1": 0.0, &"skill2": 0.0, &"skill3": 0.0}
+var face := 0.0
+var _buffer := &""
+var _buffer_t := 0.0
+var _coyote := 0.0
+var _dash_t := 0.0
+var _dash_dir := Vector3.ZERO
+var _aim_t := 0.0
+var _aim_dir := Vector3.FORWARD
+var _was_floor := true
+var _fall := 0.0
+var _pending: Array = []           # đòn chờ đúng nhịp tay mới bay ra
+var _combo := 0
+var _combo_t := 0.0
+var flying := false
+var _fly_t := 0.0
+var _hold := -1.0                  # thời gian đang giữ nút Nhảy, âm là không giữ
+var _boost := 0.0
+var _lunge := Vector3.ZERO
+var _lunge_t := 0.0
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1 | 4
+	floor_max_angle = deg_to_rad(48)
+	floor_snap_length = 0.35
+	var c := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34
+	cap.height = 1.8
+	c.shape = cap
+	c.position.y = 0.9
+	add_child(c)
+	add_child(hero)
+	hero.dye(robe)
+	hero.rotation.y = face
+
+
+func aim() -> Vector3:
+	return global_position + Vector3(0, 1.2, 0)
+
+
+func alive() -> bool:
+	return not dead
+
+
+## Trả về false nếu né được (đang lướt) hoặc đã gục.
+func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
+	if dead or _dash_t > 0.0:
+		return false
+	if ward > 0 and dmg >= 6.0:
+		ward -= 1
+		return false
+	var stop := minf(shield, dmg * (1.0 - pierce))
+	shield -= stop
+	hp = maxf(hp - dmg + stop, 0.0)
+	_calm = 0.0
+	_push += Vector3(dir.x, 0, dir.z).normalized() * clampf(dmg * 0.16, 0.8, 6.0)
+	hero.flash()
+	if dmg >= 7.0 and _pending.is_empty() and _aim_t <= 0.0:
+		hero.act("Hit_Chest", 1.3)
+	wounded.emit(dmg)
+	if hp <= 0.0:
+		_die(by)
+	return true
+
+
+## Hồi chiêu đầy đủ của một nút.
+func full_cd(b: StringName) -> float:
+	if not slots.has(b):
+		return CD.get(b, 0.0)
+	# ở bãi tập thì mọi chiêu hồi nhanh để thử cho đã
+	if not arena.live:
+		return 4.0 if b == &"skill3" else 2.0
+	return Spells.LIST[slots[b]]["cd"]
+
+
+## Học chiêu vào một ô. Nếu ô kia đang mang chiêu đó thì hai ô đổi chỗ.
+func can_learn(b: StringName, id: StringName) -> bool:
+	return slots.has(b) and slots[b] != id and Spells.LIST[id].has("ult") == (b == &"skill3")
+
+
+func learn(b: StringName, id: StringName) -> void:
+	for o: StringName in slots:
+		if o != b and slots[o] == id:
+			slots[o] = slots[b]
+	slots[b] = id
+
+
+func guard(v: float, t: float) -> void:
+	shield = maxf(shield, v)
+	shield_t = t
+
+
+func slow(t: float) -> void:
+	slow_t = maxf(slow_t, t)
+
+
+## Gỡ mọi hiệu ứng xấu.
+func cleanse() -> void:
+	slow_t = 0.0
+	bound_t = 0.0
+	rot_t = 0.0
+	blind_t = 0.0
+
+
+func bind(t: float) -> void:
+	if _firm <= 0.0 and not dead:
+		bound_t = t
+		_firm = t + 1.5
+
+
+func toss(t: float) -> void:
+	if _firm > 0.0 or dead:
+		return
+	if flying:
+		_land()
+	stun_t = t
+	_firm = t + 1.5
+	velocity.y = 5.2
+	_lunge_t = 0.0
+	_pending.clear()
+	hero.full("Jump_Start", 1.0)
+
+
+## Bị trấn áp: đè khuỵu xuống đất, đang bay thì rơi.
+func press_down(t: float) -> void:
+	if dead:
+		return
+	if flying:
+		_land()
+	velocity.y = minf(velocity.y, -16.0) if not is_on_floor() else 0.0
+	stun_t = maxf(stun_t, t)
+	_firm = t + 1.5
+	_lunge_t = 0.0
+	_pending.clear()
+	_kneel = true
+	hero.stop_act()
+	hero.full("Crouch_Idle", 1.0)
+
+
+## Bị kéo đi với vận tốc cho trước, phải gọi liên tục.
+func drag(v: Vector3) -> void:
+	if _dash_t <= 0.0:
+		_tug = v
+		_tug_t = 0.08
+
+
+func _calm_down() -> void:
+	cleanse()
+	lag_t = 0.0
+	seen_t = 0.0
+	ward = 0
+	shield = 0.0
+	shield_t = 0.0
+	slow_t = 0.0
+	bound_t = 0.0
+	stun_t = 0.0
+	_firm = 0.0
+	_tug_t = 0.0
+
+
+func _die(by: Node3D) -> void:
+	dead = true
+	_calm_down()
+	if flying:
+		_land()
+	_pending.clear()
+	_buffer = &""
+	hold_attack = false
+	_dash_t = 0.0
+	_lunge_t = 0.0
+	collision_layer = 0
+	hero.collapse()
+	fallen.emit(self, by)
+	await get_tree().create_timer(2.6).timeout
+	if dead and is_inside_tree():
+		arena.dissolve(global_position)
+		hero.visible = false
+
+
+func revive(at: Vector3, yaw: float) -> void:
+	if flying:
+		_land()
+	dead = false
+	_calm_down()
+	hp = MAX_HP
+	global_position = at
+	velocity = Vector3.ZERO
+	_push = Vector3.ZERO
+	face = yaw
+	collision_layer = 2
+	hero.visible = true
+	hero.rise()
+	for k: StringName in cd:
+		cd[k] = 0.0
+	reset_physics_interpolation()
+
+
+## Nhận một lệnh; bấm sớm trước khi hồi xong một chút vẫn được nhớ.
+func press(kind: StringName) -> void:
+	if dead:
+		return
+	_buffer = kind
+	_buffer_t = BUFFER
+	_try()
+
+
+func _try() -> void:
+	if stun_t > 0.0 or (bound_t > 0.0 and _buffer in [&"jump", &"dash"]):
+		return
+	var ok := false
+	match _buffer:
+		&"jump": ok = _jump()
+		&"dash": ok = _dash()
+		&"attack", &"skill1", &"skill2", &"skill3": ok = slots.has(_buffer) and _strike(_buffer) if _buffer != &"attack" else _strike(_buffer)
+	if ok:
+		acted.emit(_buffer)
+		_buffer = &""
+
+
+## Nhả nút Nhảy: chạm nhẹ lúc đang bay thì đáp xuống.
+func release_jump() -> void:
+	if flying and _hold >= 0.0 and _hold < HOLD and _fly_t > 0.35:
+		_land()
+	_hold = -1.0
+
+
+func _take_off() -> bool:
+	if _dash_t > 0.0:
+		return false
+	flying = true
+	_fly_t = 0.0
+	velocity.y = 6.0
+	floor_snap_length = 0.0
+	_pending.clear()
+	hero.fly(true)
+	rig.far = 1.4
+	arena.sound("sword", global_position, 0.75)
+	arena.ground_ring(global_position, 5.0)
+	return true
+
+
+func _land() -> void:
+	flying = false
+	floor_snap_length = 0.35
+	hero.fly(false)
+	rig.far = 1.0
+	_fall = 0.0
+
+
+func _jump() -> bool:
+	_hold = 0.0
+	if flying:
+		return true
+	if _coyote <= 0.0 and _dash_t <= 0.0:
+		return _take_off()
+	if _coyote <= 0.0 or _dash_t > 0.0:
+		return false
+	velocity.y = JUMP
+	_coyote = 0.0
+	hero.full("Jump_Start", 1.5)
+	arena.puff(global_position, 5)
+	return true
+
+
+func _dash() -> bool:
+	if cd[&"dash"] > 0.0:
+		return false
+	if flying:
+		cd[&"dash"] = 1.5
+		_boost = 0.7
+		arena.sound("dash", global_position)
+		rig.shake(0.2)
+		return true
+	cd[&"dash"] = CD[&"dash"]
+	_lunge_t = 0.0
+	var d := _wish_dir()
+	_dash_dir = d if d.length() > 0.1 else Vector3(sin(face), 0, cos(face))
+	_dash_dir = _dash_dir.normalized()
+	face = atan2(_dash_dir.x, _dash_dir.z)
+	_dash_t = DASH_TIME
+	_aim_t = 0.0
+	_pending.clear()
+	hero.stop_act()
+	arena.sound("dash", global_position)
+	arena.puff(global_position, 8)
+	return true
+
+
+func _strike(kind: StringName) -> bool:
+	if cd[kind] > 0.0 or _dash_t > 0.0:
+		return false
+	cd[kind] = full_cd(kind)
+	cd[&"attack"] = maxf(cd[&"attack"], 0.45)
+	var t := arena.pick_target(global_position + Vector3.UP, rig.forward(), 26.0, self)
+	_aim_dir = rig.forward()
+	if t != null:
+		_aim_dir = (t.aim() - global_position - Vector3(0, 1.2, 0)).normalized()
+	else:
+		var eye := rig.cam.global_position if rig.cam.is_inside_tree() else aim()
+		_aim_dir = (eye + rig.forward() * 40.0 - global_position - Vector3(0, 1.2, 0)).normalized()
+	_aim_t = 0.55
+	match kind:
+		&"attack":
+			if flying:
+				# kiếm đang ở dưới chân nên dùng chưởng
+				hero.act("Spell_Simple_Shoot", 1.75)
+				_pending.append([0.10, kind, t])
+			else:
+				_slash(t)
+		_:
+			var id: StringName = slots[kind]
+			if kind == &"skill3":
+				hero.act("Spell_Simple_Shoot", 0.42)
+				_aim_t = 1.2
+			elif id == &"kim" and not flying:
+				hero.act("Sword_Regular_A", 1.2)
+			else:
+				hero.act("Spell_Simple_Shoot", 1.15)
+			_pending.append([{&"kim": 0.05, &"tho": 0.06, &"cu_chuong": 0.02, &"thien_kiem": 0.02}.get(id, 0.18), &"spell", t, id])
+	return true
+
+
+## Chuỗi ba nhát. Địch gần thì lao tới chém, địch xa thì phóng kiếm khí.
+func _slash(t: Node3D) -> void:
+	_combo = (_combo + 1) % 3 if _combo_t > 0.0 else 0
+	var hit := hero.slash(_combo, wish.length() > 0.1)
+	cd[&"attack"] = [0.38, 0.42, 0.66][_combo]
+	_combo_t = cd[&"attack"] + 0.55
+	_aim_t = cd[&"attack"] + 0.12
+	arena.sound("sword", global_position + Vector3.UP, [1.25, 1.4, 0.95][_combo])
+	var near := false
+	if t != null:
+		var to := t.global_position - global_position
+		to.y = 0.0
+		near = to.length() < 6.5
+		if near and to.length() > 1.7:
+			_lunge_t = maxf(hit * 0.85, 0.12)
+			_lunge = to.normalized() * (to.length() - 1.6) / _lunge_t
+	_pending.append([hit, &"slash", t, _combo, near])
+
+
+func _wish_dir() -> Vector3:
+	return Basis(Vector3.UP, rig.yaw) * Vector3(wish.x, 0, wish.y)
+
+
+func _physics_process(dt: float) -> void:
+	if dead:
+		velocity = Vector3(0, velocity.y - GRAVITY * dt, 0)
+		move_and_slide()
+		return
+	_calm += dt
+	if _calm > 5.0 and hp < MAX_HP:
+		hp = minf(hp + (7.0 if rot_t > 0.0 else 14.0) * dt, MAX_HP)
+	for k: StringName in cd:
+		cd[k] = maxf(cd[k] - dt, 0.0)
+	_aim_t = maxf(_aim_t - dt, 0.0)
+	slow_t = maxf(slow_t - dt, 0.0)
+	swift_t = maxf(swift_t - dt, 0.0)
+	blind_t = maxf(blind_t - dt, 0.0)
+	seen_t = maxf(seen_t - dt, 0.0)
+	lag_t = maxf(lag_t - dt, 0.0)
+	rot_t = maxf(rot_t - dt, 0.0)
+	ward_t = maxf(ward_t - dt, 0.0)
+	if ward_t <= 0.0:
+		ward = 0
+	bound_t = maxf(bound_t - dt, 0.0)
+	stun_t = maxf(stun_t - dt, 0.0)
+	if _kneel and stun_t <= 0.0:
+		_kneel = false
+		hero.stop_full()
+	_firm = maxf(_firm - dt, 0.0)
+	_tug_t = maxf(_tug_t - dt, 0.0)
+	shield_t = maxf(shield_t - dt, 0.0)
+	if shield_t <= 0.0:
+		shield = 0.0
+	_combo_t = maxf(_combo_t - dt, 0.0)
+	_boost = maxf(_boost - dt, 0.0)
+	if _hold >= 0.0:
+		_hold += dt
+	if hold_attack and _buffer == &"" and cd[&"attack"] <= 0.0:
+		press(&"attack")
+	if _buffer != &"":
+		_buffer_t -= dt
+		_try()
+		if _buffer_t <= 0.0:
+			_buffer = &""
+	var on := is_on_floor()
+	_coyote = 0.12 if on else _coyote - dt
+	var held := bound_t > 0.0 or stun_t > 0.0
+	var d := Vector3.ZERO if held else _wish_dir()
+	if held:
+		_lunge_t = 0.0
+	if flying:
+		_soar(dt)
+	elif _lunge_t > 0.0:
+		_lunge_t -= dt
+		velocity.x = _lunge.x
+		velocity.z = _lunge.z
+		velocity.y -= GRAVITY * dt
+		if _lunge_t <= 0.0:
+			velocity.x *= 0.1
+			velocity.z *= 0.1
+	elif _dash_t > 0.0:
+		_dash_t -= dt
+		velocity.x = _dash_dir.x * DASH_SPEED
+		velocity.z = _dash_dir.z * DASH_SPEED
+		velocity.y = maxf(velocity.y - GRAVITY * dt * 0.3, -2.0)
+		arena.trail(global_position)
+	else:
+		var top := SPRINT if sprint and _aim_t <= 0.0 else RUN
+		if slow_t > 0.0:
+			top *= 0.65
+		if lag_t > 0.0:
+			top *= 0.45
+		elif swift_t > 0.0:
+			top *= 1.25
+		var want := d * top
+		var flat := Vector3(velocity.x, 0, velocity.z)
+		var rate := (34.0 if d.length() > 0.05 else 26.0) if on else 9.0
+		flat = flat.move_toward(want, rate * dt)
+		velocity.x = flat.x
+		velocity.z = flat.z
+		if not on:
+			velocity.y -= GRAVITY * dt * (1.25 if velocity.y < 0.0 else 1.0)
+	var yaw := face
+	if _aim_t > 0.0:
+		yaw = atan2(_aim_dir.x, _aim_dir.z)
+	elif d.length() > 0.05:
+		yaw = atan2(d.x, d.z)
+	face = lerp_angle(face, yaw, 1.0 - exp(-(20.0 if _aim_t > 0.0 else 12.0) * dt))
+	hero.rotation.y = face
+	_fall = minf(velocity.y, _fall) if not on else _fall
+	var extra := _push + (_tug if _tug_t > 0.0 else Vector3.ZERO)
+	velocity += extra
+	move_and_slide()
+	velocity -= extra
+	_push = _push.move_toward(Vector3.ZERO, 22.0 * dt)
+	if flying and is_on_floor() and _fly_t > 0.5:
+		_land()
+		_was_floor = true
+		arena.puff(global_position, 8)
+	if is_on_floor() and not _was_floor:
+		if _fall < -5.0:
+			hero.full("Jump_Land", 1.7)
+			arena.puff(global_position, 10)
+			rig.shake(clampf(-_fall * 0.02, 0.0, 0.4))
+		_fall = 0.0
+	_was_floor = is_on_floor()
+	arena.keep_inside(self)
+	for p: Array in _pending.duplicate():
+		p[0] -= dt
+		if p[0] <= 0.0:
+			_pending.erase(p)
+			_release(p)
+
+
+## Ngự kiếm: đẩy cần theo hướng nhìn, ngước camera lên thì bay lên, giữ Nhảy để lên thẳng.
+func _soar(dt: float) -> void:
+	_fly_t += dt
+	var tilt := rig.pitch + 0.16
+	tilt = signf(tilt) * maxf(absf(tilt) - 0.12, 0.0) * 1.3
+	var flat := _wish_dir()
+	var want := flat + Vector3.UP * (sin(tilt) * -wish.y)
+	if _hold > HOLD:
+		want.y += 0.75
+	if _fly_t < 0.45:
+		want.y += 0.5
+	want = want.limit_length(1.0) * (FLY_BOOST if _boost > 0.0 else FLY) * (0.65 if slow_t > 0.0 else 1.0) * (0.4 if lag_t > 0.0 else 1.0)
+	if _boost > 0.0 and want.length() < 1.0:
+		want = Vector3(sin(face), 0, cos(face)) * FLY_BOOST
+	var room := arena.height(global_position.x, global_position.z) + CEILING - global_position.y
+	want.y = minf(want.y, room * 2.0)
+	if bound_t > 0.0:
+		want = Vector3.ZERO
+	velocity = velocity.move_toward(want, (70.0 if _boost > 0.0 else 36.0) * dt)
+	if velocity.length() > 9.0:
+		arena.streak(global_position, velocity)
+
+
+func _release(p: Array) -> void:
+	var h := hero.hand()
+	var t: Node3D = p[2] if is_instance_valid(p[2]) else null
+	if t != null and not t.alive():
+		t = null
+	var dir: Vector3 = _aim_dir
+	if t != null:
+		dir = (t.aim() - h).normalized()
+	match p[1]:
+		&"slash":
+			var flat := Vector3(sin(face), 0, cos(face))
+			var n := arena.melee(global_position + Vector3.UP, flat, MELEE, [12.0, 12.0, 24.0][p[3]], p[3], self)
+			if n > 0:
+				hero.hitstop(0.10 if p[3] == 2 else 0.055)
+			if not p[4] or p[3] == 2:
+				arena.shoot(self, &"wave", global_position + Vector3(0, 1.15, 0) + flat * 1.2, dir if not p[4] else flat, t if n == 0 else null, [0.35, -0.35, 1.45][p[3]])
+		&"attack": arena.shoot(self, &"palm", h + dir * 0.4, dir, t)
+		&"spell": arena.spells.cast(p[3], self, dir, t)
+
+
+func _process(dt: float) -> void:
+	hero.drive(get_real_velocity() if _dash_t <= 0.0 else velocity, is_on_floor() or _coyote > 0.0 or flying, dt * (0.35 if lag_t > 0.0 else 1.0))

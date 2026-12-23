@@ -1,0 +1,342 @@
+class_name Hud
+extends Control
+## Nút bấm trên màn hình: cần ảo trái, 6 nút phải, vùng trống để xoay camera. Mỗi ngón tay theo dõi riêng.
+
+const GOLD := Color(0.86, 0.72, 0.45)
+const FONT := preload("res://fonts/BeVietnamPro-SemiBold.ttf")
+## tên: [khoảng cách tới góc phải dưới, bán kính, phím]
+const BUTTONS := {
+	&"attack": [Vector2(145, 135), 72.0, ""],
+	&"dash": [Vector2(318, 108), 44.0, "Shift"],
+	&"jump": [Vector2(418, 80), 38.0, "Cách"],
+	&"skill1": [Vector2(290, 233), 50.0, "Q"],
+	&"skill2": [Vector2(190, 315), 50.0, "E"],
+	&"skill3": [Vector2(65, 305), 50.0, "R"],
+}
+const ICONS := {
+	&"attack": preload("res://ui/slash.svg"), &"dash": preload("res://ui/dash.svg"), &"jump": preload("res://ui/jump.svg"),
+	&"skill1": preload("res://ui/hoa.svg"), &"skill2": preload("res://ui/kim.svg"), &"skill3": preload("res://ui/cu_chuong.svg"),
+}
+const BRUSH := preload("res://fonts/Charm-Bold.ttf")
+const QUALITY := ["Thấp", "Vừa", "Cao"]
+
+signal quality_changed(q: int)
+
+var player: Player
+var duel: Match
+var panel: BangChieu
+var _hurt := 0.0
+var _shown := Player.MAX_HP                # máu hiển thị, tụt chậm hơn máu thật
+var _see := {}                     # bot nào đang nhìn thấy được
+var _see_t := 0.0
+var rig: CameraRig
+var touch_mode := false
+var quality := 2
+var stick := Vector2.ZERO
+var _stick_id := -1
+var _stick_from := Vector2.ZERO
+var _look := {}                 # ngón đang xoay camera -> vị trí
+var _held := {}                 # ngón -> nút
+var _flash := {}
+var _pinch := 0.0
+var _note := ""
+var near := &""                    # ngọc giản đang đứng cạnh
+var _note_t := 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	touch_mode = DisplayServer.is_touchscreen_available()
+	player.wounded.connect(func(d: float) -> void: _hurt = minf(_hurt + 0.35 + d * 0.012, 1.0))
+
+
+func at(b: StringName) -> Vector2:
+	return size - (BUTTONS[b][0] as Vector2)
+
+
+func _quality_rect() -> Rect2:
+	return Rect2(size.x - 176, 18, 158, 40)
+
+
+func _match_rect() -> Rect2:
+	return Rect2(size.x - 176, 66, 158, 40)
+
+
+func _panel_rect() -> Rect2:
+	return Rect2(size.x - 176, 114, 158, 40)
+
+
+func toggle_match() -> void:
+	if duel.running and duel.result == "":
+		duel.stop()
+		note("Đã thoát trận, về bãi tập")
+	else:
+		duel.start()
+
+
+func fire(b: StringName) -> void:
+	_flash[b] = 1.0
+	if near != &"" and player.can_learn(b, near):
+		player.learn(b, near)
+		player.arena.sound("ngoc", player.aim())
+		note("Đã học %s. Bấm lần nữa để dùng" % Spells.LIST[near]["name"], 2.4)
+	else:
+		var was := player.flying
+		player.press(b)
+		if player.flying and not was:
+			note("Giữ Nhảy để bay lên, chạm nhẹ để đáp xuống")
+
+
+func note(t: String, long := 1.8) -> void:
+	_note = t
+	_note_t = long
+
+
+func next_quality() -> void:
+	quality = (quality + 1) % 3
+	quality_changed.emit(quality)
+
+
+func _input(e: InputEvent) -> void:
+	if panel != null and panel.visible:
+		return
+	if e is InputEventScreenTouch:
+		touch_mode = true
+		if e.pressed:
+			_down(e.index, e.position)
+		else:
+			_up(e.index)
+	elif e is InputEventScreenDrag:
+		_drag(e.index, e.position, e.relative)
+
+
+func _down(id: int, p: Vector2) -> void:
+	if _quality_rect().has_point(p):
+		next_quality()
+		return
+	if _match_rect().has_point(p) or (duel.result != "" and Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60).has_point(p)):
+		toggle_match()
+		return
+	if _panel_rect().has_point(p):
+		panel.toggle()
+		return
+	for b: StringName in BUTTONS:
+		if p.distance_to(at(b)) < BUTTONS[b][1] * 1.12:
+			_held[id] = b
+			if b == &"attack":
+				player.hold_attack = true
+			fire(b)
+			return
+	if p.x < size.x * 0.42 and p.y > size.y * 0.25 and _stick_id < 0:
+		_stick_id = id
+		_stick_from = p
+		stick = Vector2.ZERO
+	else:
+		_look[id] = p
+		_pinch = 0.0
+
+
+func _up(id: int) -> void:
+	if id == _stick_id:
+		_stick_id = -1
+		stick = Vector2.ZERO
+	_look.erase(id)
+	if _held.get(id, &"") == &"jump":
+		player.release_jump()
+	if _held.get(id, &"") == &"attack":
+		player.hold_attack = false
+	_held.erase(id)
+
+
+func _drag(id: int, p: Vector2, rel: Vector2) -> void:
+	if id == _stick_id:
+		stick = ((p - _stick_from) / 78.0).limit_length(1.35)
+	elif _look.has(id):
+		_look[id] = p
+		if _look.size() == 2:
+			var k: Array = _look.values()
+			var d: float = (k[0] as Vector2).distance_to(k[1])
+			if _pinch > 0.0:
+				rig.add_zoom((_pinch - d) * 0.012)
+			_pinch = d
+		else:
+			rig.look(rel * 0.0052)
+	elif _held.get(id, &"") == &"attack":
+		rig.look(rel * 0.0052)      # giữ nút đánh rồi kéo để vừa đánh vừa xoay
+
+
+func _process(dt: float) -> void:
+	for b: StringName in _flash:
+		_flash[b] = maxf(_flash[b] - dt * 5.0, 0.0)
+	_note_t = maxf(_note_t - dt, 0.0)
+	_hurt = maxf(_hurt - dt * 1.8, 0.0)
+	_shown = move_toward(_shown, player.hp, dt * 160.0) if _shown > player.hp else player.hp
+	near = &""
+	for j in player.arena.jades:
+		if j.visible and not player.dead and j.global_position.distance_to(player.aim()) < 1.75:
+			near = j.id
+	_see_t -= dt
+	if _see_t <= 0.0:
+		_see_t = 0.15
+		_look_for_bots()
+	queue_redraw()
+
+
+## Chỉ hiện tên người đang thực sự nhìn thấy, không lộ qua tường.
+func _look_for_bots() -> void:
+	_see.clear()
+	var space := rig.get_world_3d().direct_space_state
+	for b in duel.bots:
+		if b.alive() and b.global_position.distance_to(rig.cam.global_position) < (6.0 if player.blind_t > 0.0 else 60.0) and space.intersect_ray(PhysicsRayQueryParameters3D.create(rig.cam.global_position, b.aim() + Vector3.UP * 0.4, 1)).is_empty() or (b.alive() and b.seen_t > 0.0):
+			_see[b] = true
+
+
+func _text(p: Vector2, t: String, s: int, c: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	var w := 900.0
+	var o := p - Vector2(w / 2 if align == HORIZONTAL_ALIGNMENT_CENTER else 0.0, 0)
+	draw_string_outline(FONT, o, t, align, w, s, 5, Color(0, 0, 0, 0.55 * c.a))
+	draw_string(FONT, o, t, align, w, s, c)
+
+
+func _draw() -> void:
+	for b: StringName in BUTTONS:
+		var p := at(b)
+		var r: float = BUTTONS[b][1]
+		var f: float = _flash.get(b, 0.0)
+		var on := _held.values().has(b)
+		draw_circle(p, r, Color(0.05, 0.07, 0.09, 0.55 if on else 0.42), true, -1.0, true)
+		draw_arc(p, r, 0, TAU, 48, Color(GOLD, 0.55 + 0.45 * f), 2.0 + 2.0 * f, true)
+		if b == &"skill3" and player.cd[b] <= 0.0:
+			draw_arc(p, r + 4.0, 0, TAU, 48, Color(GOLD, 0.35 + 0.25 * sin(Time.get_ticks_msec() * 0.004)), 5.0, true)
+		var k := r * (0.98 - 0.08 * f)
+		var icon: Texture2D = ICONS[b]
+		var hue := Color.WHITE
+		if player.slots.has(b):
+			icon = Spells.LIST[player.slots[b]]["icon"]
+			hue = (Spells.LIST[player.slots[b]]["color"] as Color).lerp(Color.WHITE, 0.25)
+			if near != &"" and player.can_learn(b, near):
+				var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+				draw_arc(p, r + 6.0 + beat * 4.0, 0, TAU, 48, Color(Spells.LIST[near]["color"], 0.9 - beat * 0.4), 4.0, true)
+		var cooling: bool = player.full_cd(b) > 1.0 and player.cd.get(b, 0.0) > 0.0
+		draw_texture_rect(icon, Rect2(p - Vector2.ONE * k / 2, Vector2.ONE * k), false, Color(hue, 0.18 if cooling else 0.95))
+		var full := player.full_cd(b)
+		var left: float = player.cd.get(b, 0.0)
+		if left > 0.0 and full > 1.0:
+			draw_arc(p, r - 5, -PI / 2, -PI / 2 + TAU * left / full, 40, Color(0, 0, 0, 0.5), 9.0, true)
+			_text(p + Vector2(0, 9), "%.1f" % left, 24, Color.WHITE)
+		elif not touch_mode and BUTTONS[b][2] != "":
+			_text(p + Vector2(0, r + 18), BUTTONS[b][2], 14, Color(1, 1, 1, 0.65))
+	if touch_mode:
+		var c := _stick_from if _stick_id >= 0 else Vector2(165, size.y - 165)
+		draw_circle(c, 78, Color(0.05, 0.07, 0.09, 0.28), true, -1.0, true)
+		draw_arc(c, 78, 0, TAU, 48, Color(GOLD, 0.9 if stick.length() > 0.95 else 0.4), 2.0, true)
+		draw_circle(c + stick.limit_length(1.0) * 62, 30, Color(1, 1, 1, 0.45), true, -1.0, true)
+	_draw_match()
+	var q := _quality_rect()
+	draw_style_box(_box(), q)
+	_text(q.get_center() + Vector2(0, 6), "Đồ họa: " + QUALITY[quality], 16, Color(1, 1, 1, 0.9))
+	_text(Vector2(20, 34), "%d hình/giây" % Engine.get_frames_per_second(), 16, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
+	var g := _match_rect()
+	draw_style_box(_box(), g)
+	_text(g.get_center() + Vector2(0, 6), ("Thoát trận" if duel.running and duel.result == "" else "Đấu với bot") + ("" if touch_mode else "  (B)"), 16, Color(1, 0.90, 0.68, 0.95))
+	var w := _panel_rect()
+	draw_style_box(_box(), w)
+	_text(w.get_center() + Vector2(0, 6), "Chọn chiêu" + ("" if touch_mode else "  (Tab)"), 16, Color(1, 0.90, 0.68, 0.95))
+	if _note_t > 0.0 and duel.wait <= 0.0 and player.arena.shout.is_empty():
+		_text(Vector2(size.x / 2, 130), _note, 24, Color(1, 0.92, 0.75, minf(_note_t * 2.0, 1.0)))
+
+
+func _bar(r: Rect2, k: float, lag: float, c: Color) -> void:
+	draw_rect(r.grow(2), Color(0.03, 0.04, 0.05, 0.65))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * lag, r.size.y)), Color(1, 0.85, 0.6, 0.7))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), c)
+
+
+## Tên tuyệt kỹ viết kiểu thư pháp: của mình thì lớn giữa trời, của địch thì nhỏ và đỏ.
+func _draw_shout() -> void:
+	var s: Dictionary = player.arena.shout
+	if s.is_empty() or not is_instance_valid(s["by"]):
+		return
+	s["t"] += get_process_delta_time()
+	var t: float = s["t"]
+	if t > 2.0:
+		player.arena.shout = {}
+		return
+	var mine: bool = s["by"] == player
+	var name: String = Spells.LIST[s["id"]]["name"]
+	var a := smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(1.4, 2.0, t))
+	var big := int((78 if mine else 34) * (1.0 + 0.5 * pow(1.0 - smoothstep(0.0, 0.22, t), 2.0)))
+	var y := size.y * (0.24 if mine else 0.17)
+	var c: Color = Spells.LIST[s["id"]]["color"] if mine else Color(1.0, 0.42, 0.34)
+	if not mine:
+		name = (s["by"] as Player).title + ": " + name
+	var o := Vector2(0, y)
+	draw_string_outline(BRUSH, o, name, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, 14 if mine else 8, Color(0.05, 0.03, 0.02, 0.62 * a))
+	draw_string(BRUSH, o, name, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, Color(c, a))
+
+
+func _draw_match() -> void:
+	_draw_shout()
+	if _hurt > 0.0:
+		for i in 5:
+			draw_rect(Rect2(Vector2.ONE * i * 9.0, size - Vector2.ONE * i * 18.0), Color(0.85, 0.12, 0.08, _hurt * (0.34 - i * 0.06)), false, 10.0)
+	var low := player.hp < Player.MAX_HP * 0.3
+	_bar(Rect2(size.x / 2 - 170, size.y - 40, 340, 14), player.hp / Player.MAX_HP, _shown / Player.MAX_HP, Color(0.90, 0.30, 0.24) if low else Color(0.42, 0.80, 0.55))
+	if player.shield > 0.0:
+		draw_rect(Rect2(size.x / 2 - 170, size.y - 47, 340.0 * player.shield / Player.MAX_HP, 5), Color(1.0, 0.82, 0.48))
+	_text(Vector2(size.x / 2, size.y - 54), "%d" % ceili(player.hp) + ("  +%d" % ceili(player.shield) if player.shield > 0.0 else ""), 18, Color.WHITE)
+	var bad := "Bị hất tung" if player.stun_t > 0.0 else ("Bị trói" if player.bound_t > 0.0 else ("Thời gian chậm lại" if player.lag_t > 0.0 else ("Bị che mắt" if player.blind_t > 0.0 else ("Bị làm chậm" if player.slow_t > 0.0 else ""))))
+	if bad != "":
+		_text(Vector2(size.x / 2, size.y - 84), bad, 18, Color(1.0, 0.70, 0.55))
+	if near != &"":
+		var k: Dictionary = Spells.LIST[near]
+		_text(Vector2(size.x / 2, size.y * 0.24), k["name"], 30, k["color"])
+		_text(Vector2(size.x / 2, size.y * 0.24 + 30), "%s  ·  %s" % [("Hệ " if not k.has("ult") else "") + k["he"], k["say"]], 18, Color.WHITE)
+		var have: bool = player.slots.values().has(near)
+		_text(Vector2(size.x / 2, size.y * 0.24 + 58), "Bấm ô chiêu đang sáng để %s" % (("đang mang" if k.has("ult") else "chuyển sang ô đó") if have else "học") + ("" if touch_mode else (" (R)" if k.has("ult") else " (Q hoặc E)")), 17, GOLD)
+	if not duel.running:
+		return
+	var tags: Array[Rect2] = []
+	for k in _see:
+		if not is_instance_valid(k):
+			continue
+		var b: Bot = k
+		if not b.alive() or rig.cam.is_position_behind(b.aim()):
+			continue
+		var p := rig.cam.unproject_position(b.global_position + Vector3(0, 2.25, 0)) * size / get_viewport_rect().size
+		var tag := Rect2(p.x - 46, p.y - 24, 92, 34)
+		for i in 5:   # các bảng tên không đè lên nhau
+			for o in tags:
+				if tag.intersects(o):
+					tag.position.y = o.position.y - 35
+		tags.append(tag)
+		p.y = tag.position.y + 24
+		_text(p - Vector2(0, 8), b.title, 15, Color(1, 0.86, 0.80, 0.95))
+		if b.shield > 0.0:
+			draw_rect(Rect2(p.x - 34, p.y + 8, 68.0 * minf(b.shield / Spells.SHIELD, 1.0), 3), Color(1.0, 0.82, 0.48))
+		_bar(Rect2(p.x - 34, p.y, 68, 6), b.hp / Player.MAX_HP, b.hp / Player.MAX_HP, Color(0.90, 0.32, 0.26))
+	_text(Vector2(size.x / 2, 40), "Còn %d người   ·   Hạ %d" % [duel.left(), duel.kills], 20, Color(1, 0.94, 0.80))
+	for i in duel.feed.size():
+		var f: Array = duel.feed[i]
+		_text(Vector2(20, 66 + i * 24), f[0], 16, Color(1, 1, 1, minf(f[1], 1.0) * 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+	if duel.wait > 0.0:
+		_text(Vector2(size.x / 2, size.y * 0.40), str(ceili(duel.wait)), 90, GOLD)
+		_text(Vector2(size.x / 2, size.y * 0.40 + 44), "Ai trụ lại cuối cùng thì thắng", 22, Color.WHITE)
+	if duel.result != "":
+		draw_rect(Rect2(0, size.y * 0.30, size.x, size.y * 0.32), Color(0.03, 0.04, 0.06, 0.62))
+		_text(Vector2(size.x / 2, size.y * 0.42), "Thắng trận" if not player.dead else "Bại trận", 58, GOLD if not player.dead else Color(0.85, 0.80, 0.78))
+		_text(Vector2(size.x / 2, size.y * 0.42 + 38), duel.result, 22, Color.WHITE)
+		var again := Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60)
+		draw_style_box(_box(), again)
+		_text(again.get_center() + Vector2(0, 8), "Đấu lại" + ("" if touch_mode else "  (B)"), 24, GOLD)
+
+
+var _b: StyleBoxFlat
+
+func _box() -> StyleBoxFlat:
+	if _b == null:
+		_b = StyleBoxFlat.new()
+		_b.bg_color = Color(0.05, 0.07, 0.09, 0.45)
+		_b.set_corner_radius_all(20)
+	return _b

@@ -1,0 +1,13 @@
+# phần mềm Godot (133 MB, quá giới hạn của GitHub): tải riêng, xem README
+tools/godot/
+# bộ nhớ đệm, Godot tự tạo lại
+.godot/
+*.translation
+# khoá ký ứng dụng và mật khẩu: không bao giờ đưa lên mạng
+*.keystore
+*.jks
+.env*
+export_credentials.cfg
+# bản đóng gói
+*.apk
+*.aab
