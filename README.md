@@ -32,6 +32,10 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Ba chiêu | Q, E, R |
 | Lướt | Shift |
 | Nhảy, bấm lần nữa trên không để ngự kiếm | Phím Cách |
+| Mở bảng chọn chiêu | Tab |
+| Đấu với 5 tu sĩ do máy điều khiển | B |
+| Đổi mức đồ họa | F1 |
+| Hiện lại con trỏ chuột | Esc |
 
 ## Thư mục
 
