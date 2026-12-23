@@ -45,7 +45,6 @@ func setup(sp: Spells) -> void:
 	_ghost_mesh()
 	ThanhLong.warm()
 	PhuongHoang.warm()
-	_phoenix_mesh()
 	_tower_mesh()
 
 
@@ -317,54 +316,6 @@ func _veil(o: Vector3, f: Vector3, side: Vector3, nodes: Array) -> ShaderMateria
 
 
 # ---------- Phượng Hoàng Niết Bàn ----------
-
-func _phoenix_mesh() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_uv(Vector2(0.4, 0.4))
-	_sect(st, [[1.25, 0.0, 0.10, 0.08], [0.7, 0.0, 0.30, 0.26], [0.1, 0.0, 0.42, 0.38], [-0.5, 0.06, 0.34, 0.33], [-1.0, 0.26, 0.17, 0.19], [-1.45, 0.52, 0.12, 0.13], [-1.72, 0.66, 0.155, 0.150], [-1.95, 0.66, 0.10, 0.09], [-2.30, 0.55, 0.004, 0.004]], 12, Color(0, 0, 0))
-	st.generate_normals()
-	var m := st.commit()
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var base := 0
-	for side: float in [-1.0, 1.0]:
-		st.set_color(Color(0.5, 0, 0))
-		for i in 25:
-			for j in 9:
-				var u := i / 24.0
-				var v := j / 8.0
-				st.set_uv(Vector2(u, v))
-				st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(side * (0.22 + u * 4.6), 0.12 * sin(v * PI), -0.65 - 0.5 * sin(u * PI) + v * (2.5 - 0.7 * u) + u * u * 1.5))
-		for i in 24:
-			for j in 8:
-				var o := base + i * 9 + j
-				for k: int in [o, o + 9, o + 10, o, o + 10, o + 1]:
-					st.add_index(k)
-		base += 25 * 9
-	# mào và bảy dải đuôi
-	for r in 10:
-		var crest := r >= 7
-		var a := (r - 3) * 0.17 if not crest else (r - 8) * 0.30
-		st.set_color(Color(1.0, r / 10.0, 0))
-		for j in 15:
-			for i in 2:
-				var v := j / 14.0
-				var long := (6.4 - absf(a) * 3.0) if not crest else 1.0
-				var wide := (0.16 + 0.26 * v) if not crest else 0.08
-				var c := Vector3(sin(a) * v * long, -0.3 * v, 1.0 + cos(a) * v * long) if not crest else Vector3(sin(a) * v * 0.6, 0.76 + v * 0.7, -1.62 + v * 0.75)
-				st.set_uv(Vector2(i, v))
-				st.set_normal(Vector3.UP)
-				st.add_vertex(c + Vector3(cos(a), 0, -sin(a)) * wide * (i * 2.0 - 1.0))
-		for j in 14:
-			var o := base + j * 2
-			for k: int in [o, o + 1, o + 3, o, o + 3, o + 2]:
-				st.add_index(k)
-		base += 30
-	st.commit(m)
-	_g["phuong"] = m
-
 
 const P_BURST := 1.20            # bung cánh, cất tiếng hót
 const P_LOCK := 2.05             # chốt chỗ lao xuống

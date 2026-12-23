@@ -4,18 +4,23 @@ Game sinh tồn tiên hiệp 3D góc nhìn sau lưng, làm bằng Godot 4.8. Ng�
 
 Hiện có sân tập 3D với các chiêu thức, tuyệt kỹ và bot. Trận đấu đầy đủ (nhặt đồ, vòng bo, đột phá) chưa làm trong bản 3D.
 
-## Chạy game
+## Chạy game trên Windows
 
-1. Tải Godot 4.8 bản thường (không phải .NET) tại https://godotengine.org/download
-2. Trên Linux, đặt file vào `tools/godot/Godot_v4.8-stable_linux.x86_64`, cho phép chạy, rồi gõ:
+1. Tải [Godot 4.8 cho Windows 64-bit](https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip), giải nén ra. Godot không cần cài đặt.
+2. Trên trang GitHub của dự án, bấm **Code** rồi **Download ZIP**, giải nén vào một thư mục có đường dẫn ngắn, ví dụ `D:\Game_studio`.
+3. Mở `Godot_v4.8-stable_win64.exe`. Nếu Windows hiện bảng cảnh báo SmartScreen, kiểm tra là file tải từ đúng đường dẫn ở bước 1 rồi bấm **More info**, **Run anyway**.
+4. Bấm **Import**, chọn file `project.godot` trong thư mục `game3d`, rồi mở dự án.
+5. Chờ Godot xử lý hình ảnh, chỉ lâu ở lần đầu. Xong thì bấm **F5** để chơi, **F8** để dừng.
 
-   ```
-   ./choi_game_3d.sh
-   ```
+Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono`). Card đồ họa cần hỗ trợ OpenGL 3.3.
 
-   Trên Windows hoặc Mac, mở Godot, chọn Import và trỏ tới `game3d/project.godot`.
+## Chạy game trên Linux
 
-Lần mở đầu tiên mất thêm thời gian vì Godot phải xử lý lại hình ảnh.
+Đặt Godot 4.8 vào `tools/godot/Godot_v4.8-stable_linux.x86_64`, cho phép chạy, rồi gõ:
+
+```
+./choi_game_3d.sh
+```
 
 ## Điều khiển trên máy tính
 

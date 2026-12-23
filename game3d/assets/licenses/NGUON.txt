@@ -5,4 +5,4 @@ MakeHuman system assets (khuôn mặt, da, mắt, lông mày, lông mi): CC0, ma
 Tranh nhân vật thiet_ke/nhan_vat/*.png: tạo bằng Z-Image-Turbo (Apache 2.0), 23/12/2026
 Bạch y 3D (thiet_ke/nhan_vat/bach_y.glb -> game3d/assets/hero/bach_y.scn): TRELLIS.2 (MIT), qua Hugging Face Space cpuai/TRELLIS-2 hoặc tương đương, người dùng tải 23/12/2026; đã rút gọn, vẽ lại màu, gắn xương bằng game3d/tools/tu_tranh
 Phông chữ Charm (tên tuyệt kỹ trên màn hình): SIL Open Font License, xem fonts/OFL-Charm.txt
-Hình, hiệu ứng và âm thanh của các chiêu: tự viết trong scripts/spells.gd, ults.gd, dao.gd, phap.gd, bach_ho.gd, thanh_long.gd, phuong_hoang.gd, shaders/ và tools/am_thanh.js
+Hình, hiệu ứng và âm thanh của các chiêu: tự viết trong scripts/spells.gd, ults.gd, dao.gd, phap.gd, bach_ho.gd, thanh_long.gd, phuong_hoang.gd, huyen_vu.gd, ca_con.gd, dai_bang.gd, shaders/ và tools/am_thanh.js

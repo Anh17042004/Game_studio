@@ -29,10 +29,6 @@ func setup(sp: Spells) -> void:
 		["sen", "sen", {}],
 		["sen_vang", "sen", {"mono": 1.0, "one": Color(1.0, 0.72, 0.30)}],
 		["sen_lua", "sen", {"mono": 1.0, "one": Color(1.0, 0.28, 0.05)}],
-		["rua", "linh_thu", {"kind": 2.0, "dark": Color(0.01, 0.03, 0.03), "light": Color(0.17, 0.24, 0.20), "rim": Color(0.10, 0.34, 0.32)}],
-		["ran", "linh_thu", {"dark": Color(0.02, 0.06, 0.05), "light": Color(0.24, 0.29, 0.20), "rim": Color(0.10, 0.34, 0.32)}],
-		["con", "linh_thu", {"dark": Color(0.02, 0.05, 0.12), "light": Color(0.20, 0.38, 0.62), "rim": Color(0.42, 0.75, 1.0)}],
-		["bang", "phuong", {"c_low": Vector3(0.01, 0.03, 0.09), "c_mid": Vector3(0.07, 0.24, 0.48), "c_hot": Vector3(0.62, 0.88, 1.0), "beat": 3.2}],
 		["muc", "net_muc", {}], ["muc_noi", "net_muc_noi", {}], ["quy", "quy", {}],
 		["vet_vuot", "vet_vuot", {}], ["ranh", "vet_cao", {}], ["rach", "vet_cao", {"kind": 1.0}],
 		["tranh", "tranh", {}],
@@ -68,6 +64,9 @@ func setup(sp: Spells) -> void:
 	m["cong"] = co
 	_meshes()
 	BachHo.warm()
+	HuyenVu.warm()
+	CaCon.warm()
+	DaiBang.warm()
 
 
 func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
@@ -240,40 +239,9 @@ func _meshes() -> void:
 	g["tam"] = q
 	st = _st()
 	var c := Color.WHITE
-	# rùa: mai, đầu cổ; rắn quấn quanh mai
 	g["gio_xoay"] = s._lathe([[0.72, 0.0], [0.80, 0.25], [0.90, 0.5], [1.0, 0.75], [1.12, 1.0]], 48)
-	g["mai"] = s._lathe([[2.4, -0.25], [3.15, 0.0], [3.10, 0.18], [2.75, 0.62], [2.15, 1.12], [1.40, 1.50], [0.65, 1.68], [0.001, 1.72]], 36)
-	st = _st()
-	u._sect(st, [[-2.3, 0.10, 0.55, 0.45], [-3.0, 0.35, 0.45, 0.42], [-3.6, 0.85, 0.40, 0.40], [-4.0, 1.15, 0.52, 0.46], [-4.5, 1.15, 0.50, 0.40], [-4.95, 1.02, 0.28, 0.24], [-5.1, 0.98, 0.01, 0.01]], 14, c)
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.5, 1.6]:
-			u._sect(st, [[z - 0.75, -0.25, 0.05, 0.05], [z - 0.35, -0.15, 0.50, 0.30], [z + 0.35, -0.15, 0.55, 0.30], [z + 0.75, -0.25, 0.05, 0.05]], 10, c, true, x * 2.7)
-	st.generate_normals()
-	g["dau_rua"] = st.commit()
-	var pts := PackedVector3Array()
-	var rad := PackedFloat32Array()
-	for i in 60:
-		var k := i / 59.0
-		var a := k * TAU * 1.9 + 0.6
-		var r := lerpf(3.1, 1.1, smoothstep(0.0, 0.72, k))
-		var lift := smoothstep(0.70, 1.0, k)
-		pts.append(Vector3(sin(a) * r * (1.0 - lift * 0.6), lerpf(0.35, 1.95, smoothstep(0.0, 0.72, k)) + lift * 2.6, cos(a) * r * (1.0 - lift) - lift * 1.1))
-		rad.append(0.26 * smoothstep(0.0, 0.25, k) * (1.0 - 0.35 * lift) + 0.02)
-	st = _st()
-	base = _pipe(st, pts, rad, 0, 12)
-	var tip := pts[59]
-	_pipe(st, PackedVector3Array([tip + Vector3(0, 0.0, 0.10), tip + Vector3(0, 0.12, -0.18), tip + Vector3(0, 0.10, -0.52), tip + Vector3(0, 0.0, -0.80)]), PackedFloat32Array([0.17, 0.30, 0.24, 0.03]), base, 10)
-	g["ran"] = st.commit()
 	# vòng sóng: mặt cắt đầu sóng cuộn ra ngoài, bán kính 1
 	g["song"] = s._lathe([[0.72, 0.0], [0.80, 0.10], [0.88, 0.34], [0.94, 0.68], [0.985, 0.92], [1.03, 0.98], [1.06, 0.86], [1.035, 0.60], [1.02, 0.30], [1.05, 0.0]], 72)
-	# côn: cá lớn
-	st = _st()
-	u._sect(st, [[4.6, 0.10, 0.05, 0.05], [3.8, 0.10, 0.20, 0.32], [2.4, 0.05, 0.55, 0.70], [0.6, 0.0, 1.05, 1.10], [-1.2, 0.0, 1.35, 1.25], [-2.8, 0.05, 1.25, 1.05], [-3.9, 0.08, 0.85, 0.65], [-4.5, 0.05, 0.30, 0.22], [-4.6, 0.05, 0.01, 0.01]], 18, c)
-	for x: float in [-1.0, 1.0]:
-		u._sect(st, [[5.9, 0.35, 0.05, 0.03], [5.2, 0.25, 0.42, 0.07], [4.3, 0.12, 0.30, 0.10], [4.0, 0.1, 0.05, 0.05]], 10, c, true, x * 0.55)
-		u._sect(st, [[0.9, -0.55, 0.06, 0.03], [0.2, -0.50, 0.75, 0.08], [-0.8, -0.40, 0.65, 0.12], [-1.4, -0.35, 0.10, 0.08]], 10, c, true, x * 1.75)
-	st.generate_normals()
-	g["con"] = st.commit()
 	# oan hồn: áo choàng rách, đầu cúi
 	st = _st()
 	u._sect(st, [[2.6, -0.50, 0.04, 0.04], [1.9, -0.42, 0.22, 0.16], [1.1, -0.20, 0.36, 0.30], [0.45, 0.12, 0.42, 0.44], [0.05, 0.40, 0.46, 0.42], [-0.18, 0.62, 0.32, 0.34], [-0.36, 0.72, 0.29, 0.33], [-0.52, 0.70, 0.20, 0.26], [-0.58, 0.68, 0.01, 0.01]], 14, c)
@@ -616,57 +584,142 @@ func _claw(at: Vector3, flat: Vector3, size: float, mat: Material, flip := 0) ->
 
 # ---------- Huyền Vũ Trấn Hải ----------
 
+const V_ROAR := 1.20
+const V_HIT := 2.05             # hai chân trước giáng xuống, sóng bắt đầu lan
+const V_END := 5.4
+
+
 func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 17.0
-	const SPEED := 12.0
+	const BIG := 5.0
+	const R := 24.0
+	const SPEED := 14.0
 	var flat := u._flat(dir)
 	if t != null:
 		flat = u._flat(t.global_position - by.global_position)
-	var at := s.ground(by.global_position + flat * 6.5)
-	s._omen(by, at, 4.2, 2.6, u._m["may_lam"])
-	arena.sound("rong", at, 0.6)
-	arena.sound("nuoc", at, 0.8)
-	var parts: Array = [s._node(g["mai"], m["rua"], at), s._node(g["dau_rua"], m["ran"], at), s._node(g["ran"], m["ran"], at)]
-	var wave := s._node(g["song"], m["song"], at)
+	var at := s._spot(by, dir, t, 20.0)
+	# của mình thì Huyền Vũ trồi lên sau lưng địch, quay mặt về mình; của địch thì sừng sững sau lưng nó
+	var f := -flat if by == arena.me else flat
+	var side := f.cross(Vector3.UP).normalized()
+	var home := s.ground(at - f * 17.0 if by == arena.me else by.global_position - flat * 12.0)
+	var foot := s.ground(home + f * 7.5)
+	s._omen(by, at, 0.0, 4.6, u._m["may_lam"], 32.0)
+	if by == arena.me:
+		by.rig.gaze(V_END - 1.0, 1.85, 0.07)
+	arena.sound("nuoc", foot, 0.6)
+	var vu := HuyenVu.new(s._noise)
+	s.add_child(vu)
+	vu.fade(0.0)
+	vu.moon(Vector3(0, 0.62, 0) - f * 0.70 + side * 0.35)
+	vu.fill(3.7)
+	var nodes: Array = [vu]
+	var scr := _screen(nodes)
+	scr.set_shader_parameter("far_tint", Vector3(0.036, 0.062, 0.090))
+	scr.set_shader_parameter("cast", Vector3(0.40, 0.52, 0.68))
+	var sky := u._moon(at, f, nodes)
+	sky.set_shader_parameter("deep", Vector3(0.018, 0.034, 0.054))
+	sky.set_shader_parameter("mist", Vector3(0.105, 0.170, 0.225))
+	sky.set_shader_parameter("shine", Vector3(0.42, 0.62, 0.78))
+	var veil := u._veil(at, f, side, nodes)
+	veil.set_shader_parameter("low", Vector3(0.040, 0.070, 0.098))
+	veil.set_shader_parameter("high", Vector3(0.20, 0.31, 0.39))
+	veil.set_shader_parameter("shine", Vector3(0.48, 0.74, 0.92))
+	var wave := s._node(g["song"], m["song"], foot)
 	wave.visible = false
-	var pool := {"n": s._patch(at, 6.0, s._mats["ao"], T + 2.4, 0.10)}
-	var nodes := parts.duplicate()
 	nodes.append(wave)
-	s._add(by, nodes, T + 2.6, func(e: Dictionary, dt: float) -> void:
+	var pool := {"n": s._patch(home + f * 3.0, 13.0, s._mats["ao"], V_END - 0.2, 0.10)}
+	var e0 := {"flash": 0.0}
+	s._add(by, nodes, V_END, func(e: Dictionary, dt: float) -> void:
 		var now: float = e["t"]
-		var k := smoothstep(0.2, T, now)
-		var out := smoothstep(T + 1.7, T + 2.5, now)
-		var b := (s._face(flat) * Basis(Vector3.RIGHT, 0.10 * sin(now * 2.0) + 0.30 * sin(PI * smoothstep(T - 0.35, T + 0.25, now)))).scaled(Vector3.ONE * 1.15)
-		for n: MeshInstance3D in parts:
-			n.transform = Transform3D(b, at + Vector3(0, lerpf(-5.2, 0.55, k) - out * 1.5, 0))
-			n.set_instance_shader_parameter("fade", smoothstep(0.1, 0.5, now) * (1.0 - out))
+		var gone := smoothstep(V_END - 1.0, V_END - 0.1, now)
+		var rise := smoothstep(0.22, V_ROAR, now)
+		scr.set_shader_parameter("storm", 0.92 * smoothstep(0.0, 0.6, now) * (1.0 - gone))
+		sky.set_shader_parameter("fade", smoothstep(0.0, 0.7, now) * (1.0 - gone))
+		veil.set_shader_parameter("fade", 0.7 * smoothstep(0.3, 1.2, now) * (1.0 - gone))
+		e0["flash"] = maxf(e0["flash"] - dt * 2.8, 0.0)
+		scr.set_shader_parameter("flash", e0["flash"] * 0.6)
+		for x: ShaderMaterial in [sky, veil]:
+			x.set_shader_parameter("flash", 0.7 * e0["flash"])
 		if is_instance_valid(pool["n"]):
-			pool["n"].set_instance_shader_parameter("fade", smoothstep(0.1, 0.6, now) * (1.0 - out))
-		if now < T:
-			for i in 2:
+			pool["n"].set_instance_shader_parameter("fade", smoothstep(0.1, 0.6, now) * (1.0 - gone))
+		# ---- diễn xuất ----
+		var roar := smoothstep(V_ROAR - 0.10, V_ROAR + 0.10, now) * (1.0 - smoothstep(V_ROAR + 0.35, V_ROAR + 0.6, now))
+		var draw := smoothstep(V_ROAR + 0.25, V_HIT - 0.16, now) * (1.0 - smoothstep(V_HIT - 0.11, V_HIT, now))
+		var after := exp(-(now - V_HIT) * 4.5) if now > V_HIT else 0.0
+		var lunge := smoothstep(V_HIT + 0.25, V_HIT + 0.45, now) * (1.0 - smoothstep(V_HIT + 1.2, V_HIT + 1.9, now))
+		vu.fade(smoothstep(0.15, 0.45, now) * (1.0 - gone))
+		vu.power(0.42 + 0.80 * roar + 0.45 * draw + 1.1 * after + 0.35 * lunge)
+		vu.transform = Transform3D(s._face(f).scaled(Vector3.ONE * BIG), home + Vector3(0, -17.0 * (1.0 - rise) - 2.5 * gone, 0))
+		vu.pose({"now": now, "pitch": 0.05 * roar + 0.25 * draw - 0.06 * after, "lift": 0.10 * draw - 0.07 * after, "neck": 0.16 * roar + 0.02 * draw - 0.12 * after, "reach": 0.5 * roar + 0.4 * after, "nod": 0.04 * roar - 0.24 * draw - 0.08 * after - 0.05, "turn": 0.16 * sin(now * 1.3 + 2.4) * (1.0 - draw),
+			"open": maxf(maxf(roar, 0.65 * draw), 0.22 + 0.5 * after), "step": [draw, draw * 0.86], "coil": smoothstep(V_ROAR, V_HIT, now) * (1.0 - smoothstep(V_HIT + 0.2, V_HIT + 0.35, now)), "strike": lunge, "hiss": maxf(maxf(0.30, 0.7 * roar), lunge)})
+		# ---- nước dạt ra khi trồi lên, hàn khí là là mặt đất ----
+		if now < V_ROAR + 0.2:
+			for i in 5:
 				var a := randf() * TAU
-				s.bit(2, at + Vector3(sin(a), 0.1, cos(a)) * randf_range(2.6, 4.4), Vector3(sin(a) * 2.0, randf_range(3.0, 7.0), cos(a) * 2.0), 0.8, 0.5, 1.3, Color(0.55, 0.80, 0.85, 0.7), 0.6, 9.0)
-			s._danger(e, at, Vector3.UP, 0.0, 8.0)
+				var o := side * sin(a) * 9.5 + f * cos(a) * 11.0
+				s.bit(2, s.ground(home + o * randf_range(0.7, 1.05)) + Vector3(0, 0.2, 0), o.normalized() * 3.5 + Vector3(0, randf_range(6.0, 14.0) * (0.4 + rise), 0), randf_range(0.8, 1.3), 1.1, 2.8, Color(0.50, 0.72, 0.84, 0.65), 0.6, 11.0)
+			if rise > 0.35 and rise < 0.98:
+				# nước chảy tràn khỏi vành mai
+				for i in 4:
+					var a := randf() * TAU
+					s.bit(2, vu.transform * Vector3(sin(a) * 1.7, 1.05, cos(a) * 2.05), Vector3(0, -2.0, 0), 0.9, 0.8, 1.6, Color(0.55, 0.78, 0.90, 0.6), 0.4, 14.0)
+		if randf() < dt * 45.0 and gone < 0.6:
+			var a := randf() * TAU
+			var o := side * sin(a) + f * cos(a)
+			s.bit(1, s.ground(home + f * 4.0 + o * randf_range(5.0, 17.0)) + Vector3(0, 0.5, 0), o * randf_range(1.0, 2.5) + Vector3(0, 0.12, 0), 2.2, 3.2, 6.5, Color(0.46, 0.62, 0.74, 0.30), 0.3)
+		if randf() < dt * 14.0 and now > V_ROAR and gone < 0.4:
+			s.bit(4, vu.transform * Vector3(randf_range(-1.3, 1.3), 2.2, randf_range(-1.2, 1.4)), Vector3(0, 1.2, 0) + s._ball(0.8), 1.4, 0.22, 0.04, Color(0.45, 0.85, 1.0, 0.9), 0.4)
+		var mouth: Vector3 = vu.transform * vu.maw
+		if now > V_ROAR and not e.has("roar"):
+			e["roar"] = true
+			e0["flash"] = 1.0
+			arena.sound("rong", mouth, 0.5)
+			arena.sound("gam", mouth, 0.55)
+			arena._quake(at, 2.0)
+		if now > V_ROAR and now < V_ROAR + 0.45:
+			if now > e.get("ring", 0.0):
+				e["ring"] = now + 0.14
+				arena._ring(mouth - f * 16.0, f, 34.0, 0.8, true)   # sau lưng, để không che mặt
+			for i in 2:
+				s.bit(1, mouth, (f + Vector3(0, -0.75, 0) + s._ball(0.4)).normalized() * randf_range(14.0, 24.0), 0.8, 0.8, 3.6, Color(0.62, 0.84, 0.98, 0.20), 1.6)
+		# rắn phun hàn khí
+		if lunge > 0.5 and now < V_HIT + 1.3:
+			var from: Vector3 = vu.transform * vu.bite
+			var to := (at + Vector3(0, 1.0, 0) - from).normalized()
+			for i in 3:
+				s.bit(1 if i else 4, from, (to + s._ball(0.16)).normalized() * randf_range(16.0, 26.0), 0.75, 0.6 if i else 0.3, 3.6 if i else 0.1, Color(0.62, 0.88, 1.0, 0.42 if i else 0.9), 0.9)
+			if not e.has("spit"):
+				e["spit"] = true
+				arena.sound("gio", from, 1.25)
+		if now < V_HIT:
+			s._danger(e, foot, Vector3.UP, 0.0, 8.0)
 			return
 		if not e.has("go"):
 			e["go"] = true
 			e.erase("danger")
-			_slam(by, &"huyen_vu", at, 4.2, 0.0, 1.3, Color(0.35, 0.85, 0.80))
-			arena.sound("nuoc_vo", at, 0.7)
+			e0["flash"] = 1.0
+			_slam(by, &"huyen_vu", foot, 7.0, 0.0, 2.6, Color(0.35, 0.75, 1.0))
+			arena.sound("nuoc_vo", foot, 0.6)
+			arena.sound("no", foot, 0.6)
 			by.guard(80.0, 6.0)
 			wave.visible = true
-		var r := 3.0 + (now - T) * SPEED
-		var h := 3.1 * (1.0 - smoothstep(R * 0.55, R, r))
+			for p: Vector3 in vu.paws:
+				var q := s.ground(vu.transform * p)
+				for i in 16:
+					var a := TAU * i / 16.0
+					s.bit(2, q + Vector3(sin(a), 0.3, cos(a)), Vector3(sin(a) * 6.0, randf_range(6.0, 12.0), cos(a) * 6.0), 1.0, 0.9, 2.6, Color(0.66, 0.86, 0.96, 0.8), 0.8, 11.0)
+		# ---- vòng sóng ----
+		var r := 3.0 + (now - V_HIT) * SPEED
+		var h := 3.1 * (1.0 - smoothstep(R * 0.60, R, r))
 		wave.visible = r < R
-		wave.transform = Transform3D(Basis.from_scale(Vector3(r, maxf(h, 0.05), r)), at)
+		wave.transform = Transform3D(Basis.from_scale(Vector3(r, maxf(h * 1.15, 0.05), r)), foot)
 		wave.set_instance_shader_parameter("fade", 1.0 - smoothstep(R * 0.75, R, r))
 		if r < R:
-			for i in 5:
+			for i in 6:
 				var a := randf() * TAU
 				var o := Vector3(sin(a), 0, cos(a))
-				s.bit(2, s.ground(at + o * r) + Vector3(0, h * randf_range(0.6, 1.0), 0), o * SPEED * 0.8 + Vector3(0, randf_range(1.0, 3.5), 0), 0.7, 0.6, 1.8, Color(0.72, 0.88, 0.92, 0.75), 1.0, 8.0)
+				s.bit(2, s.ground(foot + o * r) + Vector3(0, h * randf_range(0.7, 1.1), 0), o * SPEED * 0.8 + Vector3(0, randf_range(1.0, 3.5), 0), 0.7, 0.6, 1.9, Color(0.66, 0.86, 0.95, 0.75), 1.0, 8.0)
 			for d in s._others(by):
-				var to: Vector3 = d.global_position - at
+				var to: Vector3 = d.global_position - foot
 				var far := Vector2(to.x, to.z).length()
 				# nhảy cao hơn đầu sóng thì thoát
 				if not e["hit"].has(d) and far < r + 0.5 and far > r - SPEED * dt - 2.5 and d.global_position.y - arena.height(d.global_position.x, d.global_position.z) < h * 0.6:
@@ -678,62 +731,221 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 
 # ---------- Côn Bằng Phù Dao ----------
 
+const K_LEAP := 0.35               # Côn phá biển mây
+const K_LOCK := 1.65               # vòng báo hiện ra, chỗ đánh đã chốt
+const K_TURN := 2.05               # hóa hình
+const K_CRY := 2.62
+const K_GALE := 3.0                # nhịp quạt cánh đầu tiên
+const K_STEP := 0.58
+const K_DONE := 6.0
+
+
+## Côn khổng lồ phá biển mây nhảy vọt qua trời, tới đỉnh thì vòi rồng nước nổ tung, Bằng xòe cánh hiện ra, quạt bốn nhịp cuồng phong rồi lướt qua đầu.
 func _kunpeng(by: Player, dir: Vector3, t: Node3D) -> void:
 	const R := 11.0
-	var at := s._spot(by, dir, t, 22.0)
+	const FISH := 3.3
+	const BIRD := 3.3
 	var flat := u._flat(dir)
-	var right := _right(flat)
-	s._omen(by, at, R, 2.8, m["may_gio"])
+	if t != null:
+		flat = u._flat(t.global_position - by.global_position)
+	var at := s._spot(by, dir, t, 22.0)
+	var f := -flat if by == arena.me else flat
+	var side := f.cross(Vector3.UP).normalized()
+	var home := s.ground(at - f * 20.0)
+	var top := home + Vector3(0, 15.5, 0)
+	s._omen(by, at, 0.0, 4.7, m["may_gio"], 32.0)
 	if by == arena.me:
-		by.rig.gaze(T + 2.4, 1.3)
-	arena.sound("rong", at + Vector3(0, 10, 0), 0.45)
-	arena.sound("gio", at)
-	var fish := s._node(g["con"], m["con"], at)
-	var bird := s._node(u._g["phuong"], m["bang"], at)
-	bird.extra_cull_margin = 40.0
-	bird.visible = false
-	var e0 := {"tick": 0}
-	var s0 := s._add(by, [fish, bird], T + 2.9, func(e: Dictionary, _dt: float) -> void:
+		by.rig.gaze(K_DONE - 0.9, 1.85, 0.10)
+	var con := CaCon.new(s._noise)
+	var bang := DaiBang.new(s._noise)
+	var glow := Vector3(0, 0.62, 0) - f * 0.70 + side * 0.30
+	for x: Node3D in [con, bang]:
+		s.add_child(x)
+	con.fade(0.0)
+	con.moon(glow)
+	con.fill(2.6)
+	bang.fade(0.0)
+	bang.moon(glow)
+	bang.fill(3.7)
+	bang.visible = false
+	var nodes: Array = [con, bang]
+	var scr := _screen(nodes)
+	scr.set_shader_parameter("far_tint", Vector3(0.034, 0.058, 0.090))
+	scr.set_shader_parameter("cast", Vector3(0.40, 0.52, 0.70))
+	var sky := u._moon(at, f, nodes)
+	sky.set_shader_parameter("deep", Vector3(0.016, 0.030, 0.054))
+	sky.set_shader_parameter("mist", Vector3(0.085, 0.150, 0.225))
+	sky.set_shader_parameter("shine", Vector3(0.36, 0.58, 0.80))
+	var veil := u._veil(at, f, side, nodes)
+	veil.set_shader_parameter("low", Vector3(0.036, 0.066, 0.100))
+	veil.set_shader_parameter("high", Vector3(0.17, 0.29, 0.40))
+	veil.set_shader_parameter("shine", Vector3(0.44, 0.72, 0.96))
+	# vòi rồng nước ba lớp và quầng nổ, che trọn lúc đổi hình
+	var swirl := ShaderMaterial.new()
+	swirl.shader = load("res://shaders/hoa_hinh.gdshader")
+	swirl.set_shader_parameter("noise", s._noise)
+	var tubes: Array[MeshInstance3D] = []
+	for i in 3:
+		tubes.append(s._node(g["gio_xoay"], swirl, home))
+		tubes[i].extra_cull_margin = 40.0
+		tubes[i].sorting_offset = 30.0
+		tubes[i].set_instance_shader_parameter("turn", i * 0.37)
+		nodes.append(tubes[i])
+	var blast := ShaderMaterial.new()
+	blast.shader = load("res://shaders/loe_sang.gdshader")
+	blast.set_shader_parameter("noise", s._noise)
+	var q0 := QuadMesh.new()
+	q0.size = Vector2.ONE * 62.0
+	var star := s._node(q0, blast, top)
+	star.extra_cull_margin = 40.0
+	star.sorting_offset = 60.0
+	star.visible = false
+	nodes.append(star)
+	arena.sound("gio", home, 0.7)
+	var e0 := {"tick": 0, "flash": 0.0, "ph": 0.0, "bolt": 0}
+	s._add(by, nodes, K_DONE, func(e: Dictionary, dt: float) -> void:
 		var now: float = e["t"]
-		var after := now - T
-		# cá nhảy khỏi biển mây thành một vòng cung, tới đỉnh thì hóa chim
-		var k := clampf((now - 0.15) / (T - 0.05), 0.0, 1.0)
-		var mid := at + flat * 5.0
-		var a := lerpf(-0.55, 0.62, k)
-		var pos := mid + right * sin(a) * 13.0 + Vector3(0, 13.0 * cos(a) - 1.5, 0)
-		var way := (right * cos(a) + Vector3(0, -sin(a), 0)).normalized()
-		fish.transform = Transform3D((s._face(way) * Basis(Vector3.BACK, 0.4)).scaled(Vector3.ONE * 1.35), pos)
-		fish.set_instance_shader_parameter("fade", smoothstep(0.1, 0.35, now) * (1.0 - smoothstep(T - 0.12, T + 0.18, now)))
-		if k > 0.0 and k < 1.0:
-			for i in 3:
-				s.bit(2, pos + s._ball(1.8), -way * 3.0 + s._ball(1.5), 0.8, 0.8, 1.8, Color(0.62, 0.80, 0.95, 0.55), 1.0, 4.0)
-		if after < -0.1:
+		var gone := smoothstep(K_DONE - 0.9, K_DONE - 0.1, now)
+		scr.set_shader_parameter("storm", 0.92 * smoothstep(0.0, 0.6, now) * (1.0 - gone))
+		sky.set_shader_parameter("fade", smoothstep(0.0, 0.7, now) * (1.0 - gone))
+		veil.set_shader_parameter("fade", 0.75 * smoothstep(0.2, 1.0, now) * (1.0 - gone))
+		e0["flash"] = maxf(e0["flash"] - dt * 2.4, 0.0)
+		scr.set_shader_parameter("flash", e0["flash"] * 0.7)
+		for x: ShaderMaterial in [sky, veil]:
+			x.set_shader_parameter("flash", 0.7 * e0["flash"])
+		# biển mây dưới chân trời, chỗ Côn nhô lên
+		if now < K_TURN + 0.3 and randf() < dt * 80.0:
+			var o := side * randf_range(-24.0, 16.0) + f * randf_range(-5.0, 4.0)
+			s.bit(1, s.ground(home + o) + Vector3(0, randf_range(0.2, 2.0), 0), side * randf_range(1.0, 3.0) + Vector3(0, 0.6, 0), 1.9, 4.5, 8.5, Color(0.42, 0.58, 0.74, 0.34), 0.3)
+		# ---- Côn ----
+		var k := clampf((now - K_LEAP) / (K_TURN - K_LEAP + 0.10), 0.0, 1.0)
+		var ease := 1.0 - pow(1.0 - k, 1.55)
+		var a := lerpf(-1.42, 0.04, ease)
+		var pos := home + side * (sin(a) * 23.0) + Vector3(0, cos(a) * 25.0 - 9.5, 0)
+		if now < K_TURN + 0.32:
+			var way := (side * cos(a) * 23.0 - Vector3.UP * sin(a) * 25.0 + f * lerpf(5.0, 17.0, ease)).normalized()
+			var shrink := 1.0 - 0.25 * smoothstep(K_TURN - 0.05, K_TURN + 0.30, now)
+			con.transform = Transform3D(Basis.looking_at(way, (Vector3.UP + f * 0.55).normalized()).scaled(Vector3.ONE * FISH * shrink), pos)
+			e0["ph"] += dt * lerpf(6.5, 3.0, ease)
+			con.pose({"ph": e0["ph"], "swim": lerpf(1.1, 0.55, ease), "arch": lerpf(0.2, 0.85, ease), "open": 0.10 + 0.75 * smoothstep(1.15, 1.5, now), "row": lerpf(-0.5, 0.75, ease), "sweep": lerpf(0.9, 0.1, ease), "bank": -0.35 * ease})
+			con.fade(smoothstep(K_LEAP, K_LEAP + 0.30, now) * (1.0 - smoothstep(K_TURN - 0.02, K_TURN + 0.28, now)))
+			con.power(0.30 + 0.35 * smoothstep(0.9, 1.6, now) + 1.2 * smoothstep(K_TURN - 0.40, K_TURN, now))
+			if now > K_LEAP and k < 1.0:
+				# nước và tinh quang rơi khỏi vây
+				for i in 3:
+					var p: Vector3 = con.transform * (con.tips[randi() % 4] * randf_range(0.55, 1.0))
+					s.bit(2 if i else 4, p + s._ball(0.8), -way * 4.0 + s._ball(1.4), randf_range(0.8, 1.4), 1.0 if i else 0.34, 2.4 if i else 0.05, Color(0.52, 0.78, 0.94, 0.50) if i else Color(0.70, 0.94, 1.0, 1.0), 0.8, 5.0)
+		else:
+			con.visible = false
+		if now > K_LEAP + 0.05 and not e.has("leap"):
+			e["leap"] = true
+			var p := s.ground(home - side * 21.0)
+			arena.sound("nuoc_vo", p, 0.55)
+			arena.sound("phuong", p, 0.34)              # tiếng cá voi: tiếng phượng hạ thật trầm
+			arena._quake(at, 1.4)
+			for i in 26:
+				var b := TAU * i / 26.0
+				s.bit(1 + i % 2, p + Vector3(sin(b) * 5.0, 0.6, cos(b) * 5.0), Vector3(sin(b) * 5.0, randf_range(7.0, 17.0), cos(b) * 5.0), 1.5, 2.6, 6.0, Color(0.62, 0.80, 0.94, 0.62), 0.9, 9.0)
+		# sấm rạch sau lưng
+		if e0["bolt"] < 3 and now > [0.95, K_TURN - 0.05, K_CRY][e0["bolt"]]:
+			var x: float = [1.0, -0.7, 0.8][e0["bolt"]]
+			e0["bolt"] += 1
+			e0["flash"] = maxf(e0["flash"], 0.7)
+			var far := s.ground(home - f * 14.0 + side * x * randf_range(14.0, 22.0))
+			bolt(far + Vector3(randf_range(-7, 7), 38, 0), far, 0.42, m["sao"], 0.42, 5)
+			arena.sound("loi", far, 0.8)
+		if now >= K_LOCK and now < K_GALE:
+			if not e.has("mark"):
+				e["mark"] = true
+				warn(by, at, R, K_GALE - K_LOCK)
 			s._danger(e, at, Vector3.UP, 0.0, R)
-			return
-		bird.visible = true
-		var w := clampf((after + 0.1) / 2.8, 0.0, 1.0)
-		var p2 := mid + right * lerpf(7.0, -9.0, smoothstep(0.0, 1.0, w)) + flat * lerpf(-2.0, 10.0, w) + Vector3(0, 10.0 + 3.0 * w, 0)
-		bird.transform = Transform3D((s._face((-right * 0.55 + flat * 0.8 + Vector3(0, 0.22, 0)).normalized()) * Basis(Vector3.BACK, 0.25)).scaled(Vector3.ONE * lerpf(1.2, 3.0, smoothstep(0.0, 0.25, w))), p2)
-		bird.set_instance_shader_parameter("fade", smoothstep(-0.1, 0.25, after) * (1.0 - smoothstep(2.0, 2.8, after)))
-		if after < 2.2:
+		# ---- hóa hình: nước cuốn quanh thân, nổ sáng, thay con ----
+		var spin := smoothstep(K_TURN - 0.55, K_TURN - 0.02, now) * (1.0 - smoothstep(K_TURN + 0.30, K_TURN + 0.95, now))
+		var pop := exp(-absf(now - K_TURN) * 4.5)
+		swirl.set_shader_parameter("fade", spin)
+		swirl.set_shader_parameter("burst", pop)
+		var open := smoothstep(K_TURN - 0.1, K_TURN + 0.8, now)
+		for i in 3:
+			var wide: float = [6.5, 10.0, 14.5][i] * (0.70 + 1.1 * open)
+			tubes[i].visible = spin > 0.0
+			tubes[i].transform = Transform3D((Basis(Vector3.BACK, [0.10, -0.16, 0.05][i]) * Basis(Vector3.UP, now * [5.0, 3.8, 6.2][i])).scaled(Vector3(wide, [38.0, 30.0, 17.0][i], wide)), top - Vector3(0, [19.0, 14.0, 8.0][i], 0))
+		if spin > 0.05 and now < K_TURN:
+			for i in 4:
+				var b := randf() * TAU
+				var o := (side * sin(b) + Vector3.UP * cos(b)) * randf_range(11.0, 17.0)
+				s.bit(2 if i else 4, top + o, -o * 2.6 + o.cross(f) * 1.6, 0.36, 1.8 if i else 0.6, 0.3, Color(0.60, 0.86, 1.0, 0.75), 0.0)
+		star.visible = now > K_TURN - 0.06 and now < K_TURN + 0.80
+		blast.set_shader_parameter("age", clampf((now - K_TURN + 0.06) / 0.86, 0.0, 1.0))
+		if now > K_TURN - 0.04 and not e.has("turn"):
+			e["turn"] = true
+			e0["flash"] = 1.0
+			arena.sound("no", top, 0.55)
+			arena.sound("nuoc_vo", top, 0.75)
+			arena._quake(at, 2.2)
+			s._lamp(top, Color(0.45, 0.80, 1.0), 6.0, 1.2, bang)
+			for i in 2:
+				arena._ring(top - f * 6.0, f, 40.0 + 14.0 * i, 0.7 + 0.2 * i, true)
 			for i in 5:
-				var q := s.ground(at + Vector3(randf_range(-R, R), 0, randf_range(-R, R)))
-				s.bit(1 if i < 3 else 3, q + Vector3(0, randf_range(0.2, 4.0), 0), flat * randf_range(12.0, 22.0) + Vector3(0, randf_range(-1.0, 2.0), 0), 0.8, 1.2 if i < 3 else 0.22, 2.8 if i < 3 else 0.18, Color(0.72, 0.78, 0.84, 0.45) if i < 3 else Color(0.35, 0.45, 0.20, 1.0), 0.8)
+				var b := TAU * i / 5.0 + 0.4
+				bolt(top + s._ball(2.0), top + (side * sin(b) + Vector3.UP * cos(b)) * randf_range(13.0, 19.0), 0.24, m["sao"], 0.38, 3)
+			for i in 44:
+				var b := TAU * i / 44.0
+				var o := side * sin(b) + Vector3.UP * cos(b)
+				s.bit(2 if i % 3 else 4, top + o * 3.0, o * randf_range(14.0, 27.0) + f * randf_range(0.0, 7.0), randf_range(0.7, 1.2), 1.8 if i % 3 else 0.55, 3.2 if i % 3 else 0.05, Color(0.62, 0.88, 1.0, 0.80), 1.5, 3.0)
+		# ---- Bằng ----
+		var beat_t := now - K_GALE
+		var last := K_GALE + K_STEP * 3.0
+		if now > K_TURN - 0.02:
+			var spread := smoothstep(K_TURN + 0.05, K_TURN + 0.55, now)
+			var glide := smoothstep(last + 0.25, K_DONE, now)
+			var gale := smoothstep(K_GALE - 0.45, K_GALE - 0.15, now) * (1.0 - smoothstep(last + 0.15, last + 0.45, now))
+			var cry := smoothstep(K_CRY - 0.12, K_CRY, now) * (1.0 - smoothstep(K_GALE - 0.05, K_GALE + 0.2, now))
+			# giữa nhịp quạt xuống trùng đúng lúc gió tới
+			var ph := PI + TAU * beat_t / K_STEP if gale > 0.0 else PI + sin(now * 2.0) * 0.6
+			var hover := 0.8 * sin(now * 2.2) - 1.0 * gale * sin(ph)
+			var p2 := top + Vector3(0, hover + 7.0 * glide, 0) + f * (4.0 * spread + 30.0 * glide * glide)
+			bang.visible = true
+			bang.transform = Transform3D((s._face(f) * Basis(Vector3.UP, 0.16 * sin(now * 1.3)) * Basis(Vector3.RIGHT, lerpf(lerpf(1.15, 0.80, spread), 0.02, glide))).scaled(Vector3.ONE * BIRD * lerpf(0.62, 1.0, smoothstep(K_TURN, K_TURN + 0.45, now))), p2)
+			bang.pose({"ph": ph, "beat": 0.72 * gale, "fold": 1.0 - spread, "lift": lerpf(0.9, 0.34, spread) - 0.22 * glide, "bend": 1.30 * (1.0 - glide), "nod": -0.10 + 0.16 * cry, "turn": 0.30 * sin(now * 1.7) * (1.0 - glide), "open": maxf(cry, 0.30 * gale), "tuck": lerpf(0.10, 1.0, glide), "row": 0.30 * gale * maxf(-cos(ph), 0.0), "fan": 0.25 * (1.0 - glide)})
+			bang.fade(smoothstep(K_TURN - 0.02, K_TURN + 0.32, now) * (1.0 - smoothstep(K_DONE - 0.55, K_DONE - 0.05, now)))
+			bang.power(0.15 + 0.9 * pop + 0.45 * cry + 0.45 * gale * maxf(-cos(ph), 0.0))
+			if spread > 0.6 and gone < 0.5:
+				for i in 2:
+					var tip: Vector3 = bang.transform * bang.hands[i]
+					s.bit(1 if randf() < 0.7 else 4, tip + s._ball(1.2), -f * 2.0 + s._ball(1.0), 0.7, 1.4, 3.0, Color(0.58, 0.80, 0.96, 0.34), 0.6)
+			if now > K_CRY and not e.has("cry"):
+				e["cry"] = true
+				arena.sound("phuong", p2, 0.58)
+				arena._quake(at, 1.4)
+				arena._ring(p2 - f * 8.0, f, 46.0, 0.9, true)
+			if beat_t > -0.2 and now < last + 0.35:
+				# cuồng phong từ cánh ập xuống sân
+				for i in 5:
+					var from: Vector3 = p2 + side * randf_range(-20.0, 20.0) + Vector3(0, randf_range(-3.0, 2.0), 0)
+					var to := s.ground(at + side * randf_range(-R, R) + f * randf_range(-R, R)) + Vector3(0, randf_range(0.3, 3.0), 0)
+					var life := randf_range(0.45, 0.65)
+					s.bit(1 if i < 3 else 2, from, (to - from) / life, life, 1.6, 4.0, Color(0.60, 0.76, 0.90, 0.36), 0.0)
+				for i in 4:
+					var q := s.ground(at + Vector3(randf_range(-R, R), 0, randf_range(-R, R)))
+					s.bit(1 if i < 2 else 3, q + Vector3(0, randf_range(0.2, 3.5), 0), f * randf_range(12.0, 22.0) + Vector3(0, randf_range(-1.0, 2.0), 0), 0.8, 1.2 if i < 2 else 0.22, 2.8 if i < 2 else 0.18, Color(0.62, 0.74, 0.86, 0.42) if i < 2 else Color(0.35, 0.45, 0.20, 1.0), 0.8)
+		if beat_t > 0.0 and now < last + 0.3:
 			for d in inside(by, at, R, 14.0):
 				# nấp sau vật cản thì gió không tới
-				if s._wall(d.aim(), d.aim() - flat * 5.0).is_empty() and d is Player:
-					(d as Player).drag(flat * 8.0)
-		if e0["tick"] < 4 and after > 0.12 + e0["tick"] * 0.52:
+				if s._wall(d.aim(), d.aim() - f * 5.0).is_empty() and d is Player:
+					(d as Player).drag(f * 5.0)
+		if e0["tick"] < 4 and beat_t > e0["tick"] * K_STEP:
 			e0["tick"] += 1
-			arena.sound("gio", at, 1.2)
-			arena._quake(at, 0.7)
-			arena._ring(at + Vector3(0, 0.5, 0), Vector3.UP, R * 2.0, 0.6, true)
-			for i in 3:
-				_blade(at + right * randf_range(-6.0, 6.0) - flat * R + Vector3(0, randf_range(1.0, 2.2), 0), flat, 3.4, R * 2.0, m["cao"])
+			e.erase("danger")
+			arena.sound("gio", at, 0.9)
+			arena.sound("giang", at, 1.1)
+			arena._quake(at, 1.3)
+			e0["flash"] = maxf(e0["flash"], 0.35)
+			arena._ring(at + Vector3(0, 0.5, 0), Vector3.UP, R * 2.2, 0.6, true)
+			for i in 5:
+				_blade(at + side * (i - 2.0) * 4.2 - f * R + Vector3(0, randf_range(1.0, 2.6), 0), f, 4.4, R * 2.2, m["cao"])
 			for d in inside(by, at, R, 14.0):
-				if s._wall(d.aim(), d.aim() - flat * 5.0).is_empty() and s._strike(d, by, &"con_bang", 25.0, flat, e0["tick"] == 1) and d is Player and e0["tick"] == 4:
+				if s._wall(d.aim(), d.aim() - f * 5.0).is_empty() and s._strike(d, by, &"con_bang", 25.0, f, e0["tick"] == 1) and d is Player and e0["tick"] == 4:
 					(d as Player).toss(0.6))
-	s._danger(s0, at, Vector3.UP, 0.0, R)
 
 
 ## Lưỡi sáng bay thẳng, chỉ để nhìn.
