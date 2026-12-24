@@ -94,6 +94,16 @@ func run(main: Node3D, share: Callable) -> void:
 		i += TOGETHER
 		share.call(minf(i / float(ids.size()), 1.0))
 		await tree.process_frame
+	# màn đấu chiêu: diễn trọn một lần hòa
+	sp.clear()
+	sp.clash.begin(me, foe, &"dai_nhat", &"huyet_nguyet", Vector3(0, 0, 30), Vector3(0, 0, -30), true)
+	while sp.clash.on:
+		sp._process(STEP)
+		cam.global_transform = Transform3D(Basis.looking_at(Vector3(-1, -0.1, 0)), Vector3(62, 28, 0))
+		if _fresh():
+			await _draw(tree)
+	sp.clash.fresh()
+	main.rig.film_k = 0.0
 	# trả mọi thứ về như lúc vừa mở
 	sp.clear()
 	sp.tinh.glass.clear()

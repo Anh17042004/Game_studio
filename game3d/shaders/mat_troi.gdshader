@@ -7,6 +7,9 @@ uniform float nguyet = 0.0;
 uniform float hot = 0.0;               // bừng sáng trước cú giáng
 uniform float mau = 0.0;               // nhuộm huyết sắc
 uniform float dark = 0.0;              // trăng: đã che kín
+uniform vec4 cut = vec4(0.0);          // mặt phẳng ép vào chiêu đối phương: hướng và độ lệch, hướng 0 là không ép
+uniform vec3 seam = vec3(1.0, 0.8, 0.6);
+uniform float burn = 0.0;              // 0 nguyên vẹn, 1 cháy rách hết
 instance uniform float fade = 1.0;
 void fragment() {
 	vec3 n = normalize(NORMAL);
@@ -43,6 +46,17 @@ void fragment() {
 		col = mix(col, col * 0.045 + vec3(0.004, 0.001, 0.002), dark);
 		col += vec3(1.0, 0.13, 0.05) * pow(1.0 - mu, 6.0) * mix(0.55, 0.9, dark);
 		ALBEDO = col;
+	}
+	if (dot(cut.xyz, cut.xyz) > 0.0) {
+		float out_ = dot((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, cut.xyz) - cut.w;
+		if (out_ > 0.0) discard;
+		float n9 = texture(noise, q * 7.0 + t * 0.12).r;
+		ALBEDO += seam * (exp(out_ * 0.55) * (0.35 + 0.9 * n9) + exp(out_ * 2.6) * 1.6);
+	}
+	if (burn > 0.0) {
+		float hole = texture(noise, q * 2.3 + 0.61).r * 0.65 + texture(noise, q * 8.0 + 0.17).r * 0.35 - mix(0.22, 0.80, burn);
+		if (hole < 0.0) discard;
+		ALBEDO += seam * vec3(2.4, 1.7, 1.1) * exp(-hole * 26.0) + seam * 0.6 * burn;
 	}
 	ALPHA = fade;
 }

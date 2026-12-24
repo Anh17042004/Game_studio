@@ -23,6 +23,8 @@ const BRUSH := preload("res://fonts/Charm-Bold.ttf")
 const QUALITY := ["Thấp", "Vừa", "Cao"]
 
 signal quality_changed(q: int)
+signal film_changed(k: int)
+const FILM := ["Đủ", "Ngắn", "Tắt"]
 
 var player: Player
 var duel: Match
@@ -73,6 +75,18 @@ func _panel_rect() -> Rect2:
 
 func _friend_rect() -> Rect2:
 	return Rect2(size.x - 176, 162, 158, 40)
+
+
+func _film_rect() -> Rect2:
+	return Rect2(size.x - 176, 210, 158, 40)
+
+
+## Màn đấu chiêu quay đủ cảnh, chỉ quay ngang, hay giữ nguyên camera sau lưng.
+func next_film() -> void:
+	var c := player.arena.spells.clash
+	c.film = (c.film + 1) % 3
+	note(["Đấu chiêu quay đủ cảnh như phim", "Đấu chiêu chỉ quay góc ngang", "Đấu chiêu giữ camera sau lưng"][c.film], 2.4)
+	film_changed.emit(c.film)
 
 
 ## Nút Đấu lại giữa màn hình kết quả.
@@ -142,6 +156,9 @@ func _input(e: InputEvent) -> void:
 
 
 func _down(id: int, p: Vector2) -> void:
+	if player.clash:
+		player.press(&"attack")         # đang đấu chiêu: chạm chỗ nào cũng là dồn sức
+		return
 	if _quality_rect().has_point(p):
 		next_quality()
 		return
@@ -154,6 +171,9 @@ func _down(id: int, p: Vector2) -> void:
 	if _friend_rect().has_point(p) and room != null and not duel.running:
 		room.toggle()
 		get_viewport().set_input_as_handled()
+		return
+	if _film_rect().has_point(p) and not duel.running:
+		next_film()
 		return
 	if _panel_rect().has_point(p):
 		panel.toggle()
@@ -240,6 +260,10 @@ func _text(p: Vector2, t: String, s: int, c: Color, align := HORIZONTAL_ALIGNMEN
 
 
 func _draw() -> void:
+	var fight := player.arena.spells.clash
+	if fight.on:
+		_draw_clash(fight)
+		return
 	for b: StringName in BUTTONS:
 		var p := at(b)
 		var r: float = BUTTONS[b][1]
@@ -295,8 +319,80 @@ func _draw() -> void:
 		var fr := _friend_rect()
 		draw_style_box(_box(), fr)
 		_text(fr.get_center() + Vector2(0, 6), ("Phòng đấu" if net.linked() else ("Phòng " + net.code if net.state == Mang.OPEN else "Đấu với bạn")) + ("" if touch_mode else "  (P)"), 16, Color(1, 0.90, 0.68, 0.95))
+		var fi := _film_rect()
+		draw_style_box(_box(), fi)
+		_text(fi.get_center() + Vector2(0, 6), "Phim đấu chiêu: " + FILM[fight.film], 14, Color(1, 1, 1, 0.9))
+	if fight.white > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.97, 0.92, minf(fight.white, 1.0)))
+	_draw_chance(fight.chance())
 	if _note_t > 0.0 and duel.wait <= 0.0 and player.arena.shout.is_empty():
 		_text(Vector2(size.x / 2, 130), _note, 24, Color(1, 0.92, 0.75, minf(_note_t * 2.0, 1.0)))
+
+
+## Màn đấu chiêu: hai dải đen như phim, tên hai chiêu, thanh giằng co và nút dồn sức.
+func _draw_clash(c: DauChieu) -> void:
+	if c.white > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.97, 0.92, minf(c.white, 1.0)))
+	var band := size.y * 0.085 * (smoothstep(0.0, 0.3, c.t - (0.0 if c._long else DauChieu.FACE)) if c.film < 2 else 0.0) * (1.0 - smoothstep(DauChieu.DONE - 0.4, DauChieu.DONE, c.t))
+	if band > 0.0:
+		draw_rect(Rect2(0, 0, size.x, band), Color.BLACK)
+		draw_rect(Rect2(0, size.y - band, size.x, band), Color.BLACK)
+	var me: int = c._me
+	var lean: float = c.bal if me == 0 else -c.bal
+	# tên chiêu hai bên
+	var a := smoothstep(DauChieu.FACE, DauChieu.FACE + 0.3, c.t) * (1.0 - smoothstep(DauChieu.CRUSH, DauChieu.BREAK, c.t))
+	for i in 2:
+		var k := me if i == 0 else 1 - me
+		var hue: Color = (Spells.LIST[c.ids[k]]["color"] as Color).lerp(Color.WHITE, 0.25)
+		var o := Vector2(size.x * (0.03 if i == 0 else 0.50) - 30.0 * (1.0 - a) * (1 if i == 0 else -1), size.y * 0.165)
+		var way := HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		var name: String = Spells.LIST[c.ids[k]]["name"]
+		draw_string_outline(BRUSH, o, name, way, size.x * 0.47, 46, 10, Color(0.05, 0.02, 0.02, 0.7 * a))
+		draw_string(BRUSH, o, name, way, size.x * 0.47, 46, Color(hue, a))
+		draw_string(FONT, o + Vector2(0, 28), "Bạn" if i == 0 else c.who[k].title, way, size.x * 0.47, 17, Color(1, 1, 1, 0.8 * a))
+	# thanh giằng co
+	var show := smoothstep(DauChieu.HIT, DauChieu.PUSH, c.t) * (1.0 - smoothstep(DauChieu.CRUSH + 0.2, DauChieu.BREAK, c.t))
+	if show > 0.0:
+		var w := minf(size.x * 0.46, 620.0)
+		var r := Rect2(size.x / 2 - w / 2, size.y * 0.855, w, 12)
+		var mid := r.position.x + w * (0.5 + 0.5 * lean)
+		draw_rect(r.grow(3), Color(0, 0, 0, 0.55 * show))
+		draw_rect(Rect2(r.position, Vector2(mid - r.position.x, r.size.y)), Color(c._tint(me), show))
+		draw_rect(Rect2(Vector2(mid, r.position.y), Vector2(r.end.x - mid, r.size.y)), Color(c._tint(1 - me), show))
+		draw_line(Vector2(size.x / 2, r.position.y - 5), Vector2(size.x / 2, r.end.y + 5), Color(1, 1, 1, 0.5 * show), 2.0)
+		draw_circle(Vector2(mid, r.get_center().y), 11.0 + 4.0 * c._pulse[me], Color(1, 0.97, 0.9, show), true, -1.0, true)
+		if c.pushing():
+			var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.022)
+			_text(Vector2(size.x / 2, r.position.y - 22), "Chạm liên tục để dồn linh lực" if touch_mode else "Bấm chuột trái liên tục để dồn linh lực", 22, Color(1, 0.94, 0.80, 0.70 + 0.30 * beat))
+			if touch_mode:
+				var p := at(&"attack")
+				var big: float = BUTTONS[&"attack"][1] * (1.05 + 0.10 * beat - 0.12 * c._pulse[me])
+				draw_circle(p, big, Color(c._tint(me), 0.35 + 0.35 * c._pulse[me]), true, -1.0, true)
+				draw_arc(p, big, 0, TAU, 56, Color(1, 0.95, 0.85, 0.9), 4.0, true)
+				draw_texture_rect(ICONS[&"attack"], Rect2(p - Vector2.ONE * big / 2, Vector2.ONE * big), false)
+	if c.verdict != null and c.t > DauChieu.BREAK + 0.15:
+		var won: int = c.verdict * (1 if me == 0 else -1)
+		var b := smoothstep(0.0, 0.2, c.t - DauChieu.BREAK - 0.15) * (1.0 - smoothstep(DauChieu.DONE - 0.6, DauChieu.DONE - 0.1, c.t))
+		var say: String = ["Bị áp đảo", "Bất phân thắng bại", "Áp đảo"][won + 1]
+		var mid := Vector2(size.x / 2, size.y * 0.86)
+		draw_string_outline(FONT, mid - Vector2(450, 0), say, HORIZONTAL_ALIGNMENT_CENTER, 900, 46, 16, Color(0.05, 0.01, 0.01, 0.55 * b))
+		_text(mid, say, 46, Color([Color(1.0, 0.78, 0.70), Color(1, 0.94, 0.84), Color(1.0, 0.88, 0.56)][won + 1], b))
+
+
+## Địch vừa tung chiêu lớn mà mình chặn được: nhắc bấm nút tuyệt kỹ.
+func _draw_chance(k: float) -> void:
+	if k <= 0.0:
+		return
+	var id: StringName = player.slots[&"skill3"]
+	var c: Color = Spells.LIST[id]["color"]
+	var p := at(&"skill3")
+	var r: float = BUTTONS[&"skill3"][1]
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
+	draw_circle(p, r + 5.0, Color(c, 0.18 + 0.22 * beat), true, -1.0, true)
+	draw_arc(p, r + 9.0, -PI / 2, -PI / 2 + TAU * k, 56, Color(c, 0.95), 6.0 + 2.0 * beat, true)
+	var o := Vector2(size.x / 2, size.y * 0.32)
+	_text(o, "Đối chiêu!", 34, c)
+	_text(o + Vector2(0, 30), "Tung %s%s để đấu lại" % [Spells.LIST[id]["name"], "" if touch_mode else " (R)"], 18, Color.WHITE)
 
 
 ## Nhắc hợp kỹ: nút cần bấm sáng rực, vòng ngoài ngắn dần theo thời gian còn lại.

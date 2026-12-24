@@ -22,6 +22,9 @@ uniform float pull_k = 0.0;
 uniform vec4 fire = vec4(0.0, 0.0, 0.0, 14.0);     // ánh lửa tỏa từ một chỗ trong cảnh: tâm và tầm lan
 uniform float fire_k = 0.0;
 uniform vec3 fire_c = vec3(1.0, 0.30, 0.065);
+uniform vec4 fire2 = vec4(0.0, 0.0, 0.0, 14.0);    // ánh của bên kia khi hai chiêu đấu nhau
+uniform float fire2_k = 0.0;
+uniform vec3 fire2_c = vec3(0.9, 0.12, 0.3);
 uniform vec3 land = vec3(0.26, 0.32, 0.55);        // đêm sao phủ lên cảnh vật
 uniform vec3 far_tint = vec3(0.050, 0.068, 0.105);
 uniform vec3 cast = vec3(0.42, 0.50, 0.66);
@@ -97,6 +100,7 @@ void fragment() {
 			vec3 fp = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz;
 			vec3 fd = fp - fire.xyz;
 			c += (raw * 1.5 + 0.012) * fire_c * fire_k * exp(-length(fd) / fire.w) * (1.0 - smoothstep(300.0, 420.0, d));
+			if (fire2_k > 0.0) c += (raw * 1.5 + 0.012) * fire2_c * fire2_k * exp(-length(fp - fire2.xyz) / fire2.w) * (1.0 - smoothstep(300.0, 420.0, d));
 		}
 		c += flash_tint * flash * (0.16 + far * 0.30);
 	}

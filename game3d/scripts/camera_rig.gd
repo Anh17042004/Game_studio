@@ -19,6 +19,9 @@ var _wide := 0.0                   # mở góc nhìn thêm bao nhiêu độ
 var _lift := 0.0
 var _lean := 0.0                   # độ ngẩng và độ cao đang có, đuổi theo _tilt và _lift để hai nhịp nhìn nối nhau êm
 var _high := 0.0
+var film := Transform3D.IDENTITY   # máy quay đặt sẵn theo cảnh phim (xem DauChieu)
+var film_fov := 55.0
+var film_k := 0.0                  # 0 là camera sau lưng, 1 là hoàn toàn theo cảnh phim
 var cam := Camera3D.new()
 var _dist := 4.4
 var _zoom := 4.4
@@ -39,6 +42,8 @@ func _ready() -> void:
 
 
 func look(d: Vector2) -> void:
+	if film_k > 0.0:
+		return
 	yaw = wrapf(yaw - d.x, -PI, PI)
 	pitch = clampf(pitch - d.y, -1.15, 0.62)
 
@@ -103,3 +108,8 @@ func update(speed: float, dt: float) -> void:
 	cam.global_transform = Transform3D(b, from.lerp(to, k) + b * s)
 	_fov = lerpf(_fov, 62.0 + _wide * up + 7.0 * smoothstep(5.5, 9.0, speed) + 9.0 * smoothstep(12.0, 22.0, speed), 1.0 - exp(-6.0 * dt))
 	cam.fov = _fov
+	if film_k > 0.0:
+		var shot := film
+		shot.basis = film.basis * Basis.from_euler(Vector3(s.y, s.x, s.x * 0.5) * 0.12)
+		cam.global_transform = cam.global_transform.interpolate_with(shot, film_k)
+		cam.fov = lerpf(_fov, film_fov, film_k)

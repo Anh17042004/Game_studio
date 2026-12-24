@@ -247,6 +247,17 @@ func _rocks() -> void:
 	src.free()
 
 
+var _leaves: Array[ShaderMaterial] = []
+var _barks: Array[StandardMaterial3D] = []
+
+## Gió từ chỗ hai chiêu va nhau quật cây cỏ rạp ra ngoài.
+func blast(at: Vector3, k: float, now: float) -> void:
+	for m in _leaves:
+		m.set_shader_parameter("blast", Vector4(at.x, at.z, k, now))
+	for b in _barks:                   # thân cây sát ống kính cũng mờ đi
+		b.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if k > 0.0 else BaseMaterial3D.DISTANCE_FADE_DISABLED
+
+
 func _leaf(tex: String, tint: Color, gust: float, cut: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/leaf.gdshader")
@@ -254,6 +265,7 @@ func _leaf(tex: String, tint: Color, gust: float, cut: float) -> ShaderMaterial:
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("gust", gust)
 	m.set_shader_parameter("cut", cut)
+	_leaves.append(m)
 	return m
 
 
@@ -318,7 +330,10 @@ func _pine_mesh(sd: int) -> ArrayMesh:
 	bark.normal_enabled = true
 	bark.normal_texture = _tex("bark_brown_02", "nor_gl")
 	bark.roughness = 0.95
+	bark.distance_fade_min_distance = 16.0
+	bark.distance_fade_max_distance = 17.0
 	_bumpy.append(bark)
+	_barks.append(bark)
 	var m := _mesh(tv, tn, ti, bark, tu)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -925,6 +940,7 @@ func _place(s: Dictionary) -> void:
 
 
 func _process(dt: float) -> void:
+	dt *= spells.clash.tempo
 	var space := get_world_3d().direct_space_state
 	for s: Dictionary in _shots.duplicate():
 		s["t"] += dt

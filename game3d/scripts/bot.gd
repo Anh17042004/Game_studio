@@ -38,7 +38,7 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if lag_t > 0.0:
+	if lag_t > 0.0 or clash:
 		wish = Vector2.ZERO
 	elif not dead and arena.live:
 		_think(dt)
@@ -51,7 +51,7 @@ func _choose() -> void:
 	var best := INF
 	var pick: Node3D = null
 	for t in arena.targets:
-		if arena.mine(t, self) or not t.alive():
+		if arena.mine(t, self) or not t.alive() or (t is Player and (t as Player).clash):
 			continue
 		var s := t.global_position.distance_to(global_position) + randf() * 7.0
 		# ở xa quá thì chưa để ý, cho người chơi thời gian quan sát

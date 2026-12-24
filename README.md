@@ -36,6 +36,8 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Mở bảng chọn chiêu, cả khi đang trong trận | Tab |
 | Đổi qua lại giữa hai bộ chiêu | X |
 | Hợp kỹ | Tung R, bấm X, tung R lần nữa trong 6 giây. Hiện có 17 cặp, xem bảng trong thiet_ke/NGU_HANH_VA_CHIEU_THUC.md mục Hợp kỹ |
+| Đấu chiêu | Khi địch tung Huyết Nguyệt vào mình mà mình đang cầm Đại Nhật (hoặc ngược lại), bấm R trong khoảng 1,8 giây lúc hiện chữ Đối chiêu, rồi bấm chuột trái liên tục |
+| Đổi kiểu phim đấu chiêu: đủ, ngắn, tắt | F2 |
 | Đấu với 5 tu sĩ do máy điều khiển | B |
 | Đấu tay đôi với bạn chung wifi | P: một người Tạo phòng, người kia nhập mã năm số, cả hai bấm Sẵn sàng. Điện thoại và Windows đấu được với nhau, hai máy phải cùng bản |
 | Đổi mức đồ họa | F1 |

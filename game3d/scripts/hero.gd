@@ -334,8 +334,8 @@ func _effects(vel: Vector3, dt: float) -> void:
 	# ngự kiếm: kiếm từ tay bay xuống chân và lớn dần
 	_fly = move_toward(_fly, 1.0 if _flying else 0.0, dt * 4.5)
 	tree.set("parameters/fly/blend_amount", smoothstep(0.0, 1.0, _fly))
-	sword.visible = _fly < 0.15
-	board.visible = not sword.visible
+	sword.visible = _fly < 0.15 and not bare
+	board.visible = _fly >= 0.15
 	var yaw := global_rotation.y
 	var turn := clampf(wrapf(yaw - _last_yaw, -PI, PI) / maxf(dt, 0.001), -4.0, 4.0)
 	_last_yaw = yaw
@@ -355,6 +355,8 @@ func _effects(vel: Vector3, dt: float) -> void:
 	else:
 		position.y = 0.0
 
+
+var bare := false                  # tay không, khi đấu chiêu
 
 func hand() -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(skel.find_bone("hand_r")).origin

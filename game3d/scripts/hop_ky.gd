@@ -89,6 +89,7 @@ func perform(id: StringName, by: Player, dir: Vector3, t: Node3D, fuse := false,
 		randomize()
 	if not fuse and Spells.LIST[id].has("ult"):
 		last[key] = {"id": id, "t": s._now, "act": s.act}
+		s.clash.saw(id, by, t, s.act)
 
 
 ## Chiêu đầu chưa trúng ai thì hợp kỹ còn trọn sức.

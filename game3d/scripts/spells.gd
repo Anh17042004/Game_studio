@@ -92,6 +92,7 @@ var hop_a := HopA.new()
 var hop_b := HopB.new()
 var hop_c := HopC.new()
 var hop_d := HopD.new()
+var clash := DauChieu.new()
 var act := 0                       # số thứ tự lần tung chiêu, mọi hiệu ứng của một lần tung mang cùng số
 var cap := 420                     # số hạt tối đa, giảm theo mức đồ họa
 var _live: Array[Dictionary] = []
@@ -154,6 +155,7 @@ func _ready() -> void:
 	hop_b.setup(self)
 	hop_c.setup(self)
 	hop_d.setup(self)
+	clash.setup(self)
 	var q := QuadMesh.new()
 	q.material = _mats["khi"]
 	_bits = MultiMesh.new()
@@ -415,6 +417,7 @@ func _free(s: Dictionary) -> void:
 
 
 func clear() -> void:
+	clash.stop()
 	for s in _live:
 		_free(s)
 	_live.clear()
@@ -472,6 +475,8 @@ func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
 
 
 func _process(dt: float) -> void:
+	clash.update(dt)
+	dt *= clash.tempo
 	for s: Dictionary in _live.duplicate():
 		if s["own"] and not is_instance_valid(s["by"]):
 			s["life"] = 0.0

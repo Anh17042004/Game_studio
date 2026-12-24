@@ -105,7 +105,7 @@ func grounded() -> bool:
 
 ## Chỉ đoán trúng hay không để tóe lửa cho kịp mắt. Máu thật do máy bên kia trừ.
 func hurt(dmg: float, _dir: Vector3, _by: Node3D = null, _pierce := 0.0) -> bool:
-	if dead or _dash_t > 0.0 or (ward > 0 and dmg >= 6.0):
+	if dead or clash or _dash_t > 0.0 or (ward > 0 and dmg >= 6.0):
 		return false
 	felt += dmg
 	return true
@@ -126,10 +126,15 @@ func _land() -> void:
 	pass
 
 
+func leave_clash() -> void:
+	super()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
 func _physics_process(dt: float) -> void:
 	for k: StringName in [&"stun_t", &"slow_t", &"pin_t", &"bound_t", &"blind_t", &"seen_t", &"rot_t", &"swift_t"]:
 		set(k, maxf(get(k) - dt, 0.0))
-	if _dashing and not dead:
+	if _dashing and not dead and not clash:
 		arena.trail(global_position)
 		if titan_t > 0.0:
 			_dash_dir = Vector3(pace_v.x, 0, pace_v.z).normalized()
@@ -139,7 +144,8 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	_follow()
+	if not clash:
+		_follow()
 	super(dt)
 
 

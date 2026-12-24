@@ -59,6 +59,10 @@ func _ready() -> void:
 		saved.set_value("hinh", "do_hoa", q)
 		saved.save(SAVE))
 	arena.quality(hud.quality)
+	arena.spells.clash.film = clampi(saved.get_value("hinh", "dau_chieu", 0), 0, 2)
+	hud.film_changed.connect(func(k: int) -> void:
+		saved.set_value("hinh", "dau_chieu", k)
+		saved.save(SAVE))
 	if not hud.touch_mode:
 		hud.note("Bấm Tab để mở bảng chọn chiêu, bấm B để đấu với 5 tu sĩ, bấm P để đấu với bạn", 5.0)
 
@@ -112,6 +116,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			hud.again()
 		elif e.pressed and e.keycode == KEY_F1:
 			hud.next_quality()
+		elif e.pressed and e.keycode == KEY_F2:
+			hud.next_film()
 		elif e.pressed and e.keycode == KEY_F11:
 			_full_screen()
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:

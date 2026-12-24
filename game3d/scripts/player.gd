@@ -49,6 +49,7 @@ var _blow := 0
 var _ram: Array = []               # thân khổng lồ đang húc trúng những ai
 var _leap := false                 # đang nhảy giậm trời
 var _stride := 0.0
+var clash := false                 # đang đấu chiêu: đứng giữa trời, người ngoài không chạm tới
 var _firm := 0.0                   # vừa bị khống chế xong thì miễn nhiễm một lúc
 var _kneel := false
 var _tug := Vector3.ZERO
@@ -127,7 +128,7 @@ func grounded() -> bool:
 
 ## Trả về false nếu né được (đang lướt) hoặc đã gục.
 func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
-	if dead or _dash_t > 0.0:
+	if dead or clash or _dash_t > 0.0:
 		return false
 	if ward > 0 and dmg >= 6.0:
 		ward -= 1
@@ -183,7 +184,7 @@ func learn(b: StringName, id: StringName) -> void:
 
 ## Đổi cả bộ ba chiêu đang mang lấy bộ dự bị.
 func swap_set() -> bool:
-	if dead or charge != &"" or stun_t > 0.0 or lag_t > 0.0:
+	if dead or clash or charge != &"" or stun_t > 0.0 or lag_t > 0.0:
 		return false
 	var old := slots.duplicate()
 	_carry(spare)
@@ -271,6 +272,39 @@ func press_down(t: float) -> void:
 	hero.full("Crouch_Idle", 1.0)
 
 
+## Vào và ra khỏi thế đấu chiêu. Trong lúc đó chỗ đứng do DauChieu đặt.
+func enter_clash() -> void:
+	if flying:
+		_land()
+	clash = true
+	charge = &""
+	hold_b = &""
+	hold_attack = false
+	_buffer = &""
+	_pending.clear()
+	_dash_t = 0.0
+	_lunge_t = 0.0
+	_tug_t = 0.0
+	_aim_t = 0.0
+	_push = Vector3.ZERO
+	stun_t = 0.0
+	_kneel = false
+	cleanse()
+	velocity = Vector3.ZERO
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	hero.stop_act()
+
+
+func leave_clash() -> void:
+	if not clash:
+		return
+	clash = false
+	velocity = Vector3.ZERO
+	_fall = 0.0
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	reset_physics_interpolation()
+
+
 ## Bị kéo đi với vận tốc cho trước, phải gọi liên tục.
 func drag(v: Vector3) -> void:
 	if _dash_t <= 0.0 and titan_t <= 0.0:
@@ -339,6 +373,10 @@ func revive(at: Vector3, yaw: float) -> void:
 func press(kind: StringName) -> void:
 	if dead:
 		return
+	if clash:
+		if kind == &"attack":
+			arena.spells.clash.tap(self)
+		return
 	_buffer = kind
 	_buffer_t = BUFFER
 	_try()
@@ -359,7 +397,7 @@ func _try() -> void:
 
 ## Nhấn giữ và nhả một ô chiêu. Chiêu thường bỏ qua việc này.
 func hold(b: StringName) -> void:
-	if charge == &"" and slots.has(b):
+	if charge == &"" and slots.has(b) and not clash:
 		hold_b = b
 
 
@@ -563,6 +601,8 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3(0, velocity.y - GRAVITY * dt, 0)
 		move_and_slide()
 		return
+	if clash:
+		return
 	if lag_t > 0.0:
 		lag_t = maxf(lag_t - dt, 0.0)
 		_push = _push.limit_length(12.0)
@@ -752,6 +792,9 @@ func _deal(kind: StringName, h: Vector3, dir: Vector3, step: int, close: bool, t
 func _process(dt: float) -> void:
 	if lag_t > 0.0 and not dead:
 		hero.hitstop(0.1)
+		return
+	if clash:
+		hero.drive(Vector3.ZERO, true, dt)
 		return
 	if titan_t > 0.0 or big > 1.0:
 		_grow(dt)

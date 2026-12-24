@@ -54,6 +54,8 @@ func start() -> void:
 			b.slots[&"skill2"] = _any(false, SETS[i][0])
 		if SKILLS[i] > 0.6:                # chỉ hai cao thủ có tuyệt kỹ
 			b.slots[&"skill3"] = _any(true, &"")
+			if DauChieu.KINDS.has(player.slots[&"skill3"]):      # người chơi mang chiêu đấu được thì cao thủ mang chiêu đối lại
+				b.slots[&"skill3"] = DauChieu.KINDS[player.slots[&"skill3"]]["doi"]
 			b.cd[&"skill3"] = randf_range(16.0, 24.0)
 		var a := PI + (i + 1) * TAU / 6.0
 		var p := Vector3(-sin(a), 0, -cos(a)) * RING
@@ -115,6 +117,7 @@ func hear(kind: String, a: Array) -> void:
 			if not net.host and Mang.fit(a, "i"):
 				_finish(-clampi(a[0], -1, 1))
 		"bo": _finish(1, "Đối thủ đã bỏ cuộc")
+		"dau", "day", "ra": arena.spells.clash.hear(kind, a)
 		_: rival.hear(kind, a)
 
 
@@ -127,6 +130,8 @@ func rival_left() -> void:
 func _finish(o: int, why := "") -> void:
 	if not running or result != "":
 		return
+	if why != "":
+		arena.spells.clash.stop()      # đối thủ bỏ đi giữa lúc đấu chiêu
 	outcome = o
 	result = why if why != "" else ["Đối thủ còn trụ lại", "Cả hai cùng gục", "Đã hạ đối thủ sau %d giây" % roundi(time)][o + 1]
 	arena.live = false
@@ -160,6 +165,7 @@ func stop() -> void:
 		rival = null
 		solo = false
 	arena.live = false
+	arena.spells.clash.fresh()
 	running = false
 	result = ""
 	feed.clear()

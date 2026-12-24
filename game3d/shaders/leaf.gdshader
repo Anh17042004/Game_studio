@@ -6,6 +6,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float cut = 0.38;
 uniform float gust = 0.10;
 uniform vec3 pusher = vec3(0.0, -100.0, 0.0);
+uniform vec4 blast = vec4(0.0);        // gió tạt từ một điểm: x, z, độ mạnh, nhịp
 varying float shade;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -14,10 +15,17 @@ void vertex() {
 	vec2 away = w.xz - pusher.xz;
 	float k = smoothstep(1.0, 0.2, length(away)) * step(abs(w.y - pusher.y), 1.2);
 	d.xz += normalize(away + vec2(0.001)) * k * 0.35;
+	if (blast.z > 0.0) {
+		vec2 o = w.xz - blast.xy;
+		float l = length(o);
+		d.xz += o / max(l, 1.0) * blast.z * (0.75 + 0.35 * sin(blast.w * 9.0 - l * 0.22 + w.y * 0.5));
+		d.y -= blast.z * 0.25;
+	}
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(d * COLOR.r, 0.0)).xyz;
 	shade = COLOR.g;
 }
 void fragment() {
+	if (blast.z > 0.0 && length(VERTEX) < 15.0) discard;      // máy quay phim bay qua tán cây thì lá không che ống kính
 	vec4 t = texture(tex, UV);
 	ALBEDO = t.rgb * tint * shade;
 	ALPHA = t.a;
