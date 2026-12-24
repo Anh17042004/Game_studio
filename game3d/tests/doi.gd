@@ -86,7 +86,13 @@ func rules() -> void:
 	A.hud.again(); await fr(5); ok(not A.duel.running, "về bãi tập được"); B.duel.stop()
 	# mã sai, khác bản
 	B.net.join("99999"); ok(B.net.state == Mang.OFF, "mã quá lớn bị từ chối"); B.net.join("12"); ok(B.net.state == Mang.OFF, "mã thiếu số bị từ chối")
-	B.net.join(A.net.to_code("192.168.250.250")); ok(B.net.state == Mang.SEEK, "đang tìm"); ok(await until(func(): return B.net.state == Mang.OFF, 8.0), "không có phòng thì tự thôi")
+	B.net.join(A.net.to_code("192.168.250.250")); ok(B.net.state == Mang.SEEK, "đang tìm"); ok(await until(func(): return B.net.state == Mang.OFF, 11.0), "không có phòng thì tự thôi")
+	# máy không cho đọc địa chỉ thì vẫn mở được phòng và tự dò ra nhau
+	for k: Array in [[true, true], [true, false], [false, true]]:
+		B.net.leave(); A.net.leave(); await fr(5); A.net.blind = k[0]; B.net.blind = k[1]
+		A.net.open(); ok(A.net.state == Mang.OPEN, "vẫn mở được phòng, mã " + A.net.code); B.net.join(A.net.code)
+		ok(await until(func(): return A.net.linked() and B.net.linked(), 6.0), "tự dò ra nhau (chủ mù %s, khách mù %s)" % k); ok(A.net._ear == null and B.net._ear == null, "nối rồi thì thôi dò")
+	A.net.blind = false; B.net.blind = false; B.net.leave(); await fr(10); ok(A.net.state == Mang.OFF, "khách rời thì phòng đóng")
 	# tin hỏng không làm sập
 	await link(int(OS.get_cmdline_user_args()[0])); ok(await fight(), "nối lại lần hai và vào trận")
 	for x: Variant in [[], [1], ["x", 2, 3], [A.net.turn, "chieu", ["khong_co", 1]], [A.net.turn, "don", []], [A.net.turn, "chieu", ["khong_co", false, 1.0, 0, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, 0.0, 0]], [A.net.turn, "dong_tac", ["queue_free", []]], [A.net.turn, "dong_tac", ["act", ["khong", 1.0]]], [A.net.turn, "tha", [99, Vector3.INF]]]:

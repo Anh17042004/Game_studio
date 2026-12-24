@@ -35,6 +35,7 @@ func _changed() -> void:
 			hud.panel.toggle()
 		return
 	if net.state != _was:
+		_addr = ""
 		if net.state == Mang.ROOM:
 			says = ""
 			typing = false
@@ -148,6 +149,16 @@ func _layout() -> void:
 			_spots["roi"] = Rect2(mid - 110, b.end.y - 110, 220, 56)
 
 
+## Địa chỉ máy này trong wifi, để khi không thấy nhau thì so hai máy có chung mạng không.
+func _here() -> String:
+	if _addr == "":
+		var at := Mang.homes()
+		_addr = "Địa chỉ máy này: " + at[0] if not at.is_empty() else "Máy không cho đọc địa chỉ wifi, hai máy sẽ tự dò nhau"
+	return _addr
+
+
+var _addr := ""
+
 func _say(y: float, t: String, s: int, c: Color) -> void:
 	var b := _box()
 	draw_string(FONT, Vector2(b.position.x + 20, b.position.y + y), t, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 40, s, c)
@@ -197,6 +208,7 @@ func _draw() -> void:
 			_say(250, "  ".join(net.code.split("")), 76, GOLD)
 			_say(318, "Đọc mã này cho bạn của bạn", 20, Color.WHITE)
 			_say(350, "Đang chờ" + ".".repeat(1 + Time.get_ticks_msec() / 500 % 3), 18, soft)
+			_say(392, _here(), 15, Color(1, 1, 1, 0.5))
 			_button("roi", "Hủy phòng", 20)
 		Mang.SEEK:
 			_say(230, "Đang tìm phòng " + net.code + ".".repeat(1 + Time.get_ticks_msec() / 500 % 3), 24, Color.WHITE)
