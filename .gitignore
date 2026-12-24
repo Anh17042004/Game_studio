@@ -1,5 +1,7 @@
 # phần mềm Godot (133 MB, quá giới hạn của GitHub): tải riêng, xem README
 tools/godot/
+# bộ đóng gói Android (Java, Android SDK, khuôn Godot): tải riêng, xem README
+tools/android/
 # bộ nhớ đệm, Godot tự tạo lại
 .godot/
 *.translation
@@ -11,3 +13,4 @@ export_credentials.cfg
 # bản đóng gói
 *.apk
 *.aab
+ban_dung/

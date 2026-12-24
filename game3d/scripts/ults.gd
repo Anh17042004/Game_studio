@@ -131,7 +131,7 @@ func _dragon_path(at: Vector3, o: Vector3, f: Vector3, side: Vector3) -> Array[V
 
 
 func _dragon(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 4.7
+	const R := 6.5
 	var at := s._spot(by, dir, t, 21.0)
 	var flat := _flat(dir)
 	if t != null:
@@ -274,19 +274,31 @@ func _dragon(by: Player, dir: Vector3, t: Node3D) -> void:
 				var o := s._ball(1.0)
 				s.dao.bolt(p + Vector3(0, 1.0, 0), s.ground(p + Vector3(o.x, 0, o.z).normalized() * randf_range(5.0, 9.0)), 0.12, s.dao.m["sao"], 0.28, 2)
 			s._crush(by, &"thanh_long", p, R, 85.0)
+			s._linger(by, &"thanh_long", p, R, 1.5, 5.0)
+			s._wave(by, &"thanh_long", p, 16.0, 42.0)
 			for d in s._others(by):
 				if (d.global_position - p).length() < R:
 					e["hit"].append(d)
-		if u > HIT and u < HIT + 1.2:
-			# thân lướt qua: ai đứng trên đường thì bị húc văng
+		if u > HIT and u < DONE - 0.8:
+			# thân lướt qua: chừng nào rồng chưa tan, chạm khúc nào cũng bị húc văng
 			for d in s._others(by):
-				if not e["hit"].has(d) and d.aim().distance_to(rong.pts[0]) < 3.4:
+				if not e["hit"].has(d) and _brush(rong.pts, d.aim()):
 					e["hit"].append(d)
 					if s._strike(d, by, &"thanh_long", 55.0, run, true) and d is Player:
 						(d as Player).toss(0.6))
 
 
 ## Mảng trời trăng mờ sau mây, dựng sau lưng rồng cho dáng đen nổi lên.
+## Có chạm vào đầu hay thân rồng không.
+func _brush(pts: Array, at: Vector3) -> bool:
+	if at.distance_to(pts[0]) < 3.4:
+		return true
+	for i in range(1, pts.size(), 2):
+		if at.distance_to(pts[i]) < 2.2:
+			return true
+	return false
+
+
 func _moon(o: Vector3, f: Vector3, nodes: Array) -> ShaderMaterial:
 	var a := ShaderMaterial.new()
 	a.shader = load("res://shaders/troi_trang.gdshader")
@@ -327,7 +339,7 @@ const P_DONE := 6.10
 
 ## Cột lửa dựng lên sau lưng địch, phượng bung cánh che trời, lao xuống hóa biển lửa rồi tái sinh.
 func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 6.0
+	const R := 7.5
 	const BIG := 3.9
 	var at := s._spot(by, dir, t, 22.0)
 	var flat := _flat(dir)
@@ -509,6 +521,7 @@ func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
 				var a := TAU * i / 34.0
 				s.bit(0, spot + Vector3(sin(a), 0.4, cos(a)) * 1.5, Vector3(sin(a), 0.25, cos(a)) * randf_range(9.0, 15.0), randf_range(0.5, 0.8), 2.2, 0.8, Color(1, 1, 1, 0.9), 1.8)
 			s._crush(by, &"phuong_hoang", spot, R, 78.0)
+			s._wave(by, &"phuong_hoang", spot, 16.0, 40.0)
 			for d in s._others(by):
 				if (d.global_position - spot).length() < R:
 					s.ignite(d, by)
@@ -618,6 +631,7 @@ func _hole(by: Player, dir: Vector3, t: Node3D) -> void:
 					(d as Player).slow(0.6)
 		if burst:
 			m["end"] = true
+			s._wave(by, &"cuu_u", at, 15.0, 36.0)
 			arena.sound("giang", mid, 0.8)
 			arena._quake(at, 1.3)
 			s._lamp(mid, Color(0.62, 0.30, 1.0), 6.0, 0.5)
@@ -638,10 +652,10 @@ func _hole(by: Player, dir: Vector3, t: Node3D) -> void:
 func _avatar(by: Player, dir: Vector3, t: Node3D) -> void:
 	const BIG := 5.0                 # cao gần 9 mét
 	const LONG := 28.0
-	const WIDE := 3.6
+	const WIDE := 4.2
 	var flat := _flat(dir)
 	if t != null:
-		flat = _flat(t.global_position - by.global_position)
+		flat = _flat(s._ahead(by, t, 0.4) - by.global_position)
 	var at := by.global_position
 	s._omen(by, at + flat * 6.0, 0.0, 1.5, s._mats["may"])
 	if by == arena.me:
@@ -706,6 +720,8 @@ func _avatar(by: Player, dir: Vector3, t: Node3D) -> void:
 		var pos := from + flat * now
 		pos.y = maxf(arena.height(pos.x, pos.z), at.y) + 3.6
 		wave.visible = now < LONG
+		if now >= LONG and before < LONG:
+			s._wave(by, &"kim_than", from, 8.5, 38.0, flat, LONG)
 		wave.transform = Transform3D((s._face(flat) * Basis(Vector3.BACK, PI / 2.0 + 0.12)).scaled(Vector3.ONE * 5.2), pos)
 		wave.set_instance_shader_parameter("fade", 1.0 - smoothstep(LONG * 0.75, LONG, now))
 		if now - m["mark"] > 3.2:
@@ -851,6 +867,8 @@ func _tower(by: Player, dir: Vector3, t: Node3D) -> void:
 			s._dust(at, R * 0.9, 26)
 			s._debris(at, R * 0.7, 24)
 			s._crush(by, &"bao_thap", at, R, 74.0)
+			s._wave(by, &"bao_thap", at, 14.0, 38.0)
+			s._linger(by, &"bao_thap", at, R, 2.5, 3.0, Vector3.ZERO, 0.0, 9.0)
 		# phù văn trấn áp: ai còn trong vòng thì bị đánh thêm và chậm lại
 		if m["tick"] < 3 and after > 0.7 + m["tick"] * 0.6:
 			m["tick"] += 1

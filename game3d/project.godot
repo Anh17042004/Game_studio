@@ -2,7 +2,10 @@ config_version=5
 
 [application]
 config/name="Bí Cảnh Tranh Phong 3D"
-run/main_scene="res://main.tscn"
+run/main_scene="res://mo_dau.tscn"
+config/version="0.1"
+config/quit_on_go_back=false
+config/icon="res://ui/bieu_tuong.png"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]

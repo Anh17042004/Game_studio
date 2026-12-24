@@ -33,10 +33,19 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Giữ R rồi thả (Vạn Tinh Triều Bái) | Niệm 1, 3 hoặc 5 giây, thả ra thì 2 giây sau cột sáng giáng; lướt để hủy |
 | Lướt | Shift |
 | Nhảy, bấm lần nữa trên không để ngự kiếm | Phím Cách |
-| Mở bảng chọn chiêu | Tab |
+| Mở bảng chọn chiêu, cả khi đang trong trận | Tab |
+| Đổi qua lại giữa hai bộ chiêu | X |
+| Hợp kỹ | Tung R, bấm X, tung R lần nữa trong 6 giây. Hiện có 17 cặp, xem bảng trong thiet_ke/NGU_HANH_VA_CHIEU_THUC.md mục Hợp kỹ |
 | Đấu với 5 tu sĩ do máy điều khiển | B |
 | Đổi mức đồ họa | F1 |
+| Toàn màn hình (khi game chạy ở cửa sổ riêng) | F11 |
 | Hiện lại con trỏ chuột | Esc |
+
+Lần mở đầu tiên có màn hình chờ khá lâu: game chạy thử trước mọi chiêu để lúc chơi không bị khựng. Mức đồ họa đã chọn được nhớ cho lần sau. Ở mức Thấp và Vừa, game tự giảm độ nét cảnh 3D khi máy đuối.
+
+## Đóng gói cho Android
+
+Chạy `game3d/dong_goi/apk.sh` trên Linux, kết quả nằm ở `ban_dung/BiCanh.apk` (chỉ cho máy 64 bit, Android 7 trở lên). Cần sẵn trong `tools/android/`: `jdk` (Java 17), `sdk` (Android SDK với platform-tools, build-tools 36.1.0, platforms android-36), khuôn xuất của Godot 4.8 ở `nha/data/godot/export_templates/4.8.stable/` và khoá thử `thu.keystore`. Thư mục này không đưa lên GitHub vì quá nặng. Khoá thử chỉ dùng để chơi thử, lên cửa hàng phải tạo khoá riêng.
 
 ## Thư mục
 

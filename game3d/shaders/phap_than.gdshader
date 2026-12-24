@@ -8,6 +8,7 @@ uniform sampler2D nrm : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D cells : repeat_enable, filter_linear_mipmap;
 instance uniform float fade = 1.0;
+instance uniform float gilt = 0.0;   // nhuộm ánh vàng: 0 giữ màu gốc
 instance uniform float rage = 0.0;   // bừng sáng lúc ra đòn
 varying vec3 lp;
 void vertex() {
@@ -108,6 +109,11 @@ void fragment() {
 		c += vec3(0.24, 0.66, 1.0) * f * (0.75 + 0.6 * rage);
 		c += vec3(0.30, 0.65, 1.0) * rage * 0.10;
 		hot = vec3(0.55, 0.88, 1.0);
+	}
+	if (gilt > 0.0) {
+		float g = dot(c, vec3(0.30, 0.50, 0.20));
+		c = mix(c, mix(vec3(0.10, 0.035, 0.010) * smoothstep(0.0, 0.25, g), kind == 2 ? vec3(0.95, 0.56, 0.17) : vec3(1.0, 0.78, 0.42), smoothstep(0.05, kind == 2 ? 0.46 : 0.95, g)) + vec3(1.0, 0.50, 0.14) * f * 0.35, gilt);
+		hot = mix(hot, vec3(1.0, 0.72, 0.30), gilt);
 	}
 	c = mix(c, hot * 1.6, edge);
 	ALBEDO = c;

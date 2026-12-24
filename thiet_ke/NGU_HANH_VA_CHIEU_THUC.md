@@ -173,6 +173,7 @@ Cột "Cách né" là bắt buộc: chiêu nào không có cách né thì không
 | **Bạch Hổ Liệt Không** | Mắt cháy trong mây giông, rồi bạch hổ cao như núi hiện ra, hút mây trời vào họng, gầm rung đất, vung vuốt phải, vuốt trái, gió xoáy cuốn bụi quanh chân, cuối cùng chồm xiên về trước, một vuốt vung cao chéo góc bổ xuống xé rách trời | Ba nhát 30, 32, 46; tiếng gầm làm chậm địch trong 14 mét | Thấy vuốt giơ lên thì chạy ngang, chỗ cào đã chốt từ lúc đó | **Đã dựng** |
 | **Huyền Vũ Trấn Hải** | Trời sập tối, nước dạt ra, huyền xà ngóc đầu trước rồi long quy mai đá khe băng trồi lên sau lưng địch; gầm rung đất, nhấc hai chân trước giậm xuống, sóng bung ra từ chân, huyền xà vươn tới phun hàn khí | 74, sóng lan 24 mét hất tung và làm chậm địch 2 giây, mình được khiên 80 trong 6 giây | Thấy hai chân giơ lên thì chuẩn bị nhảy hoặc bay qua đầu sóng | **Đã dựng** |
 | **Côn Bằng Phù Dao** | Trời sập tối, Côn (cá voi cổ đại lưng mang tinh vân) phá biển mây nhảy vọt qua trời; tới đỉnh thì vòi rồng nước cuốn quanh thân rồi nổ sáng, Bằng (đại bàng đầu bạc) xòe cánh hiện ra, thét, quạt bốn nhịp, cuối cùng lướt qua đầu | Bốn nhịp gió, mỗi nhịp 25, thổi dạt cả vòng 11 mét, nhịp cuối hất tung | Vòng vàng hiện ra lúc Côn tới đỉnh, còn hơn một giây để chạy khỏi vòng; hoặc nấp sau đá, gió không xuyên vật cản | **Đã dựng** |
+| **Thao Thiết Thôn Thiên** | Trời sập tối, đầu hung thú khổng lồ thò xuống từ mây, há miệng hút tất cả vào trong, nhai rồi phun ngược xuống đất | Hút, nhốt trong miệng, rồi sát thương lớn lúc phun ra | Lướt khỏi vùng hút trước khi miệng khép | Đã dựng 24/12/2026, đã gửi ảnh, chờ nhận xét |
 
 **Hắc ám**
 
@@ -189,7 +190,7 @@ Cột "Cách né" là bắt buộc: chiêu nào không có cách né thì không
 |---|---|---|---|---|
 | **Kim Thân Pháp Tướng** | Hóa thân vàng cao 9 mét đứng cạnh mình, vung kiếm chém dọc sân | 95 trên một đường dài 28 mét, đè khuỵu | Bước sang bên, đường chém chỉ rộng khoảng 7 mét | **Đã dựng** |
 | **Thiên Nhãn Thẩm Phán** | Con mắt vàng mở giữa mây, cột sáng đuổi theo một người | Cột sáng thiêu liên tục 3 giây | Chạy vòng, cột sáng chậm hơn người chạy | **Đã dựng** |
-| **Đại Nhật Lâm Trần** | Mặt trời nhỏ hạ xuống, bóng mọi vật xoay theo | Càng gần càng đau, địch nhìn thẳng thì lóa | Nấp sau vật cản | **Đã dựng** |
+| **Đại Nhật Lâm Trần** | Trời sập tối, mặt trời rộng hơn 30 mét từ trong mây hạ xuống, nhuộm đỏ cả sân, cuối cùng dấn xuống trút cột lửa | Càng gần càng đau, địch dính cháy | Nấp sau vật cản, chạy khỏi vòng 11 mét | **Đã dựng (bản 2)** |
 | **Liên Đài Phổ Độ** | Đài sen sáng nở dưới chân, cánh sen bay quanh | Hồi máu và gỡ mọi khống chế cho phe mình | Địch dụ người dùng rời đài sen | **Đã dựng** |
 
 **Pháp bảo khổng lồ**
@@ -206,7 +207,7 @@ Cột "Cách né" là bắt buộc: chiêu nào không có cách né thì không
 |---|---|---|---|---|
 | **Cửu Trọng Lôi Kiếp** | Mây kiếp tụ lại, chín tia sét bổ xuống, tia sau to hơn tia trước | Mỗi tia nhắm chỗ địch vừa đứng | Không đứng yên | **Đã dựng** |
 | **Tam Sắc Hỏa Liên** | Bông sen ba màu bay chậm, im lặng một nhịp rồi nở bung | Nổ rất lớn, bay chậm | Tránh xa ngay khi sen khép lại | **Đã dựng** |
-| **Nhất Niệm Quang Âm** | Màu sắc tắt dần, lá và mưa đứng lại giữa không trung | Địch trong vùng và chiêu đang bay chậm lại 70% trong 2 giây | Lướt ra khỏi vòng đồng hồ | **Đã dựng** |
+| **Nhất Niệm Quang Âm** | Màu sắc tắt dần, lá và mưa đứng lại giữa không trung | Địch trong vùng đứng hẳn 2,4 giây: không chạy, lướt hay ra chiêu được, hồi chiêu cũng dừng; chiêu đang bay của địch đứng lại. Hết giờ thì ăn đòn | Lướt ra khỏi vòng đồng hồ | **Đã dựng** |
 | **Tinh Hà Trụy Địa** | Trời ban ngày hóa đêm sao, dải sao đổ xuống | Mưa sao trên vùng rộng, từng viên nhỏ | Nhìn vòng báo của từng viên | **Đã dựng** |
 | **Hoàng Tuyền Nhất Kiếm** | Rút kiếm, cả khung hình thành tranh thủy mặc, một nét mực cắt ngang | Một đường chém rất nhanh, hồi lâu nhất | Lướt đúng lúc tiếng rút kiếm vang lên | **Đã dựng** |
 
@@ -343,3 +344,57 @@ Vì hình dáng và tác dụng tách rời, phải làm **12 hình dáng + 10 h
 - **Dễ có tổ hợp quá mạnh.** Trước mỗi đợt phải cho máy tự đấu hàng trăm trận để tìm chiêu áp đảo, như đã làm với bản 2D.
 - **Khống chế chồng nhau.** Trói, đóng băng, hất tung và choáng dùng chung một giới hạn: vừa bị khống chế xong thì miễn nhiễm 1,5 giây.
 - **Rối cho người mới.** Ba trận đầu chỉ rơi ra 4 pháp bảo của đợt 1, và chưa có bí kíp phụ.
+
+## Luật chung khi đánh (24/12/2026)
+
+1. **Chiêu chưa tan thì còn gây hại.** Lửa, vệt sét, dấu ấn đỏ rực, vũng nước, kiếm và cột sáng còn đứng: ai ở trong hoặc bước vào mất 2 đến 5 máu mỗi nửa giây tới khi phần sáng tắt. Vết nứt và vết cháy đã nguội thì vô hại.
+2. **Tuyệt kỹ khóa mục tiêu.** Từ lúc tung tới lúc giáng, mục tiêu chỉ chạy được nửa tốc độ, lướt ngắn còn 60%. Người chơi bắt mục tiêu rộng hơn, xa tới 32 mét và đón đầu một chút. Bot khóa người chơi thì chỉ bằng nửa thời gian.
+3. **Đổi chiêu giữa trận.** Mang sẵn hai bộ, mỗi bộ ba chiêu, hoặc mở bảng chọn bất kỳ chiêu nào. Mỗi chiêu nhớ thời gian hồi riêng. Chiêu thường mới lấy ra chờ 0,6 giây, tuyệt kỹ chờ 3 giây.
+
+## Cập nhật ngày 24/12/2026: cân bằng sau lần chơi thử trên điện thoại
+
+1. **Chiêu diện rộng đánh trúng mọi người trong vùng**, không riêng người bị khóa. Vùng trúng được nới cho khớp với hình. Phần lớn tuyệt kỹ có thêm **dư chấn**: vòng sóng lan ra từ tâm, ai còn đứng trên mặt đất mà chưa dính đòn chính thì mất máu ít hơn. Nhảy, bay hoặc lướt đúng lúc thì tránh được dư chấn. Trúng từ hai người trở lên thì màn hình hiện "Trúng N người".
+2. **Mức sát thương chung** (mỗi người 300 máu): tuyệt kỹ trúng ngay tâm khoảng 110 đến 140, chiêu thường khoảng 35 đến 60. Hệ số riêng của từng chiêu nằm ở bảng TUNE trong `game3d/scripts/spells.gd`.
+3. **Pháp Thiên Tượng Địa** kéo dài 10 giây, trong lúc đó:
+   - chạy nhanh gần gấp đôi, chỉ chịu một nửa sát thương, có khiên 130, chiêu khác mạnh thêm 30%;
+   - đánh thường thành **Nện**: bước dài tới mục tiêu trong 13 m, trúng cả vùng 6 đến 7 m;
+   - lướt thành **Húc**: hất văng người trên đường;
+   - nhảy thành **Giậm trời**: nhảy xa 13 m rồi giáng xuống, vùng 8,5 m;
+   - **Uy áp**: địch trong 15 m bị chậm, ai đang bay thì bị ép xuống đất.
+
+## Hợp kỹ (24/12/2026, người dùng chọn)
+
+Tung một tuyệt kỹ, bấm Đổi bộ, rồi tung tuyệt kỹ thứ hai trong 6 giây. Nếu là một cặp hợp nhau thì chiêu đầu tan đi và hai chiêu hòa làm một. Thứ tự nào trước cũng được.
+
+- Tung trước khi chiêu đầu kịp giáng: hợp kỹ mạnh trọn vẹn. Chiêu đầu đã giáng rồi mới hợp: còn 70%.
+- Trong lúc chờ hợp, tuyệt kỹ thứ hai lấy ra là dùng được ngay, không phải chờ 3 giây.
+- Cả hai chiêu cùng vào hồi. Hiện chỉ người chơi dùng được, bot chưa biết hợp kỹ.
+
+| Hợp kỹ | Cặp | Nhìn thấy gì | Tác dụng | Cách né |
+|---|---|---|---|---|
+| **Long Phượng Trình Tường** | Thanh Long + Phượng Hoàng | Rồng cuộn quanh cột lửa, phượng bung cánh trước vầng sáng, cả hai quấn nhau lao xuống, in hình thái cực lên đất rồi cùng bay lên | Đứng giữa mất khoảng 210, dư chấn 20 mét; hồi cho mình 45 máu và khiên 60 | Thấy vòng vàng thì lướt ra, nhảy khi dư chấn tới |
+| **Lôi Phong Diệt Thế** | Hô Phong Hoán Vũ + Cửu Trọng Lôi Kiếp | Ba vòi rồng nhập thành lốc sét chọc trời, đuổi theo địch, cuối cùng chín tia sét dồn vào một chỗ | Đứng yên trong lốc mất khoảng 205, hút người trong 13 mét | Lốc chậm hơn người chạy; ra khỏi vòng lớn trước cú kết |
+| **Nhật Nguyệt Vô Quang** | Đại Nhật Lâm Trần + Huyết Nguyệt Đồng Tế | Trăng máu trôi vào nuốt mặt trời thành nhật thực, trời đất tối đen chỉ còn vành lửa đỏ; tơ máu buộc mọi người trong 14 mét, cuối cùng vành lửa rơi xuống sân | Đứng yên mất khoảng 185, ai đứng gần đó cũng mất 160 | Chạy khỏi vùng tối thì tơ đứt, chạy ngang chỉ mất khoảng 35 |
+
+### Mười bốn cặp thêm ngày 24/12/2026
+
+Người dùng bảo làm hết các cặp được gợi ý. Số máu là kết quả máy tự đo: đứng yên giữa tâm mất từ 189 đến 212; cột cuối là khi chạy ngang ngay lúc thấy vòng báo.
+
+| Hợp kỹ | Cặp | Nhìn thấy gì | Cách né | Chạy ngang mất |
+|---|---|---|---|---|
+| **Cự Thần Trảm Thiên** | Pháp Thiên Tượng Địa + Thiên Kiếm Giáng Thế | Pháp thân khổng lồ rút thanh kiếm từ mây rồi bổ xuống | Né ngang khỏi đường kiếm | 24 |
+| **Vạn Kiếm Quy Khư** | Vạn Kiếm Triều Tông + Cửu U Thôn Thiên | Vạn kiếm bị hố đen nuốt, hóa đen rồi phun ngược ra | Chạy khỏi vùng hút | 27 |
+| **Vạn Cổ Nhất Sát** | Nhất Niệm Quang Âm + Tam Thế Thân | Thời gian ngừng, quá khứ, hiện tại, vị lai cùng chém | Rời vòng trước lúc thời gian ngừng | 0 |
+| **Quỷ Đế Lâm Triều** | Vạn Quỷ Xuất Quan + Vĩnh Dạ Giáng Lâm | Quỷ Đế ngồi dậy giữa đêm đen, bầy quỷ dồn địch rồi một tay chụp xuống | Chạy ngang bầy quỷ | 28 |
+| **Lôi Kiếm Phá Thiên Môn** | Lôi Đình Vạn Quân Kiếm + Nhất Kiếm Khai Thiên | Kiếm sét chém toác trời, cổng trời mở trong vết chém, sét đổ dọc đường kiếm | Bước ngang khỏi đường kiếm rộng chừng 9 mét | 62 |
+| **Côn Bằng Độ Tinh Hải** | Côn Bằng Phù Dao + Tinh Hà Trụy Địa | Trời hóa biển sao, Côn vọt lên hóa Bằng, bốn nhịp cánh là bốn trận mưa sao | Ra khỏi vòng trước nhịp cánh đầu | 25 |
+| **Tam Tôn Hợp Chưởng** | Kình Thiên Cự Chưởng + Tam Tôn Trấn Thế | Tay tiên và tay ma ép hai bên, tay Phật úp xuống | Lướt ra trước khi hai tay khép | 56 |
+| **Hổ Khiếu Huyền Minh** | Bạch Hổ Liệt Không + Huyền Vũ Trấn Hải | Huyền Vũ gọi sóng, sóng đông thành rừng băng, Bạch Hổ từ mây lao xuống đập nát | Nhảy qua sóng rồi chạy khỏi rừng băng | 73 |
+| **Sơn Hà Nhất Ấn** | Sơn Hà Đồ Quyển + Phiên Thiên Ấn | Năm ngọn núi rời tranh, đúc thành một quả ấn nện xuống | Thấy ấn thành hình thì chạy khỏi bóng ấn | 32 |
+| **Đỉnh Luyện Hỏa Liên** | Vạn Tượng Lô Đỉnh + Tam Sắc Hỏa Liên | Lò đan úp xuống nung địch, sen lửa nở bên trong thổi bay cả lò | Lướt ra trước khi lò úp, bị nhốt thì lướt xuyên thành lò | 90 |
+| **Lục Đạo Hoàng Tuyền** | Hoàng Tuyền Nhất Kiếm + Luân Hồi Quyền | Sông Vong Xuyên vắt ngang trời, sáu cõi vỡ lần lượt, hồn ma và cả dòng sông đổ xuống | Chạy khỏi vòng trước khi cõi thứ sáu vỡ | 91 |
+| **Thiên Nhãn Trấn Ngục** | Trấn Yêu Bảo Tháp + Thiên Nhãn Thẩm Phán | Tháp nhốt địch, mắt trời mở trên đỉnh, tia sáng xuyên chín tầng | Ra khỏi vòng trước khi tháp giáng | 73 |
+| **Tụ Lý Tinh Không** | Tụ Lý Càn Khôn + Vạn Tinh Triều Bái | Tay áo hút địch vào tinh không, vạn sao hội tụ rồi bắn xuống. Khi hợp thì không phải giữ nút niệm | Chạy ngược hướng hút, lướt ra trước khi tinh hạch sáng hết | 84 |
+| **Kim Thân Tọa Liên** | Kim Thân Pháp Tướng + Liên Đài Phổ Độ | Kim thân trên đài sen giáng một chưởng; người gọi có khiên 80, hồi 14 máu mỗi giây, gỡ khống chế | Tránh bóng bàn tay | 64 |
+
+Danh sách cặp nằm ở bảng PAIRS trong `game3d/scripts/hop_ky.gd`.

@@ -287,6 +287,7 @@ func _charge(by: Player, e: Dictionary, st: Dictionary, slot: StringName, dir: V
 		arena.sound("rut_kiem", by.aim(), 0.6)
 		arena.sound("gio", st["at"], 0.6)
 		s._danger(e, st["at"], Vector3.UP, 0.0, R[lv - 1])
+		s._lock(by, arena.pick_target(by.global_position + Vector3.UP, by.rig.forward(), 26.0, by), 1.4)
 		e["wide"] = true                                                 # bot thấy thì chạy hẳn ra ngoài
 
 
@@ -351,6 +352,7 @@ func _land(by: Player, st: Dictionary, lv: int, nodes: Array) -> void:
 	g.set_instance_shader_parameter("girth", r * 0.8)
 	var mark := [at, r * 1.05]
 	glass.append(mark)
+	s._linger(by, &"van_tinh", at, r, 2.2, 3.0, Vector3.ZERO, 0.0, 3.0, stay)
 	s._add(null, [], GLASS, func(e: Dictionary, _d: float) -> void:
 		var now: float = e["t"]
 		if now > GLASS - 0.9:

@@ -7,7 +7,8 @@ var rig := CameraRig.new()
 var hud := Hud.new()
 var duel := Match.new()
 var panel := BangChieu.new()
-const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3"}
+const SAVE := "user://cai_dat.cfg"
+const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap"}
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func _ready() -> void:
 	hud.player = player
 	hud.rig = rig
 	hud.quality_changed.connect(arena.quality)
+	arena.hint.connect(func(t: String) -> void: hud.note(t, 4.0))
 	var layer := CanvasLayer.new()
 	layer.add_child(hud)
 	panel.player = player
@@ -37,10 +39,31 @@ func _ready() -> void:
 	layer.add_child(panel)
 	add_child(layer)
 	if OS.has_feature("mobile"):
-		hud.quality = 1
+		hud.quality = 0
+	var saved := ConfigFile.new()          # nhớ mức đồ họa lần trước
+	if saved.load(SAVE) == OK:
+		hud.quality = clampi(saved.get_value("hinh", "do_hoa", hud.quality), 0, 2)
+	hud.quality_changed.connect(func(q: int) -> void:
+		saved.set_value("hinh", "do_hoa", q)
+		saved.save(SAVE))
 	arena.quality(hud.quality)
 	if not hud.touch_mode:
 		hud.note("Bấm Tab để mở bảng chọn chiêu, bấm B để đấu với 5 tu sĩ", 5.0)
+
+
+## Cửa sổ thường và toàn màn hình. Chạy lồng trong Godot thì cửa sổ thuộc về Godot, không tự phóng được.
+func _full_screen() -> void:
+	if Engine.is_embedded_in_editor():
+		hud.note("Đang chạy trong Godot: chọn Stretch to Fit ở thanh trên khung game", 4.0)
+		return
+	var w := get_window()
+	w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+
+
+## Nút quay lại của điện thoại: đóng bảng chiêu, không thoát game giữa trận.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and panel.visible:
+		panel.toggle()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -54,6 +77,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif panel.visible:
 			if e.pressed and e.keycode == KEY_ESCAPE:
 				panel.toggle()
+			elif e.pressed and e.keycode == KEY_X:
+				hud.fire(&"swap")
 			elif e.pressed and panel.over != &"" and KEYS.has(e.keycode):
 				panel.put(panel.over, KEYS[e.keycode])
 		elif e.pressed and KEYS.has(e.keycode):
@@ -65,6 +90,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			hud.toggle_match()
 		elif e.pressed and e.keycode == KEY_F1:
 			hud.next_quality()
+		elif e.pressed and e.keycode == KEY_F11:
+			_full_screen()
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rig.look(e.relative * 0.0026)
 	elif e is InputEventMouseButton:
@@ -81,6 +108,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	arena.steady(dt)
 	var k := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))

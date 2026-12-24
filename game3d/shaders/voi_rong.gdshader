@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float layer = 0.0;
+uniform vec3 tint = vec3(1.0);         // lốc sét nhuộm tím
+uniform vec3 glow = vec3(0.0);         // ánh điện chạy theo sợi xoáy
 instance uniform float fade = 1.0;
 instance uniform float seed = 0.0;
 instance uniform float flash = 0.0;
@@ -34,6 +36,7 @@ void fragment() {
 	c *= mix(1.0, 0.72, smoothstep(0.45, 1.0, y));
 	c += vec3(0.55, 0.70, 1.0) * flash * (0.30 + strand * 0.75);
 	c += vec3(0.25, 0.50, 0.75) * pow(1.0 - face, 3.0) * 0.45;
+	c = c * tint + glow * (smoothstep(0.55, 0.80, a) * 0.55 + pow(1.0 - face, 2.0) * 0.20) * (0.6 + flash);
 	ALBEDO = c;
 	float edge = smoothstep(0.0, 0.05, y) * smoothstep(1.0, 0.72, y) * smoothstep(0.02, 0.30, face);
 	ALPHA = clamp((layer > 0.5 ? 0.42 * strand : 0.50 + 0.45 * strand) * edge * fade, 0.0, 1.0);

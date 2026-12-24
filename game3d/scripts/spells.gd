@@ -37,10 +37,10 @@ const LIST := {
 	&"lo_dinh": {"name": "Vạn Tượng Lô Đỉnh", "he": "Tuyệt kỹ", "say": "Lò đan úp xuống nhốt địch, nung rồi nổ lửa ba màu", "icon": preload("res://ui/lo_dinh.svg"), "color": Color(1.00,0.66,0.34), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"loi_kiep": {"name": "Cửu Trọng Lôi Kiếp", "he": "Tuyệt kỹ", "say": "Chín tia sét đuổi theo địch, tia sau mạnh hơn tia trước", "icon": preload("res://ui/loi_kiep.svg"), "color": Color(0.76,0.58,1.00), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"hoa_lien": {"name": "Tam Sắc Hỏa Liên", "he": "Tuyệt kỹ", "say": "Sen lửa ba màu bay chậm, lặng một nhịp rồi nổ cực lớn", "icon": preload("res://ui/hoa_lien.svg"), "color": Color(1.00,0.56,0.36), "cd": 30.0, "reach": 20.0, "bot": [0.0,18.0], "ult": true},
-	&"quang_am": {"name": "Nhất Niệm Quang Âm", "he": "Tuyệt kỹ", "say": "Thời gian đứng lại: địch và chiêu của địch chậm hẳn", "icon": preload("res://ui/quang_am.svg"), "color": Color(0.64,0.88,1.00), "cd": 30.0, "reach": 18.0, "bot": [0.0,17.0], "ult": true},
+	&"quang_am": {"name": "Nhất Niệm Quang Âm", "he": "Tuyệt kỹ", "say": "Thời gian đứng lại: địch và chiêu của địch bất động", "icon": preload("res://ui/quang_am.svg"), "color": Color(0.64,0.88,1.00), "cd": 30.0, "reach": 18.0, "bot": [0.0,17.0], "ult": true},
 	&"tinh_ha": {"name": "Tinh Hà Trụy Địa", "he": "Tuyệt kỹ", "say": "Ngày hóa đêm sao, mười tám ngôi sao rơi xuống", "icon": preload("res://ui/tinh_ha.svg"), "color": Color(0.60,0.76,1.00), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"hoang_tuyen": {"name": "Hoàng Tuyền Nhất Kiếm", "he": "Tuyệt kỹ", "say": "Trời đất hóa tranh thủy mặc, một nét mực cắt ngang tất cả", "icon": preload("res://ui/hoang_tuyen.svg"), "color": Color(0.90,0.88,0.84), "cd": 30.0, "reach": 30.0, "bot": [0.0,24.0], "ult": true},
-	&"phap_thien": {"name": "Pháp Thiên Tượng Địa", "he": "Tuyệt kỹ", "say": "Hóa thân cao mười bốn mét: nút đánh thường thành nện và giậm", "icon": preload("res://ui/phap_thien.svg"), "color": Color(1.00,0.80,0.42), "cd": 30.0, "reach": 0.0, "bot": [0.0,9.0], "ult": true},
+	&"phap_thien": {"name": "Pháp Thiên Tượng Địa", "he": "Tuyệt kỹ", "say": "Hóa thân cao mười bốn mét: đánh là nện, lướt là húc văng, nhảy là giậm trời", "icon": preload("res://ui/phap_thien.svg"), "color": Color(1.00,0.80,0.42), "cd": 30.0, "reach": 0.0, "bot": [0.0,9.0], "ult": true},
 	&"tu_ly": {"name": "Tụ Lý Càn Khôn", "he": "Tuyệt kỹ", "say": "Tay áo mở ra giữa trời, bên trong là cả tinh không, hút địch và nuốt chiêu bay", "icon": preload("res://ui/tu_ly.svg"), "color": Color(0.62,0.74,1.00), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"tam_ton": {"name": "Tam Tôn Trấn Thế", "he": "Tuyệt kỹ", "say": "Pháp thân Tiên, Ma, Phật hiện sau lưng địch, lần lượt giáng một đấm", "icon": preload("res://ui/tam_ton.svg"), "color": Color(1.0,0.84,0.52), "cd": 32.0, "reach": 24.0, "bot": [0.0,22.0], "ult": true},
 	&"kiem_loi": {"name": "Kiếm Dẫn Cửu Tiêu", "he": "Tuyệt kỹ", "say": "Giơ kiếm hút chín tầng sét trời, bổ xuống một nhát sét dài", "icon": preload("res://ui/kiem_loi.svg"), "color": Color(0.55,0.78,1.0), "cd": 28.0, "reach": 30.0, "bot": [0.0,28.0], "ult": true},
@@ -52,8 +52,27 @@ const LIST := {
 	&"ho_phong": {"name": "Hô Phong Hoán Vũ", "he": "Tuyệt kỹ", "say": "Mưa bão trút xuống, ba vòi rồng càn quét, sét đánh", "icon": preload("res://ui/ho_phong.svg"), "color": Color(0.62,0.84,0.95), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"suc_dia": {"name": "Súc Địa Thành Thốn", "he": "Không gian", "say": "Đất co lại dưới chân, một bước hiện ra sau lưng địch", "icon": preload("res://ui/suc_dia.svg"), "color": Color(1.00,0.86,0.56), "cd": 7.0, "reach": 18.0, "bot": [4.0,17.0]},
 	&"van_tinh": {"name": "Vạn Tinh Triều Bái", "he": "Tuyệt kỹ", "say": "Giữ nút 1, 3 hoặc 5 giây rồi thả: vạn sao hội tụ, hai giây sau cột sáng giáng", "icon": preload("res://ui/van_tinh.svg"), "color": Color(0.56,0.78,1.0), "cd": 34.0, "reach": 24.0, "bot": [6.0,22.0], "ult": true},
+	# hợp kỹ: không có trong bảng chọn, chỉ hiện ra khi tung liền hai tuyệt kỹ thành cặp (xem HopKy)
+	&"long_phung": {"name": "Long Phượng Trình Tường", "he": "Hợp kỹ", "say": "Rồng phượng quấn nhau lao xuống", "icon": preload("res://ui/phuong_hoang.svg"), "color": Color(1.0, 0.84, 0.46), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"thao_thiet": {"name": "Thao Thiết Thôn Thiên", "he": "Tuyệt kỹ", "say": "Hung thú thò đầu từ trời, hút tất cả vào miệng, nhai rồi phun xuống", "icon": preload("res://ui/thao_thiet.svg"), "color": Color(1.0, 0.55, 0.24), "cd": 32.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"cu_than": {"name": "Cự Thần Trảm Thiên", "he": "Hợp kỹ", "say": "Cự thần rút thần kiếm khỏi mây, bổ dọc cả sân", "icon": preload("res://ui/thien_kiem.svg"), "color": Color(1.0, 0.76, 0.36), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"quy_khu": {"name": "Vạn Kiếm Quy Khư", "he": "Hợp kỹ", "say": "Hắc động nuốt vạn kiếm rồi phun ra bão kiếm đen", "icon": preload("res://ui/van_kiem.svg"), "color": Color(0.70, 0.45, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"van_co": {"name": "Vạn Cổ Nhất Sát", "he": "Hợp kỹ", "say": "Thời gian đứng lại, ba đời lần lượt chém, vết chém nổ cùng lúc", "icon": preload("res://ui/tam_the.svg"), "color": Color(0.72, 0.86, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"quy_trieu": {"name": "Quỷ Đế Lâm Triều", "he": "Hợp kỹ", "say": "Đêm phủ, đoàn quỷ rạp mình, Quỷ Đế cao bằng núi giáng tay", "icon": preload("res://ui/van_quy.svg"), "color": Color(0.60, 0.36, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"hop_chuong": {"name": "Tam Tôn Hợp Chưởng", "he": "Hợp kỹ", "say": "Tay Tiên, tay Ma ép hai bên, tay Phật úp từ trên trời", "icon": preload("res://ui/tam_ton.svg"), "color": Color(1.0, 0.76, 0.34), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"pha_mon": {"name": "Lôi Kiếm Phá Thiên Môn", "he": "Hợp kỹ", "say": "Kiếm sét chém toác trời, sét từ cổng trời đổ dọc đường kiếm", "icon": preload("res://ui/kiem_loi.svg"), "color": Color(0.62, 0.80, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"do_hai": {"name": "Côn Bằng Độ Tinh Hải", "he": "Hợp kỹ", "say": "Côn vượt biển sao hóa Bằng, mỗi nhịp cánh một trận mưa sao", "icon": preload("res://ui/con_bang.svg"), "color": Color(0.50, 0.74, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"ho_huyen": {"name": "Hổ Khiếu Huyền Minh", "he": "Hợp kỹ", "say": "Sóng Huyền Vũ đông thành rừng băng, Bạch Hổ từ mây đập nát", "icon": preload("res://ui/bach_ho.svg"), "color": Color(0.66, 0.88, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"son_an": {"name": "Sơn Hà Nhất Ấn", "he": "Hợp kỹ", "say": "Năm ngọn núi rời tranh, đúc thành một quả ấn nện xuống", "icon": preload("res://ui/phien_thien.svg"), "color": Color(0.62, 1.0, 0.76), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"dinh_lien": {"name": "Đỉnh Luyện Hỏa Liên", "he": "Hợp kỹ", "say": "Lò đan úp xuống nhốt địch, sen lửa nở trong lòng thổi bay cả lò", "icon": preload("res://ui/lo_dinh.svg"), "color": Color(1.0, 0.62, 0.28), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"luc_hoang": {"name": "Lục Đạo Hoàng Tuyền", "he": "Hợp kỹ", "say": "Sông Vong Xuyên vắt ngang trời, kéo hồn địch qua sáu cõi luân hồi", "icon": preload("res://ui/hoang_tuyen.svg"), "color": Color(0.72, 0.66, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"nhan_nguc": {"name": "Thiên Nhãn Trấn Ngục", "he": "Hợp kỹ", "say": "Tháp nhốt địch, mắt trời trên đỉnh chiếu xuyên chín tầng", "icon": preload("res://ui/bao_thap.svg"), "color": Color(1.0, 0.76, 0.34), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"toa_lien": {"name": "Kim Thân Tọa Liên", "he": "Hợp kỹ", "say": "Kim thân trên đài sen che chở, hồi máu, rồi giáng một chưởng", "icon": preload("res://ui/kim_than.svg"), "color": Color(1.0, 0.80, 0.40), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"tay_sao": {"name": "Tụ Lý Tinh Không", "he": "Hợp kỹ", "say": "Tay áo hút địch vào tinh không, vạn sao hội tụ bắn xuống", "icon": preload("res://ui/tu_ly.svg"), "color": Color(0.56, 0.76, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"nhat_thuc": {"name": "Nhật Nguyệt Vô Quang", "he": "Hợp kỹ", "say": "Trăng máu nuốt mặt trời, vành nhật thực giáng xuống", "icon": preload("res://ui/huyet_nguyet.svg"), "color": Color(1.0, 0.42, 0.28), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
+	&"loi_bao": {"name": "Lôi Phong Diệt Thế", "he": "Hợp kỹ", "say": "Bão và thiên kiếp nhập thành lốc sét", "icon": preload("res://ui/loi_kiep.svg"), "color": Color(0.78, 0.66, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
 }
-const ORDER: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"pha_hieu", &"kim_lien", &"minh_vuong", &"quy_trao", &"anh_phan", &"phe_hon", &"loi_chi", &"tieu_lien", &"khoi_loi", &"suc_dia", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap", &"bach_ho", &"huyen_vu", &"con_bang", &"van_quy", &"vinh_da", &"huyet_nguyet", &"thien_nhan", &"dai_nhat", &"lien_dai", &"son_ha", &"lo_dinh", &"loi_kiep", &"hoa_lien", &"quang_am", &"tinh_ha", &"hoang_tuyen", &"phap_thien", &"tu_ly", &"ho_phong", &"van_kiem", &"tam_ton", &"kiem_loi", &"khai_thien", &"luan_hoi", &"tam_the", &"phien_thien", &"van_tinh"]
+const ORDER: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"pha_hieu", &"kim_lien", &"minh_vuong", &"quy_trao", &"anh_phan", &"phe_hon", &"loi_chi", &"tieu_lien", &"khoi_loi", &"suc_dia", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap", &"bach_ho", &"huyen_vu", &"con_bang", &"van_quy", &"vinh_da", &"huyet_nguyet", &"thien_nhan", &"dai_nhat", &"lien_dai", &"son_ha", &"lo_dinh", &"loi_kiep", &"hoa_lien", &"quang_am", &"tinh_ha", &"hoang_tuyen", &"phap_thien", &"tu_ly", &"ho_phong", &"van_kiem", &"tam_ton", &"kiem_loi", &"khai_thien", &"luan_hoi", &"tam_the", &"phien_thien", &"van_tinh", &"thao_thiet"]
 const JADES: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap"]
 const POOL := 5.0                  # bán kính xoáy nước
 const BELL := 6.0                  # bán kính tiếng chuông
@@ -66,9 +85,19 @@ var phap := Phap.new()
 var than := ThanThong.new()
 var quyet := KiemQuyet.new()
 var tinh := VanTinh.new()
+var hop := HopKy.new()
+var nhat := NhatNguyet.new()
+var thao := ThaoThiet.new()
+var hop_a := HopA.new()
+var hop_b := HopB.new()
+var hop_c := HopC.new()
+var hop_d := HopD.new()
+var act := 0                       # số thứ tự lần tung chiêu, mọi hiệu ứng của một lần tung mang cùng số
 var cap := 420                     # số hạt tối đa, giảm theo mức đồ họa
 var _live: Array[Dictionary] = []
 var _burn: Array[Dictionary] = []
+var _now := 0.0
+var _sear := {}                    # ai vừa bị phần chưa tan của chiêu nào đốt, tới lúc nào mới đốt tiếp
 var _shells := {}                  # người có khiên -> khối chuông mờ
 var _bits: MultiMesh
 var _b: Array[Dictionary] = []
@@ -118,6 +147,13 @@ func _ready() -> void:
 	than.setup(self)
 	quyet.setup(self)
 	tinh.setup(self)
+	hop.setup(self)
+	nhat.setup(self)
+	thao.setup(self)
+	hop_a.setup(self)
+	hop_b.setup(self)
+	hop_c.setup(self)
+	hop_d.setup(self)
 	var q := QuadMesh.new()
 	q.material = _mats["khi"]
 	_bits = MultiMesh.new()
@@ -382,6 +418,11 @@ func clear() -> void:
 	for s in _live:
 		_free(s)
 	_live.clear()
+	hop.last.clear()
+	lock = {}
+	tally = {}
+	_touch.clear()
+	_sear.clear()
 	_burn.clear()
 	_b.clear()
 	for k in _shells:
@@ -389,7 +430,17 @@ func clear() -> void:
 	_shells.clear()
 
 
+## Thu hồi mọi thứ còn lại của một lần tung chiêu, để nó hòa vào hợp kỹ.
+func dissolve(n: int) -> void:
+	for x in _live.duplicate():
+		if x.get("act", -1) == n:
+			_free(x)
+			_live.erase(x)
+
+
 func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
+	act += 1
+	var from := _live.size()
 	match id:
 		&"kim": _kim(by, dir, t)
 		&"moc": _moc(by, dir, t)
@@ -405,6 +456,17 @@ func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
 			than.cast(id, by, dir, t)
 			quyet.cast(id, by, dir, t)
 			tinh.cast(id, by, dir, t)
+			hop.cast(id, by, dir, t)
+			nhat.cast(id, by, dir, t)
+			thao.cast(id, by, dir, t)
+			hop_a.cast(id, by, dir, t)
+			hop_b.cast(id, by, dir, t)
+			hop_c.cast(id, by, dir, t)
+			hop_d.cast(id, by, dir, t)
+	for i in range(from, _live.size()):
+		_live[i]["act"] = act
+	if WINDUP.has(id):
+		_lock(by, t, WINDUP[id])
 	if LIST[id].has("ult"):
 		arena.shout = {"by": by, "id": id, "t": 0.0}
 
@@ -415,11 +477,22 @@ func _process(dt: float) -> void:
 			s["life"] = 0.0
 		else:
 			var k := dt * _drag_of_time(s)
+			if k <= 0.0:
+				continue
 			s["t"] += k
+			var n := _live.size()
 			(s["f"] as Callable).call(s, k)
+			if s.has("act"):
+				for i in range(n, _live.size()):
+					_live[i]["act"] = s["act"]
 		if s["t"] >= s["life"]:
 			_free(s)
 			_live.erase(s)
+	_now += dt
+	if _sear.size() > 200:
+		_sear.clear()
+	if _touch.size() > 200:
+		_touch.clear()
 	_burning(dt)
 	_shielding()
 	var i := 0
@@ -442,13 +515,15 @@ func _process(dt: float) -> void:
 	_bits.visible_instance_count = _b.size()
 
 
-## Chiêu của người khác nằm trong vùng thời gian đứng thì chạy chậm lại.
+## Chiêu của người khác nằm trong vùng thời gian đứng thì dừng lại.
 func _drag_of_time(x: Dictionary) -> float:
 	if x.has("danger"):
 		for z in dao.lags:
 			var at: Vector3 = x["danger"][0]
 			if z["on"] and is_instance_valid(z["by"]) and x["by"] != z["by"] and Vector2(at.x - z["at"].x, at.z - z["at"].z).length() < z["r"]:
-				return 0.3
+				return 0.0
+	elif x["own"] and x["by"].lag_t > 0.0 and not x.has("pool"):
+		return 0.0                     # người ra chiêu đang bị đóng băng thì chiêu cũng dừng theo
 	return 1.0
 
 
@@ -468,6 +543,14 @@ func way_out(who: Player) -> Vector3:
 			to.y = 0.0
 			if to.length() < x["danger"][3] + 1.2:
 				return to.normalized() if to.length() > 0.2 else Vector3.RIGHT
+		if x.has("pool") and is_instance_valid(x["by"]) and x["by"] != who and _in_pool(x["pool"], who.global_position, 0.4):
+			var p: Array = x["pool"]
+			var o: Vector3 = who.global_position - p[0]
+			o.y = 0.0
+			if p[3] > 0.0:
+				var side: Vector3 = p[2].cross(Vector3.UP).normalized()
+				return side if o.dot(side) >= 0.0 else -side
+			return o.normalized() if o.length() > 0.2 else Vector3.RIGHT
 	return Vector3.ZERO
 
 
@@ -488,14 +571,113 @@ func threats(who: Player) -> Array:
 	return o
 
 
+const SEAR := 0.5
+
+
+## Phần chiêu chưa tan: ai đứng trong hoặc bước vào đều mất máu theo nhịp nửa giây.
+## Hình tròn quanh at, hoặc dải đất dài far theo hướng flat, nửa bề ngang r. late: bao lâu nữa mới bắt đầu.
+func _linger(by: Player, id: StringName, at: Vector3, r: float, life: float, dmg: float, flat := Vector3.ZERO, far := 0.0, high := 3.0, late := 0.0) -> void:
+	var pool := [at, r, flat, far, high]
+	var e := _add(by, [], late + life, func(x: Dictionary, _dt: float) -> void:
+		if x["t"] < late:
+			return
+		x["pool"] = pool
+		for d in _others(by):
+			var k := _sear_key(d, by, id)
+			if _now >= _sear.get(k, 0.0) and _in_pool(pool, d.global_position) and _strike(d, by, id, dmg, Vector3.ZERO, false, true):
+				_sear[k] = _now + SEAR)
+	e["pool"] = pool
+	# người vừa ăn đòn chính thì nửa giây sau mới bị đốt tiếp
+	for d in _others(by):
+		if _in_pool(pool, d.global_position):
+			_sear[_sear_key(d, by, id)] = _now + late + SEAR
+
+
+func _sear_key(d: Node3D, by: Player, id: StringName) -> String:
+	return "%d %d %s" % [d.get_instance_id(), by.get_instance_id(), id]
+
+
+func _in_pool(p: Array, at: Vector3, more := 0.0) -> bool:
+	var to: Vector3 = at - p[0]
+	if absf(to.y) > p[4]:
+		return false
+	if p[3] <= 0.0:
+		return Vector2(to.x, to.z).length() < p[1] + more
+	var z := to.dot(p[2])
+	return z > -more and z < p[3] + more and absf(to.dot(p[2].cross(Vector3.UP))) < p[1] + more
+
+
+## Chỗ này còn đang cháy vì chiêu của người khác không.
+func hot(at: Vector3, who: Player) -> bool:
+	for x in _live:
+		if x.has("pool") and is_instance_valid(x["by"]) and x["by"] != who and _in_pool(x["pool"], at, 0.3):
+			return true
+	return false
+
+
 func _danger(s: Dictionary, at: Vector3, dir: Vector3, speed: float, r: float) -> void:
 	if not s.has("id"):
 		s["id"] = "c%d" % Time.get_ticks_usec()
 	s["danger"] = [at, dir, speed, r]
 
 
+## Bảng cân sát thương: nhân vào mọi đòn của chiêu, muốn mạnh hay nhẹ chỉ sửa một chỗ này.
+## Mốc: người đứng yên giữa tuyệt kỹ mất chừng 110 đến 140 máu trên 300, chiêu thường 35 đến 60.
+const TUNE := {&"thao_thiet": 0.78, &"quang_am": 1.45, &"huyen_vu": 1.45, &"tu_ly": 1.2, &"kim_than": 1.35, &"cuu_u": 1.2, &"vinh_da": 1.2, &"huyet_nguyet": 1.2, &"con_bang": 1.1, &"cu_chuong": 1.15, &"thien_kiem": 1.15, &"thanh_long": 1.35, &"tam_the": 1.1, &"khai_thien": 1.1, &"luan_hoi": 1.1, &"kiem_loi": 1.2, &"van_quy": 1.35, &"ho_phong": 0.95, &"lo_dinh": 0.9, &"loi_kiep": 0.9, &"son_ha": 0.88, &"dai_nhat": 0.9, &"van_kiem": 0.82, &"tinh_ha": 0.58,
+	&"tho": 1.35, &"khoi_loi": 1.5, &"quy_trao": 1.1, &"pha_hieu": 1.2, &"suc_dia": 1.2, &"anh_phan": 1.15, &"loi_chi": 1.2, &"phe_hon": 1.1, &"tieu_lien": 0.85, &"kim": 0.9}
+var _touch := {}                   # ai vừa trúng chiêu nào, lúc nào
+var landed := {}                   # [người, chiêu] -> lần trúng địch gần nhất, để biết hợp kỹ còn kịp không
+var tally := {}                    # tuyệt kỹ gần nhất của người chơi trúng những ai, để hiện lên màn hình
+
+
 func _strike(d: Node3D, by: Player, id: StringName, dmg: float, dir: Vector3, heavy := false, quiet := false) -> bool:
-	return arena._hit(d, {"by": by, "kind": id, "dir": dir, "dmg": dmg, "tint": LIST[id]["color"], "heavy": heavy, "quiet": quiet, "pierce": 0.5 if id == &"kim" else 0.0})
+	if not arena._hit(d, {"by": by, "kind": id, "dir": dir, "dmg": dmg * TUNE.get(id, 1.0), "tint": LIST[id]["color"], "heavy": heavy, "quiet": quiet, "pierce": 0.5 if id == &"kim" else 0.0}):
+		return false
+	_touch[_sear_key(d, by, id)] = _now
+	landed[[by.get_instance_id(), id]] = _now
+	if by == arena.me:
+		if tally.get("id", &"") != id or _now - tally["t"] > 2.5:
+			tally = {"id": id, "who": {}, "t": _now}
+		tally["who"][d.get_instance_id()] = true
+		tally["t"] = _now
+	return true
+
+
+## Dư chấn của tuyệt kỹ: từ chỗ giáng lan ra tới r mét, ai còn đứng trên đất mà chưa dính đòn chính thì mất dmg máu
+## và chậm chân. Nhảy, bay hoặc lướt đúng lúc sóng tới thì thoát. Có flat và far thì lan ra hai bên một nhát chém dài.
+func _wave(by: Player, id: StringName, at: Vector3, r: float, dmg: float, flat := Vector3.ZERO, far := 0.0) -> void:
+	const RUN_T := 0.42
+	var from := _now - (1.2 if far > 0.0 else 0.25)
+	var late := 0.35 if far > 0.0 else 0.0
+	var done := {}
+	if far <= 0.0:
+		arena._ring(at + Vector3(0, 0.25, 0), Vector3.UP, r * 2.3, RUN_T + 0.2, (LIST[id]["color"] as Color).b > (LIST[id]["color"] as Color).r)
+	for i in int(r * 1.2):
+		var a := randf() * TAU
+		var o := Vector3(sin(a), 0, cos(a))
+		var p := at + o * r * 0.35
+		if far > 0.0:
+			o = flat.cross(Vector3.UP) * (1.0 if i % 2 else -1.0)
+			p = at + flat * randf() * far + o * 2.0
+		bit(1, ground(p) + Vector3(0, 0.3, 0), o * r * 1.5 + Vector3(0, 0.6, 0), 0.8, 0.9, 2.6, Color(0.72, 0.67, 0.58, 0.55), 1.6)
+	_add(by, [], late + RUN_T + 0.1, func(e: Dictionary, _dt: float) -> void:
+		if e["t"] < late:
+			return
+		var front := r * clampf((e["t"] - late) / RUN_T, 0.0, 1.0)
+		for d in _others(by):
+			var to: Vector3 = d.global_position - at
+			var l := Vector2(to.x, to.z).length()
+			if far > 0.0:
+				var z := to.dot(flat)
+				l = absf(to.dot(flat.cross(Vector3.UP))) if z > -1.0 and z < far + 2.0 else INF
+			if l > front or done.has(d):
+				continue
+			done[d] = true
+			if d.global_position.y - arena.height(d.global_position.x, d.global_position.z) > 1.1 or _touch.get(_sear_key(d, by, id), -9.0) > from:
+				continue
+			var way := Vector3(to.x, 0, to.z) if far <= 0.0 else flat.cross(Vector3.UP) * signf(to.dot(flat.cross(Vector3.UP)))
+			if _strike(d, by, id, dmg / TUNE.get(id, 1.0) * lerpf(1.0, 0.6, l / r), (way + Vector3(0, 0.3, 0)).normalized()) and d is Player:
+				(d as Player).slow(0.8))
 
 
 func _others(by: Player) -> Array:
@@ -667,6 +849,8 @@ func _boom(at: Vector3, by: Player, dir: Vector3, dmg := 42.0) -> void:
 			var way := (to.normalized() + dir * 0.6 + Vector3(0, 0.1, 0)).normalized()
 			if _strike(d, by, &"hoa", dmg * lerpf(1.0, 0.6, clampf(to.length() / 3.6, 0.0, 1.0)), way, true):
 				ignite(d, by)
+	if at.y - g.y < 2.6:
+		_linger(by, &"hoa", g, 2.8, 2.2, 3.0)
 
 
 func ignite(d: Node3D, by: Player) -> void:
@@ -721,6 +905,7 @@ func _moc(by: Player, dir0: Vector3, t: Node3D) -> void:
 		if stop:
 			_crumble(hand)
 			_roots(ground(hand.position), 7, 1.7, 1.35)
+			_linger(by, &"moc", ground(hand.position), 1.7, 1.1, 4.0)
 			arena._quake(hand.position, 0.45)
 			s["life"] = 0.0
 			return
@@ -737,6 +922,7 @@ func _moc(by: Player, dir0: Vector3, t: Node3D) -> void:
 			m["n"] += 1
 			var side := dir.cross(Vector3.UP).normalized() * (0.55 if m["n"] % 2 == 0 else -0.55)
 			_roots(ground(g + side), 3, 0.75, 0.95)
+			_linger(by, &"moc", ground(g + side), 0.9, 0.8, 4.0)
 			for d in _others(by):
 				if not s["hit"].has(d) and Vector2(d.global_position.x - g.x, d.global_position.z - g.z).length() < 1.5 and absf(d.global_position.y - g.y) < 1.5:
 					s["hit"].append(d)
@@ -1025,10 +1211,33 @@ const DOWN_T := 1.15               # thời gian báo trước trước khi giá
 const SKY := 17.0
 
 
+## Từ lúc tung tới lúc giáng của từng tuyệt kỹ: mục tiêu bị khóa và chậm chân trong chừng ấy giây.
+const WINDUP := {&"dinh_lien": 1.3, &"luc_hoang": 1.5, &"nhan_nguc": 1.3, &"toa_lien": 2.6, &"tay_sao": 2.0, &"pha_mon": 1.6, &"do_hai": 2.4, &"ho_huyen": 1.8, &"son_an": 2.6, &"van_co": 1.7, &"quy_trieu": 2.6, &"hop_chuong": 2.6, &"cu_than": 2.6, &"quy_khu": 2.4, &"thao_thiet": 1.5, &"nhat_thuc": 2.4, &"long_phung": 2.5, &"loi_bao": 1.4, &"cuu_u": 1.1, &"kim_than": 1.4, &"bao_thap": 1.1, &"phuong_hoang": 2.4, &"con_bang": 2.4, &"dai_nhat": 1.1, &"son_ha": 1.2, &"thien_nhan": 1.1, &"huyen_vu": 2.4, &"tu_ly": 1.4, &"hoa_lien": 1.9, &"ho_phong": 1.1, &"van_kiem": 2.0, &"cu_chuong": 1.1, &"loi_kiep": 1.1, &"khai_thien": 2.0, &"van_quy": 1.8, &"thanh_long": 2.4, &"quang_am": 1.15, &"kiem_loi": 1.4, &"thien_kiem": 1.1, &"bach_ho": 2.4, &"huyet_nguyet": 1.5, &"luan_hoi": 1.8, &"vinh_da": 1.1, &"hoang_tuyen": 1.0, &"lo_dinh": 1.1, &"tinh_ha": 1.1, &"phien_thien": 1.6, &"tam_the": 1.3, &"tam_ton": 1.4}
+var aid := true                    # tắt để đo tỉ lệ trúng khi không có khóa mục tiêu
+var lock := {}                     # mục tiêu người chơi đang khóa, để vẽ khung ngắm
+
+
+## Khóa mục tiêu: chậm chân, lướt ngắn lại. Bot khóa người chơi thì chỉ bằng nửa thời gian.
+func _lock(by: Player, t: Node3D, long: float) -> void:
+	if not aid or not is_instance_valid(t):
+		return
+	if by == arena.me:
+		lock = {"to": t, "till": _now + long, "from": _now}
+	if t is Player:
+		(t as Player).pin(long * (1.0 if by == arena.me else 0.5))
+
+
+## Chỗ mục tiêu sắp tới: chỉ người chơi được đón đầu.
+func _ahead(by: Player, t: Node3D, sec := 0.3) -> Vector3:
+	if aid and by == arena.me and t is Player:
+		return t.global_position + (t as Player).velocity.limit_length(Player.RUN) * sec
+	return t.global_position
+
+
 func _spot(by: Player, dir: Vector3, t: Node3D, far: float) -> Vector3:
 	var o := Vector3(dir.x, 0, dir.z).normalized() * 14.0
 	if t != null:
-		o = t.global_position - by.global_position
+		o = _ahead(by, t) - by.global_position
 		o.y = 0.0
 	return ground(by.global_position + o.limit_length(far))
 
@@ -1117,7 +1326,9 @@ func _cu_chuong(by: Player, dir: Vector3, t: Node3D) -> void:
 			_print(at, flat, SIZE)
 			_dust(at, R, 26)
 			_debris(at, R, 26)
-			_crush(by, &"cu_chuong", at, R, 95.0))
+			_crush(by, &"cu_chuong", at, R, 95.0)
+			_wave(by, &"cu_chuong", at, 14.0, 40.0)
+			_linger(by, &"cu_chuong", at, R, 1.7, 5.0))
 	_danger(s0, at, Vector3.UP, 0.0, R)
 
 
@@ -1304,6 +1515,8 @@ func _thien_kiem(by: Player, dir: Vector3, t: Node3D) -> void:
 			_dust(at, R * 0.6, 22)
 			_debris(at, R * 0.45, 22)
 			_crush(by, &"thien_kiem", at, R, 80.0)
+			_wave(by, &"thien_kiem", at, 14.0, 40.0)
+			_linger(by, &"thien_kiem", at, R, 1.8, 4.0)
 		if m["wave"] < 2 and after > 0.32 + m["wave"] * 0.28:
 			m["wave"] += 1
 			arena.sound("sword", at + Vector3.UP, 1.3)

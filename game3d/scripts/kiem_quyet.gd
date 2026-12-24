@@ -276,7 +276,7 @@ func _split_sky(by: Player, dir: Vector3, t: Node3D) -> void:
 	const HIT := 1.92
 	const LIFE := 5.0
 	const FAR := 40.0
-	const HALF := 3.0
+	const HALF := 3.8
 	const LONG := 100.0
 	const BIG := 2.5                # trời cao gấp hai lần rưỡi so với bản đầu
 	const HIGH := 108.0
@@ -467,6 +467,8 @@ func _heaven_falls(by: Player, from: Vector3, flat: Vector3, far: float, half: f
 			arena._quake(from + flat * 6.0, 2.6)
 			s._lamp(from + flat * 9.0 + Vector3(0, 4, 0), GOLD, 9.0, 1.2)
 			s._lamp(from + flat * 24.0 + Vector3(0, 4, 0), GOLD, 9.0, 1.4)
+			s._linger(by, &"khai_thien", from, half, 2.8, 5.0, flat, far)
+			s._wave(by, &"khai_thien", from, 8.0, 40.0, flat, far)
 			var crack := th._lane(from + flat * 1.2, flat, far, half * 1.5, m["khe_vang"])
 			s._add(null, [crack], 6.0, func(x_: Dictionary, _d: float) -> void: crack.set_instance_shader_parameter("age", x_["t"]))
 		var reach := far * clampf((now - DROP) / (STEP * 8.0), 0.0, 1.0) + 3.0
@@ -595,7 +597,7 @@ func _six_paths(by: Player, dir: Vector3, t: Node3D) -> void:
 	const HIT := 1.50
 	const FLY := 0.74
 	const LIFE := 3.9
-	const HALF := 3.1
+	const HALF := 3.8
 	const HUB := 7.0
 	const WIDE := 1.55              # cửa cõi nở ra bấy nhiêu lần khi thành đường hầm
 	var st0 := {"flat": u._flat((t.global_position - by.global_position) if t != null else dir), "far": 32.0}
@@ -789,6 +791,8 @@ func _six_burst(by: Player, from: Vector3, flat: Vector3, far: float, half: floa
 	var eye := at + Vector3(0, 4.6, 0)
 	var b := s._face(-flat)
 	a._slam(by, &"luan_hoi", at, 5.0, 0.0, 2.4)
+	s._linger(by, &"luan_hoi", from, half, 2.2, 5.0, flat, far + 2.0)
+	s._wave(by, &"luan_hoi", from, 8.0, 40.0, flat, far)
 	arena.sound("no", at, 0.5)
 	arena.sound("chuong", at, 0.45)
 	s._lamp(eye, Color(1.0, 0.86, 0.62), 12.0, 0.9)
@@ -861,7 +865,7 @@ func _three_lives(by: Player, dir: Vector3, t: Node3D) -> void:
 	const DMG := [26.0, 32.0, 52.0]
 	const BIG := [3.0, 4.1]
 	const LEAD := [0.55, 0.35, 1.0] # khóa chỗ đánh trước mỗi nhát, nhát cuối nặng nhất nên báo sớm nhất
-	const R := 4.7
+	const R := 5.6
 	const LIFE := 3.6
 	const TINT := [Color(1.0, 0.62, 0.26), Color(0.55, 0.82, 1.0)]
 	var at := s._spot(by, dir, t, 22.0)
@@ -994,6 +998,8 @@ func _life_hit(by: Player, j: int, at: Vector3, flat: Vector3, selves: Array[Her
 	if j == 2:
 		arena.sound("giang", at, 0.8)
 		arena.sound("chuong", at, 0.7)
+		s._linger(by, &"tam_the", at, r, 1.3, 4.0)
+		s._wave(by, &"tam_the", at, 11.0, 26.0)
 		a._slam(by, &"tam_the", at, r, 0.0, 2.0, Color(0.85, 0.88, 1.0))
 		var q := QuadMesh.new()
 		q.size = Vector2.ONE * r * 3.2
@@ -1236,7 +1242,9 @@ func _great_seal(by: Player, dir: Vector3, t: Node3D) -> void:
 		if now >= HIT and not e.has("done"):
 			e["done"] = true
 			e.erase("danger")
+			s._linger(by, &"phien_thien", goal, R, 4.5, 5.0)
 			a._slam(by, &"phien_thien", goal, R, 96.0, 3.0, Color(1.0, 0.60, 0.30))
+			s._wave(by, &"phien_thien", goal, 17.0, 42.0)
 			_quake_land(goal, yaw, R, SIZE)
 		if now >= HIT + 0.55 and not e.has("see"):
 			e["see"] = true

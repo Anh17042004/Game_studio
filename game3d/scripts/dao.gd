@@ -78,7 +78,6 @@ func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
 		&"vinh_da": _night(by)
 		&"huyet_nguyet": _blood_moon(by, dir, t)
 		&"thien_nhan": _eye(by, dir, t)
-		&"dai_nhat": _sun(by, dir, t)
 		&"lien_dai": _lotus_seat(by)
 		&"son_ha": _scroll(by, dir, t)
 		&"lo_dinh": _cauldron(by, dir, t)
@@ -329,7 +328,7 @@ func _meshes() -> void:
 ## Bạch hổ cao như núi hiện ra giữa giông: mắt cháy trong mây trước, rồi thân hình; hút mây trời vào họng,
 ## gầm rung đất, vung vuốt phải, vuốt trái, cuối cùng chồm lên bổ cả hai vuốt xé trời.
 func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 3.0
+	const R := 5.0
 	const BIG := 6.2
 	const REACH := 9.1
 	var at := s._spot(by, dir, t, 20.0)
@@ -494,9 +493,13 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 			if n == 2:
 				_gouge(hit, lean.rotated(Vector3.UP, 0.75), 10.0)
 				_rift(hit + Vector3(0, 11.0, 0) - e0["way"] * 3.0)
+			s._linger(by, &"bach_ho", hit, r, 1.4, 4.0)
 			_slam(by, &"bach_ho", hit, r * (0.8 if n < 2 else 1.3), 0.0, 1.3 if n < 2 else 2.4, Color(0.65, 0.85, 1.0))
+			s._wave(by, &"bach_ho", hit, 8.0 if n < 2 else 13.0, 10.0 if n < 2 else 28.0)
 			for d in inside(by, hit, r):
-				if s._strike(d, by, &"bach_ho", [30.0, 32.0, 46.0][n], lean, true):
+				var off := Vector2(d.global_position.x - hit.x, d.global_position.z - hit.z).length()
+				var bite := 1.0 if off < 2.6 else 0.55      # giữa vuốt đau trọn, chạy ra tới rìa thì chỉ xước
+				if s._strike(d, by, &"bach_ho", [30.0, 32.0, 46.0][n] * bite, lean, true):
 					by.hero.hitstop(0.06 if n < 2 else 0.12)
 					if n == 2 and d is Player:
 						(d as Player).toss(0.6))
@@ -697,6 +700,7 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 			e["go"] = true
 			e.erase("danger")
 			e0["flash"] = 1.0
+			s._linger(by, &"huyen_vu", home + f * 3.0, 11.5, V_END - V_HIT - 0.9, 4.0, Vector3.ZERO, 0.0, 2.0)
 			_slam(by, &"huyen_vu", foot, 7.0, 0.0, 2.6, Color(0.35, 0.75, 1.0))
 			arena.sound("nuoc_vo", foot, 0.6)
 			arena.sound("no", foot, 0.6)
@@ -936,6 +940,8 @@ func _kunpeng(by: Player, dir: Vector3, t: Node3D) -> void:
 		if e0["tick"] < 4 and beat_t > e0["tick"] * K_STEP:
 			e0["tick"] += 1
 			e.erase("danger")
+			if e0["tick"] == 4:
+				s._linger(by, &"con_bang", at, R, 0.9, 4.0, Vector3.ZERO, 0.0, 14.0)
 			arena.sound("gio", at, 0.9)
 			arena.sound("giang", at, 1.1)
 			arena._quake(at, 1.3)
@@ -966,7 +972,7 @@ func _ghosts(by: Player, dir: Vector3, t: Node3D) -> void:
 	const N := 34
 	var flat := u._flat(dir)
 	if t != null:
-		flat = u._flat(t.global_position - by.global_position)
+		flat = u._flat(s._ahead(by, t, 0.4) - by.global_position)
 	var far := 13.0
 	if t != null:
 		far = clampf(Vector2(t.global_position.x - by.global_position.x, t.global_position.z - by.global_position.z).length(), 3.0, 21.0)
@@ -1020,6 +1026,7 @@ func _ghosts(by: Player, dir: Vector3, t: Node3D) -> void:
 		if not e.has("next"):
 			e["next"] = 0.0
 			arena._quake(at, 0.9)
+			s._linger(by, &"van_quy", at, 2.8, 2.4, 4.0)
 		if after >= e["next"] and back < LONG:
 			e["next"] += 0.32
 			for d in s._others(by):
@@ -1029,7 +1036,11 @@ func _ghosts(by: Player, dir: Vector3, t: Node3D) -> void:
 					if s._strike(d, by, &"van_quy", 17.0, flat, false):
 						s.sap(d, by, 17.0)
 						if d is Player:
-							(d as Player).slow(0.5))
+							(d as Player).slow(0.5)
+				elif l > back and l < front + 0.5 and absf(to.dot(right)) < WIDE + 5.5 and to.y < 5.0 and not e["hit"].has(d):
+					e["hit"].append(d)               # rìa đoàn quỷ: bị âm phong quật một lần
+					if s._strike(d, by, &"van_quy", 24.0, (right * signf(to.dot(right)) + Vector3(0, 0.3, 0)).normalized()) and d is Player:
+						(d as Player).slow(0.8))
 
 
 # ---------- Vĩnh Dạ Giáng Lâm ----------
@@ -1120,7 +1131,7 @@ func _blood_moon(by: Player, dir: Vector3, t: Node3D) -> void:
 		if not e.has("next"):
 			e["next"] = 0.35
 			arena.sound("re", at, 0.6)
-			for d in inside(by, at, R, 14.0).slice(0, 5):
+			for d in inside(by, at, R, 14.0).slice(0, N):
 				tied.append({"d": d, "hp": d.hp})
 		for i in range(tied.size() - 1, -1, -1):
 			var d: Variant = tied[i]["d"]
@@ -1170,7 +1181,7 @@ func _blood_moon(by: Player, dir: Vector3, t: Node3D) -> void:
 # ---------- Thiên Nhãn Thẩm Phán ----------
 
 func _eye(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 1.9
+	const R := 3.0
 	const STAY := 3.2
 	var at := s._spot(by, dir, t, 22.0)
 	s._omen(by, at, R + 0.6, STAY, s._mats["may"])
@@ -1213,6 +1224,10 @@ func _eye(by: Player, dir: Vector3, t: Node3D) -> void:
 			n.set_instance_shader_parameter("fade", lit * randf_range(1.2, 1.5))
 		if after > STAY:
 			e.erase("danger")
+			if not e.has("fin"):
+				e["fin"] = true
+				_slam(by, &"thien_nhan", p, R * 1.4, 0.0, 1.6)       # mắt khép lại, cột sáng nổ tung lần cuối
+				s._wave(by, &"thien_nhan", p, 14.0, 40.0)
 			return
 		s._danger(e, p, Vector3.UP, 0.0, R)
 		for i in 2:
@@ -1224,6 +1239,7 @@ func _eye(by: Player, dir: Vector3, t: Node3D) -> void:
 			e0["mark"] = 0.35
 			s._patch(p, R * 1.1, s._mats["sem"], 5.0)
 			arena._quake(p, 0.30)
+			s._linger(by, &"thien_nhan", p, R, 1.4, 3.0)
 		e0["next"] -= dt
 		if e0["next"] <= 0.0:
 			e0["next"] += 0.2
@@ -1234,59 +1250,6 @@ func _eye(by: Player, dir: Vector3, t: Node3D) -> void:
 
 
 # ---------- Đại Nhật Lâm Trần ----------
-
-func _sun(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 10.0
-	const STAY := 2.8
-	var at := s._spot(by, dir, t, 22.0)
-	s._omen(by, at, R, STAY, u._m["may_do"])
-	arena.sound("lua", at, 0.5)
-	var ball := s._node(g["cau"], m["nhat"], at + Vector3(0, 17, 0))
-	var glow := s._node(g["tam"], m["quang"], at)
-	s._lamp(ball.position, Color(1.0, 0.62, 0.24), 7.0, T + STAY, ball)
-	var e0 := {"next": 0.0, "end": false}
-	var s0 := s._add(by, [ball, glow], T + STAY + 0.35, func(e: Dictionary, dt: float) -> void:
-		var now: float = e["t"]
-		var after := now - T
-		var mid := at + Vector3(0, lerpf(17.0, 5.4, smoothstep(0.1, T, now)), 0)
-		var pop := smoothstep(STAY - 0.35, STAY, after)
-		var size := 2.3 * smoothstep(0.05, 0.6, now) * (1.0 + 0.03 * sin(now * 17.0)) * (1.0 - 0.75 * pop)
-		var out := smoothstep(STAY, STAY + 0.3, after)
-		ball.transform = Transform3D(Basis(Vector3.UP, now * 0.6).scaled(Vector3.ONE * maxf(size + out * 9.0, 0.01)), mid)
-		ball.set_instance_shader_parameter("fade", 1.0 - out)
-		glow.transform = Transform3D(_to_eye(mid).scaled(Vector3.ONE * maxf(size * 3.7, 0.01)), mid)
-		glow.set_instance_shader_parameter("fade", (1.1 + 0.15 * sin(now * 13.0)) * (1.0 - out))
-		for i in 3:
-			var o := s._ball(1.0).normalized()
-			s.bit(0, mid + o * size * 0.95, o * 2.6 + Vector3(0, 1.2, 0), randf_range(0.4, 0.8), 1.3, 0.4, Color(1, 1, 1, 0.8), 0.6)
-		if after < 0.0:
-			s._danger(e, at, Vector3.UP, 0.0, R)
-			return
-		if randf() < 0.7:
-			var a := randf() * TAU
-			var q := s.ground(at + Vector3(sin(a), 0, cos(a)) * sqrt(randf()) * R)
-			s.bit(1, q + Vector3(0, 0.2, 0), Vector3(0, 2.4, 0), 1.2, 0.7, 1.8, Color(0.36, 0.30, 0.26, 0.4), 0.6)
-			s.bit(4, q, Vector3(0, randf_range(2.0, 5.0), 0), 0.9, 0.18, 0.03, Color(1.0, 0.50, 0.14, 1.0), 0.4)
-		if not e.has("mark"):
-			e["mark"] = true
-			s._patch(at, R * 0.62, s._mats["sem"], 8.0)
-			arena._quake(at, 0.8)
-		e0["next"] -= dt
-		if e0["next"] <= 0.0 and after < STAY - 0.3:
-			e0["next"] += 0.42
-			for d in inside(by, at, R, 12.0):
-				# bóng râm sau vật cản là chỗ trốn
-				if s._wall(mid, d.aim()).is_empty():
-					var far := Vector2(d.global_position.x - at.x, d.global_position.z - at.z).length() / R
-					if s._strike(d, by, &"dai_nhat", lerpf(13.0, 5.0, far), Vector3.ZERO, false, true):
-						s.ignite(d, by)
-		if after >= STAY and not e0["end"]:
-			e0["end"] = true
-			e.erase("danger")
-			s._boom(mid - Vector3(0, 2.0, 0), by, Vector3.UP, 0.0)
-			_slam(by, &"dai_nhat", at, R * 0.6, 46.0, 1.5, Color(1.0, 0.66, 0.26)))
-	s._danger(s0, at, Vector3.UP, 0.0, R)
-
 
 # ---------- Liên Đài Phổ Độ ----------
 
@@ -1335,6 +1298,7 @@ func _lotus_seat(by: Player) -> void:
 			e["go"] = true
 			arena._ring(at + Vector3(0, 0.3, 0), Vector3.UP, R * 2.6, 0.7)
 			by.guard(60.0, STAY)
+			s._linger(by, &"lien_dai", at, R, T + STAY - e["t"] - 0.4, 3.0, Vector3.ZERO, 0.0, 4.0)
 			for d in inside(by, at, R + 0.6, 4.0):
 				var o: Vector3 = d.global_position - at
 				if s._strike(d, by, &"lien_dai", 34.0, Vector3(o.x, 0.2, o.z).normalized(), true) and d is Player:
@@ -1347,7 +1311,7 @@ func _lotus_seat(by: Player) -> void:
 # ---------- Sơn Hà Đồ Quyển ----------
 
 func _scroll(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 3.7
+	const R := 5.0
 	const GAP := 0.62
 	var at := s._spot(by, dir, t, 22.0)
 	var flat := u._flat(dir)
@@ -1404,6 +1368,8 @@ func _peak(by: Player, p: Vector3, sky: Vector3, r: float, i: int) -> void:
 			e["down"] = true
 			e.erase("danger")
 			_slam(by, &"son_ha", p, r, 42.0, 1.2, Color(0.80, 0.88, 1.0))
+			s._wave(by, &"son_ha", p, 11.0, 18.0)
+			s._linger(by, &"son_ha", p, r, maxf(STAY - 1.0, 0.5), 3.0, Vector3.ZERO, 0.0, 6.0)
 			# núi thành vật cản, đẩy mọi người ra khỏi chân núi trước
 			for d in arena.targets + [arena.me]:
 				if d is Player:
@@ -1484,6 +1450,8 @@ func _cauldron(by: Player, dir: Vector3, t: Node3D) -> void:
 				for i in 16:
 					var a := TAU * i / 16.0
 					s.bit(4, at + Vector3(0, 0.6, 0), Vector3(sin(a) * 9.0, 4.0 * c[1], cos(a) * 9.0) * c[1], 0.9, 0.42, 0.05, c[0], 1.8, 4.0)
+			s._linger(by, &"lo_dinh", at, R, 1.6, 4.0)
+			s._wave(by, &"lo_dinh", at, 14.0, 45.0)
 			for d in inside(by, at, R + 0.6, 5.0):
 				var o: Vector3 = d.global_position - at
 				if s._strike(d, by, &"lo_dinh", 38.0, Vector3(o.x, 0.3, o.z).normalized(), true) and d is Player:
@@ -1514,7 +1482,7 @@ func _thunder(by: Player, dir: Vector3, t: Node3D) -> void:
 				p = s.ground(e0["to"].global_position)
 			elif n > 0 and e0["to"] == null:
 				p = s.ground(at + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)))
-			var r := 1.9 + 0.09 * n if n < 8 else 4.6
+			var r := 2.6 + 0.12 * n if n < 8 else 6.5
 			warn(by, p, r, WAIT + (0.2 if n == 8 else 0.0))
 			due.append({"p": p, "r": r, "n": n, "t": now + WAIT + (0.2 if n == 8 else 0.0)})
 			s._danger(e, p, Vector3.UP, 0.0, r)
@@ -1539,7 +1507,9 @@ func _thunder(by: Player, dir: Vector3, t: Node3D) -> void:
 			for i in 10 + int(14 * big):
 				s.bit(4, p + Vector3(0, 0.2, 0), s._ball(1.0).normalized() * randf_range(4.0, 11.0) + Vector3(0, 4.0, 0), 0.7, 0.20, 0.02, Color(0.72, 0.56, 1.0, 1.0), 1.4, 9.0)
 			if last:
+				s._linger(by, &"loi_kiep", p, x["r"], 1.5, 4.0)
 				_slam(by, &"loi_kiep", p, x["r"], 58.0, 1.5, Color(0.70, 0.55, 1.0))
+				s._wave(by, &"loi_kiep", p, 14.0, 42.0)
 			else:
 				for d in inside(by, p, x["r"], 14.0):
 					s._strike(d, by, &"loi_kiep", 6.0 + 1.3 * x["n"], Vector3.DOWN, x["n"] > 4))
@@ -1588,6 +1558,8 @@ func _fire_lotus(by: Player, dir: Vector3, t: Node3D) -> void:
 				var a := TAU * i / 3.0
 				s._boom(at + Vector3(sin(a) * 2.6, 1.4, cos(a) * 2.6), by, Vector3.UP, 0.0)
 			_slam(by, &"hoa_lien", at, R, 108.0, 1.8, Color(1.0, 0.60, 0.28))
+			s._linger(by, &"hoa_lien", at, R, 2.2, 4.0)
+			s._wave(by, &"hoa_lien", at, 16.0, 45.0)
 			arena._ring(at + Vector3(0, 2.4, 0), Vector3.UP, 24.0, 0.8, true)
 			for d in inside(by, at, R):
 				s.ignite(d, by)
@@ -1652,12 +1624,12 @@ func _stillness(by: Player, dir: Vector3, t: Node3D) -> void:
 		if after < STAY:
 			for d in inside(by, at, R, 14.0):
 				if d is Player:
-					(d as Player).lag_t = 0.12
+					(d as Player).freeze(0.2)
 			for x in arena._shots:
 				var n: Node3D = x["node"]
 				if x["by"] != by and Vector2(n.position.x - at.x, n.position.z - at.z).length() < R:
-					n.position -= x["dir"] * x["speed"] * dt * 0.75
-					x["t"] -= dt * 0.75
+					n.position -= x["dir"] * x["speed"] * dt
+					x["t"] -= dt
 		elif not e.has("done"):
 			e["done"] = true
 			arena.sound("khac", at, 0.7)
@@ -1667,6 +1639,7 @@ func _stillness(by: Player, dir: Vector3, t: Node3D) -> void:
 			for i in 40:
 				var p: Vector3 = at + hang[i]["o"]
 				s.bit(4, p, (p - at).normalized() * 9.0, 0.6, 0.30, 0.03, Color(0.60, 0.84, 1.0, 1.0), 1.5)
+			s._wave(by, &"quang_am", at, 15.0, 30.0)
 			for d in inside(by, at, R, 14.0):
 				s._strike(d, by, &"quang_am", 72.0, (d.global_position - at + Vector3(0, 0.1, 0)).normalized(), true), func() -> void: lags.erase(zone))
 
@@ -1677,7 +1650,7 @@ func _starfall(by: Player, dir: Vector3, t: Node3D) -> void:
 	const N := 18
 	const FALL := 0.62
 	const R := 9.5
-	const HIT := 2.7
+	const HIT := 3.4
 	var at := s._spot(by, dir, t, 22.0)
 	arena.sound("sam", by.aim())
 	arena.sound("ngoc", at, 0.4)
@@ -1695,6 +1668,11 @@ func _starfall(by: Player, dir: Vector3, t: Node3D) -> void:
 	s._add(by, nodes, T + N * 0.155 + 1.6, func(e: Dictionary, _dt: float) -> void:
 		var now: float = e["t"]
 		scr.set_shader_parameter("stars", smoothstep(0.1, 0.9, now) * (1.0 - smoothstep(e["life"] - 0.7, e["life"], now)))
+		if now > T + N * 0.155 + 0.05 and not e.has("fin"):
+			e["fin"] = true
+			arena.sound("giang", at, 1.1)
+			arena._quake(at, 1.4)
+			s._wave(by, &"tinh_ha", at, 15.0, 28.0)          # ngôi sao cuối cùng rơi, cả vùng rung chuyển
 		for x in stars:
 			if x["state"] == 0 and now > x["t"] - FALL:
 				x["state"] = 1
@@ -1724,6 +1702,7 @@ func _starfall(by: Player, dir: Vector3, t: Node3D) -> void:
 				s._lamp(p + Vector3(0, 1, 0), Color(0.55, 0.72, 1.0), 4.0, 0.3)
 				arena._ring(p + Vector3(0, 0.3, 0), Vector3.UP, HIT * 2.6, 0.45, true)
 				s._patch(p, HIT, s._mats["sem"], 4.0)
+				s._linger(by, &"tinh_ha", p, HIT, 1.2, 2.0)
 				s._dust(p, 1.6, 6)
 				for i in 12:
 					s.bit(4, p, s._ball(1.0).normalized() * randf_range(4.0, 11.0) + Vector3(0, 4, 0), 0.8, 0.26, 0.03, Color(0.55, 0.76, 1.0, 1.0), 1.4, 9.0)
@@ -1735,11 +1714,11 @@ func _starfall(by: Player, dir: Vector3, t: Node3D) -> void:
 
 func _ink_cut(by: Player, dir: Vector3, t: Node3D) -> void:
 	const LONG := 30.0
-	const WIDE := 2.3
+	const WIDE := 2.9
 	const CUT := 1.0
 	var flat := u._flat(dir)
 	if t != null:
-		flat = u._flat(t.global_position - by.global_position)
+		flat = u._flat(s._ahead(by, t, 0.4) - by.global_position)
 	var right := _right(flat)
 	var o := by.global_position
 	if by == arena.me:
@@ -1790,6 +1769,8 @@ func _ink_cut(by: Player, dir: Vector3, t: Node3D) -> void:
 			e.erase("danger")
 			arena.sound("kiem_tran", o, 0.5)
 			arena._quake(o + flat * 6.0, 1.5)
+			s._linger(by, &"hoang_tuyen", o, WIDE, 1.3, 5.0, flat, LONG, 6.0)
+			s._wave(by, &"hoang_tuyen", o, 7.0, 40.0, flat, LONG)
 			for i in 26:
 				var p := o + flat * randf_range(2.0, LONG) + right * randf_range(-1.5, 1.5) + Vector3(0, randf_range(0.5, 3.0), 0)
 				s.bit(1, p, right * randf_range(-6, 6) + Vector3(0, randf_range(0, 4), 0), 1.2, 0.35, 1.3, Color(0.03, 0.03, 0.04, 0.9), 2.5, 4.0)

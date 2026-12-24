@@ -7,6 +7,8 @@ const SIZE := 240.0
 const CELL := 2.0
 const LIMIT := 74.0
 
+signal hint(t: String)              # dòng nhắc giữa màn hình cho người chơi
+
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var dummies: Array[Dummy] = []
@@ -69,6 +71,7 @@ func _pbr(n: String, tile: float, c := Color.WHITE) -> StandardMaterial3D:
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * tile
+	_bumpy.append(m)
 	return m
 
 
@@ -214,6 +217,9 @@ func _peaks() -> void:
 func _rocks() -> void:
 	var src: Node = load(ENV + "rock_moss_set_01/rock_moss_set_01.gltf").instantiate()
 	var kinds := src.find_children("*", "MeshInstance3D", true, false)
+	var hulls := []
+	for i in kinds.size():
+		hulls.append(load(ENV + "rock_moss_set_01/va_cham_%d.res" % i))       # tính sẵn bằng tools/build_da.gd
 	for i in 34:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(19.0, 68.0)
@@ -229,8 +235,12 @@ func _rocks() -> void:
 		mi.mesh = k.mesh
 		mi.lod_bias = 0.5
 		mi.visibility_range_end = 95.0
+		_stones.append(mi)
+		var skin := k.mesh.surface_get_material(0) as StandardMaterial3D
+		if skin != null and not _bumpy.has(skin):
+			_bumpy.append(skin)
 		var c := CollisionShape3D.new()
-		c.shape = k.mesh.create_convex_shape(true, true)
+		c.shape = hulls[i % kinds.size()]
 		b.add_child(mi)
 		b.add_child(c)
 		add_child(b)
@@ -308,6 +318,7 @@ func _pine_mesh(sd: int) -> ArrayMesh:
 	bark.normal_enabled = true
 	bark.normal_texture = _tex("bark_brown_02", "nor_gl")
 	bark.roughness = 0.95
+	_bumpy.append(bark)
 	var m := _mesh(tv, tn, ti, bark, tu)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -541,6 +552,7 @@ func _props() -> void:
 	straw.normal_enabled = true
 	straw.normal_texture = _tex("rough_linen", "nor_gl")
 	straw.uv1_scale = Vector3(3, 2, 1)
+	_bumpy.append(straw)
 	for p: Vector2 in [Vector2(0, -8), Vector2(-4.5, -9.5), Vector2(4.5, -9.5), Vector2(-10, 1), Vector2(10, 1), Vector2(3, 27)]:
 		var d := Dummy.new()
 		add_child(d)
@@ -638,9 +650,9 @@ func mine(d: Node3D, by: Node3D) -> bool:
 
 
 ## Mục tiêu gần tâm màn hình nhất trong tầm, để chỉ cần bấm nhanh là trúng.
-func pick_target(from: Vector3, look: Vector3, reach: float, by: Node3D) -> Node3D:
+func pick_target(from: Vector3, look: Vector3, reach: float, by: Node3D, cone := 0.72) -> Node3D:
 	var best: Node3D = null
-	var score := 0.72
+	var score := cone
 	var flat := Vector3(look.x, 0, look.z).normalized()
 	if by is Player and (by as Player).blind_t > 0.0:
 		reach = minf(reach, 6.0)
@@ -965,7 +977,7 @@ func _process(dt: float) -> void:
 
 
 func _hit(d: Node3D, s: Dictionary) -> bool:
-	var dmg: float = s["dmg"] * (s["by"] as Player).power
+	var dmg: float = s["dmg"] * (s["by"] as Player).power * ((s["by"] as Player).might() if s["kind"] != &"phap_thien" else 1.0)
 	if not d.hurt(dmg, s["dir"], s["by"], s.get("pierce", 0.0)):
 		return false
 	var at: Vector3 = d.aim() - (s["dir"] as Vector3) * 0.3
@@ -1038,6 +1050,46 @@ func keep_inside(b: CharacterBody3D) -> void:
 		b.velocity = Vector3.ZERO
 
 
+const SHARP := [0.7, 0.85, 1.0]    # độ nét cảnh 3D của ba mức
+const BLUR := 0.42                 # mờ nhất được phép hạ xuống
+var _bumpy: Array[StandardMaterial3D] = []
+var _stones: Array[GeometryInstance3D] = []
+var _beat := 1.0 / 60.0            # nhịp khung hình trung bình
+var _since := 0.0
+var _cap := 1.0                   # nét hơn mức này thì vừa mới bị giật
+var _cap_t := 0.0
+
+
+## Tự giữ mượt: máy đuối thì hạ độ nét cảnh 3D từng nấc, khỏe lại thì nâng lên. Chữ và nút bấm luôn nét.
+func steady(dt: float) -> void:
+	if fine == 2:
+		return
+	_beat = lerpf(_beat, minf(dt, 0.1), 0.06)
+	_since += dt
+	_cap_t -= dt
+	if _cap_t <= 0.0:
+		_cap = 1.0
+	if _since < 0.8:
+		return
+	var vp := get_viewport()
+	var now := vp.scaling_3d_scale
+	var to := now
+	if _beat > 1.0 / 30.0:
+		to = now - 0.12
+	elif _beat > 1.0 / 46.0:
+		to = now - 0.06
+	elif _beat < 1.0 / 56.0 and _since > 3.0:
+		to = minf(now + 0.05, _cap - 0.04)
+	to = clampf(to, BLUR, SHARP[fine])
+	if absf(to - now) < 0.01:
+		return
+	if to < now:
+		_cap = now
+		_cap_t = 20.0
+	vp.scaling_3d_scale = to
+	_since = 0.0
+
+
 ## 0 thấp, 1 vừa, 2 cao.
 func quality(q: int) -> void:
 	fine = q
@@ -1045,7 +1097,14 @@ func quality(q: int) -> void:
 	sun.directional_shadow_max_distance = 48.0 if q == 2 else 26.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	var vp := get_viewport()
-	vp.scaling_3d_scale = [0.7, 0.85, 1.0][q]
+	vp.scaling_3d_scale = SHARP[q]
+	vp.mesh_lod_threshold = [5.0, 2.0, 1.0][q]
+	_ground_mat.set_shader_parameter("nhe", q == 0)
+	for m in _bumpy:                   # độ lồi lõm của đá, gỗ, vỏ cây: nhìn ở màn nhỏ gần như không thấy
+		m.normal_enabled = q > 0
+	for r in _stones:
+		r.visibility_range_end = [62.0, 80.0, 95.0][q]
+	Engine.max_fps = 60 if OS.has_feature("mobile") else 0
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][q]
 	spells.cap = [150, 280, 420][q]
 	for g in grass:

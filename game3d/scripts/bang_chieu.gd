@@ -19,8 +19,7 @@ func _ready() -> void:
 
 
 func toggle() -> void:
-	if not visible and hud.duel.running and hud.duel.result == "":
-		hud.note("Thoát trận rồi mới đổi chiêu được")
+	if not visible and player.dead:
 		return
 	visible = not visible
 	over = &""
@@ -38,8 +37,13 @@ func put(id: StringName, b: StringName) -> void:
 		return
 	if player.can_learn(b, id):
 		player.learn(b, id)
-	player.cd[b] = 0.0
 	player.arena.sound("ngoc", player.aim())
+	if player.arena.live:              # đang đánh nhau: chọn xong là quay lại ngay
+		hud.note("Đã đổi sang %s" % Spells.LIST[id]["name"])
+		if visible:
+			toggle()
+	else:
+		player.cd[b] = 0.0
 
 
 func _box() -> Rect2:
@@ -77,6 +81,14 @@ func _layout() -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	accept_event()
+	if e is InputEventScreenTouch:       # điện thoại: chạm như bấm chuột trái
+		if not e.pressed:
+			return
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.pressed = true
+		m.position = e.position
+		e = m
 	if e is InputEventMouse:
 		over = &""
 		for id: StringName in _cells:
@@ -96,6 +108,8 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _process(_dt: float) -> void:
+	if visible and player.dead:
+		toggle()
 	if visible:
 		queue_redraw()
 
@@ -115,10 +129,11 @@ func _frame(r: Rect2, fill: Color, line: Color, thick := 1) -> void:
 
 func _draw() -> void:
 	_layout()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.35 if player.arena.live else 0.0, 0, 0, 0.35))
 	var b := _box()
 	_frame(b, Color(0.05, 0.07, 0.09, 0.93), Color(GOLD, 0.6), 2)
 	_say(b.position + Vector2(20, 40), "Bảng chọn chiêu", 24, Color(1, 0.92, 0.75))
+	_say(b.position + Vector2(510, 37), "Trận vẫn đang chạy! Chọn nhanh một chiêu" if player.arena.live else "Đang xếp bộ %d. Nút Đổi bộ để xếp bộ kia" % (2 if player.second else 1), 15, Color(1.0, 0.62, 0.45) if player.arena.live else Color(1, 1, 1, 0.75))
 	for i in 2:
 		var on: bool = slot == [&"skill1", &"skill2"][i]
 		_frame(_pill(i), Color(GOLD, 0.28 if on else 0.05), Color(GOLD, 0.95 if on else 0.35), 2 if on else 1)
@@ -146,10 +161,16 @@ func _draw() -> void:
 		while fs > 9 and FONT.get_string_size(info["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 6.0:
 			fs -= 1
 		_say(Vector2(r.position.x, r.end.y - 9), info["name"], fs, Color(1, 1, 1, 0.92), r.size.x, true)
+		var wait: float = player.rest.get(id, 0.0) if key == "" else player.cd[player.slots.find_key(id)]
+		if wait > 0.0:
+			_say(r.position + Vector2(0, 19), "%.0f giây" % ceilf(wait), 13, Color(1.0, 0.62, 0.45), r.size.x - 6, false) if key == "" else _say(r.position + Vector2(28, 19), "%.0f giây" % ceilf(wait), 13, Color(1.0, 0.62, 0.45))
 		if key != "":
 			draw_circle(r.position + Vector2(14, 14), 10, Color(GOLD, 0.95))
 			_say(r.position + Vector2(4, 19), key, 13, Color(0.08, 0.06, 0.03), 20, true)
 	var line := "Bấm chiêu để mang vào ô" + ("" if hud.touch_mode else ", bấm chuột phải để vào thẳng ô E. Phím Tab để đóng bảng rồi thử.")
 	if over != &"":
 		line = "%s (%s): %s" % [Spells.LIST[over]["name"], Spells.LIST[over]["he"], Spells.LIST[over]["say"]]
+		var kin := HopKy.partner(over)
+		if not kin.is_empty():
+			line += ". Hợp kỹ với " + Spells.LIST[kin[0]]["name"]
 	_say(Vector2(b.position.x + 20, b.end.y - 14), line, 16, Color(1, 0.95, 0.85), b.size.x - 40)

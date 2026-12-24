@@ -12,11 +12,13 @@ const BUTTONS := {
 	&"skill1": [Vector2(290, 233), 50.0, "Q"],
 	&"skill2": [Vector2(190, 315), 50.0, "E"],
 	&"skill3": [Vector2(65, 305), 50.0, "R"],
+	&"swap": [Vector2(404, 192), 34.0, "X"],
 }
 const ICONS := {
 	&"attack": preload("res://ui/slash.svg"), &"dash": preload("res://ui/dash.svg"), &"jump": preload("res://ui/jump.svg"),
-	&"skill1": preload("res://ui/hoa.svg"), &"skill2": preload("res://ui/kim.svg"), &"skill3": preload("res://ui/cu_chuong.svg"),
+	&"skill1": preload("res://ui/hoa.svg"), &"skill2": preload("res://ui/kim.svg"), &"skill3": preload("res://ui/cu_chuong.svg"), &"swap": preload("res://ui/doi_bo.svg"),
 }
+const TITAN := {&"attack": "Nện", &"dash": "Húc", &"jump": "Giậm trời"}
 const BRUSH := preload("res://fonts/Charm-Bold.ttf")
 const QUALITY := ["Thấp", "Vừa", "Cao"]
 
@@ -77,6 +79,11 @@ func toggle_match() -> void:
 
 func fire(b: StringName) -> void:
 	_flash[b] = 1.0
+	if b == &"swap":
+		if player.swap_set():
+			player.arena.sound("ngoc", player.aim(), 1.2)
+			note("Bộ %d: %s, %s, %s" % [2 if player.second else 1, Spells.LIST[player.slots[&"skill1"]]["name"], Spells.LIST[player.slots[&"skill2"]]["name"], Spells.LIST[player.slots[&"skill3"]]["name"]], 1.6)
+		return
 	if near != &"" and player.can_learn(b, near):
 		player.learn(b, near)
 		player.arena.sound("ngoc", player.aim())
@@ -101,6 +108,8 @@ func next_quality() -> void:
 
 func _input(e: InputEvent) -> void:
 	if panel != null and panel.visible:
+		if e is InputEventScreenTouch and not e.pressed:
+			_up(e.index)                 # nhấc ngón lúc bảng đang mở: vẫn phải thả cần và nút
 		return
 	if e is InputEventScreenTouch:
 		touch_mode = true
@@ -121,6 +130,7 @@ func _down(id: int, p: Vector2) -> void:
 		return
 	if _panel_rect().has_point(p):
 		panel.toggle()
+		get_viewport().set_input_as_handled()       # đừng để chính cú chạm này đóng bảng lại
 		return
 	for b: StringName in BUTTONS:
 		if p.distance_to(at(b)) < BUTTONS[b][1] * 1.12:
@@ -182,7 +192,8 @@ func _process(dt: float) -> void:
 	if _see_t <= 0.0:
 		_see_t = 0.15
 		_look_for_bots()
-	queue_redraw()
+	if quality > 0 or Engine.get_process_frames() % 2 == 0:      # đồ họa thấp: nút bấm vẽ lại nửa nhịp cho nhẹ
+		queue_redraw()
 
 
 ## Chỉ hiện tên người đang thực sự nhìn thấy, không lộ qua tường.
@@ -222,13 +233,19 @@ func _draw() -> void:
 				draw_arc(p, r + 6.0 + beat * 4.0, 0, TAU, 48, Color(Spells.LIST[near]["color"], 0.9 - beat * 0.4), 4.0, true)
 		var cooling: bool = player.full_cd(b) > 1.0 and player.cd.get(b, 0.0) > 0.0
 		draw_texture_rect(icon, Rect2(p - Vector2.ONE * k / 2, Vector2.ONE * k), false, Color(hue, 0.18 if cooling else 0.95))
+		if b == &"swap":
+			_text(p + Vector2(0, r + 18 if not touch_mode else r + 16), ("Bộ %d" % (2 if player.second else 1)) + ("" if touch_mode else "  X"), 14, Color(1, 1, 1, 0.75))
+			continue
 		var full := player.full_cd(b)
 		var left: float = player.cd.get(b, 0.0)
 		if left > 0.0 and full > 1.0:
 			draw_arc(p, r - 5, -PI / 2, -PI / 2 + TAU * left / full, 40, Color(0, 0, 0, 0.5), 9.0, true)
 			_text(p + Vector2(0, 9), "%.1f" % left, 24, Color.WHITE)
+		elif player.titan_t > 0.0 and TITAN.has(b):
+			_text(p + Vector2(0, r + 18), TITAN[b], 15, GOLD)
 		elif not touch_mode and BUTTONS[b][2] != "":
 			_text(p + Vector2(0, r + 18), BUTTONS[b][2], 14, Color(1, 1, 1, 0.65))
+	_draw_fuse()
 	if player.charge != &"":
 		_draw_charge(at(player.charge), BUTTONS[player.charge][1])
 	if touch_mode:
@@ -249,6 +266,23 @@ func _draw() -> void:
 	_text(w.get_center() + Vector2(0, 6), "Chọn chiêu" + ("" if touch_mode else "  (Tab)"), 16, Color(1, 0.90, 0.68, 0.95))
 	if _note_t > 0.0 and duel.wait <= 0.0 and player.arena.shout.is_empty():
 		_text(Vector2(size.x / 2, 130), _note, 24, Color(1, 0.92, 0.75, minf(_note_t * 2.0, 1.0)))
+
+
+## Nhắc hợp kỹ: nút cần bấm sáng rực, vòng ngoài ngắn dần theo thời gian còn lại.
+func _draw_fuse() -> void:
+	var h := player.arena.spells.hop.hint(player)
+	if h.is_empty():
+		return
+	var c: Color = Spells.LIST[h["id"]]["color"]
+	var p := at(h["at"])
+	var r: float = BUTTONS[h["at"]][1]
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+	draw_circle(p, r + 5.0, Color(c, 0.12 + 0.16 * beat), true, -1.0, true)
+	draw_arc(p, r + 9.0, -PI / 2, -PI / 2 + TAU * h["left"], 56, Color(c, 0.95), 5.0 + 2.0 * beat, true)
+	var o := Vector2(size.x / 2, size.y * 0.32)
+	var key: String = {&"swap": "Đổi bộ" + ("" if touch_mode else " (X)"), &"skill3": Spells.LIST[h["with"]]["name"] + ("" if touch_mode else " (R)")}[h["at"]]
+	_text(o, "Hợp kỹ: " + Spells.LIST[h["id"]]["name"], 26, c)
+	_text(o + Vector2(0, 26), "Bấm %s%s" % [key, "" if h["early"] else ", sức còn bảy phần"], 17, Color(1, 1, 1, 0.9))
 
 
 ## Vòng niệm quanh nút: ba mốc 1, 3, 5 giây; giữa màn hình ghi đang ở mức mấy.
@@ -305,7 +339,14 @@ func _draw_match() -> void:
 	if player.shield > 0.0:
 		draw_rect(Rect2(size.x / 2 - 170, size.y - 47, 340.0 * player.shield / Player.MAX_HP, 5), Color(1.0, 0.82, 0.48))
 	_text(Vector2(size.x / 2, size.y - 54), "%d" % ceili(player.hp) + ("  +%d" % ceili(player.shield) if player.shield > 0.0 else ""), 18, Color.WHITE)
-	var bad := "Bị hất tung" if player.stun_t > 0.0 else ("Bị trói" if player.bound_t > 0.0 else ("Thời gian chậm lại" if player.lag_t > 0.0 else ("Bị che mắt" if player.blind_t > 0.0 else ("Bị làm chậm" if player.slow_t > 0.0 else ""))))
+	if player.titan_t > 0.0:
+		var o := Vector2(size.x / 2 - 110, size.y - 122)
+		_text(o + Vector2(110, -8), "Pháp thân còn %.0f giây" % ceilf(player.titan_t), 17, GOLD)
+		draw_rect(Rect2(o, Vector2(220, 6)), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(o, Vector2(220.0 * minf(player.titan_t / ThanThong.TITAN_LIFE, 1.0), 6)), GOLD)
+	_draw_lock()
+	_draw_tally()
+	var bad := "Bị hất tung" if player.stun_t > 0.0 else ("Bị trói" if player.bound_t > 0.0 else ("Thời gian ngưng đọng" if player.lag_t > 0.0 else ("Bị khóa mục tiêu" if player.pin_t > 0.0 else ("Bị che mắt" if player.blind_t > 0.0 else ("Bị làm chậm" if player.slow_t > 0.0 else "")))))
 	if bad != "":
 		_text(Vector2(size.x / 2, size.y - 84), bad, 18, Color(1.0, 0.70, 0.55))
 	if near != &"":
@@ -351,6 +392,16 @@ func _draw_match() -> void:
 		_text(again.get_center() + Vector2(0, 8), "Đấu lại" + ("" if touch_mode else "  (B)"), 24, GOLD)
 
 
+## Một chiêu trúng từ hai người trở lên thì báo giữa màn hình.
+func _draw_tally() -> void:
+	var sp: Spells = player.arena.spells
+	var n: int = (sp.tally.get("who", {}) as Dictionary).size()
+	var t: float = sp._now - sp.tally.get("t", -9.0)
+	if n < 2 or t > 1.6:
+		return
+	_text(Vector2(size.x / 2, size.y * 0.36), "Trúng %d người" % n, 26, Color(1.0, 0.84, 0.46, 1.0 - smoothstep(1.0, 1.6, t)))
+
+
 var _b: StyleBoxFlat
 
 func _box() -> StyleBoxFlat:
@@ -359,3 +410,30 @@ func _box() -> StyleBoxFlat:
 		_b.bg_color = Color(0.05, 0.07, 0.09, 0.45)
 		_b.set_corner_radius_all(20)
 	return _b
+
+
+## Khung khóa mục tiêu của tuyệt kỹ: bốn góc khép lại quanh địch, có vòng đếm tới lúc giáng.
+func _draw_lock() -> void:
+	var sp: Spells = player.arena.spells
+	var k: Dictionary = sp.lock
+	if k.is_empty():
+		return
+	if sp._now > k["till"] or not is_instance_valid(k["to"]) or not k["to"].alive():
+		sp.lock = {}
+		return
+	var at: Vector3 = k["to"].aim()
+	if rig.cam.is_position_behind(at):
+		return
+	var zoom := size / get_viewport_rect().size
+	var p := rig.cam.unproject_position(at) * zoom
+	var tall := absf(rig.cam.unproject_position(at + Vector3(0, 1.0, 0)).y * zoom.y - p.y)
+	var u: float = sp._now - k["from"]
+	var left: float = 1.0 - u / (k["till"] - k["from"])
+	var r := clampf(tall * 1.25, 20.0, 90.0) * lerpf(2.2, 1.0, smoothstep(0.0, 0.22, u))
+	var c := Color(1.0, 0.80, 0.42, 0.95 * smoothstep(0.0, 0.1, u))
+	for i in 4:
+		var x := Vector2(1 if i % 2 else -1, 1 if i > 1 else -1)
+		var q := p + x * r
+		draw_polyline(PackedVector2Array([q - Vector2(x.x * r * 0.45, 0), q, q - Vector2(0, x.y * r * 0.45)]), Color(0, 0, 0, c.a * 0.5), 5.0, true)
+		draw_polyline(PackedVector2Array([q - Vector2(x.x * r * 0.45, 0), q, q - Vector2(0, x.y * r * 0.45)]), c, 2.5, true)
+	draw_arc(p, r * 0.62, -PI / 2.0, -PI / 2.0 + TAU * left, 40, Color(1.0, 0.42, 0.24, c.a * 0.85), 2.5, true)

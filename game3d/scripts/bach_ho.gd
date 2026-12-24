@@ -17,7 +17,7 @@ const INHALE := 0.95
 const ROARS := 1.48
 const STRIKE := 0.12
 const END := 6.1
-const SHELLS := 5                  # số lớp lông
+static var shells := 2 if OS.has_feature("mobile") else 5      # số lớp lông, điện thoại ít lớp hơn cho nhẹ
 
 # thấp người, nhổm hông, cong lưng, cổ, đầu, hàm, xoay ngực, nghiêng ngực, rồi hai chân trước: x, y, z so với vai, gập bàn, mức nhấc
 const STALK := [0.24, 0.0, -0.05, -0.30, 0.22, 0.05, 0.0, 0.0,  0, 0, 0, 0, 0,  0, 0, 0, 0, 0]
@@ -340,15 +340,15 @@ class Khoi:
 		all.resize(Mesh.ARRAY_MAX)
 		for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
 			var x: Variant = a[k].duplicate()
-			for l in SHELLS:
+			for l in BachHo.shells:
 				x.append_array(a[k])
 			all[k] = x
 		var idx := ix.duplicate()
 		var two := uv2.duplicate()
-		for l in range(1, SHELLS + 1):
+		for l in range(1, BachHo.shells + 1):
 			var o := v.size() * l
 			for i in uv2:
-				two.append(Vector2(i.x, l / float(SHELLS)))
+				two.append(Vector2(i.x, l / float(BachHo.shells)))
 			for i in hair:
 				idx.append(i + o)
 		all[Mesh.ARRAY_TEX_UV2] = two

@@ -105,6 +105,13 @@ func show_up(fade: float, rage := 0.0) -> void:
 			m.transparency = 1.0 - fade
 
 
+## Nhuộm cả thân ánh vàng, 0..1.
+func gild(k: float) -> void:
+	for m in parts:
+		if m.material_override is ShaderMaterial:
+			m.set_instance_shader_parameter("gilt", k)
+
+
 func play(clip: String, rate := 1.0, blend := 0.15) -> void:
 	ap.play(clip, blend, rate)
 

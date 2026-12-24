@@ -38,7 +38,9 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if not dead and arena.live:
+	if lag_t > 0.0:
+		wish = Vector2.ZERO
+	elif not dead and arena.live:
 		_think(dt)
 	else:
 		wish = Vector2.ZERO
@@ -118,6 +120,8 @@ func _steer(to: Vector3) -> void:
 	if run != Vector3.ZERO:
 		way = run
 		sprint = true
+	elif not flying and arena.spells.hot(global_position + way * 2.2, self):
+		way = way.rotated(Vector3.UP, 1.7 * _side)       # phía trước còn cháy: đi vòng
 	var from := global_position + Vector3(0, 0.7, 0)
 	if not _open(from, from + way * 2.4):
 		if _turn == 0.0:

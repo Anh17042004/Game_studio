@@ -1,0 +1,176 @@
+class_name HamNong
+extends RefCounted
+## Hâm nóng trước khi chơi: tung thử mọi chiêu phía sau màn che để máy dịch sẵn từng hiệu ứng, nạp sẵn âm thanh.
+## Không có bước này thì lần đầu dùng mỗi chiêu game khựng lại, có chiêu tới hai giây trên máy tính và lâu hơn trên điện thoại.
+
+const TOGETHER := 5                # mỗi lượt tung mấy chiêu cùng lúc
+const STEP := 0.06                 # mỗi bước tính bao nhiêu giây trong game
+const LONGEST := 7.5
+
+var game: Node3D
+var arena: Arena
+var sp: Spells
+var frames := 0                    # đã phải vẽ bao nhiêu khung, để đo
+var _seen := {}
+var _lamp := OmniLight3D.new()
+
+
+## share(0..1) được gọi đều để thanh tiến trình chạy.
+func run(main: Node3D, share: Callable) -> void:
+	game = main
+	arena = main.arena
+	sp = arena.spells
+	var tree := main.get_tree()
+	var me: Player = main.player
+	var bus := AudioServer.get_bus_index(&"Master")
+	var loud := not AudioServer.is_bus_mute(bus)
+	AudioServer.set_bus_mute(bus, true)
+	for f in DirAccess.get_files_at("res://sounds"):
+		var n := f.trim_suffix(".import").trim_suffix(".remap").trim_suffix(".wav")
+		if not arena._sounds.has(n) and ResourceLoader.exists("res://sounds/%s.wav" % n):
+			arena._sounds[n] = load("res://sounds/%s.wav" % n)
+	var vp := main.get_viewport()
+	var sharp := vp.scaling_3d_scale
+	vp.scaling_3d_scale = 0.25         # chỉ cần máy dịch hiệu ứng, không cần nét
+	main.set_process(false)
+	sp.set_process(false)
+	main.hud.visible = false
+	_lamp.omni_range = 400.0
+	_lamp.light_energy = 0.4
+	_lamp.position = Vector3(0, 40, 20)
+	_lamp.visible = false
+	main.add_child(_lamp)
+	# máy quay đứng xa và mở rộng để mọi thứ đều nằm trong khung
+	var cam: Camera3D = main.rig.cam
+	var fov := cam.fov
+	cam.fov = 100.0
+	cam.global_transform = Transform3D(Basis.looking_at(Vector3(0, -0.28, -1).normalized()), Vector3(0, 30, 62))
+	# trận đấu: năm bot và vài đòn thường
+	main.duel.start()
+	arena.live = false
+	main.duel.wait = 999.0
+	for b: Bot in main.duel.bots:
+		b.set_physics_process(false)
+	var foe: Player = main.duel.bots[0]
+	foe.position = Vector3(0, 0.1, -4)
+	for k: StringName in [&"palm", &"seal", &"wave", &"sword"]:
+		arena.shoot(me, k, Vector3(0, 6, 30), Vector3.FORWARD, null)
+	arena._ring(Vector3(0, 3, 0), Vector3.UP, 5.0, 3.0)
+	arena._ring(Vector3(0, 3, 0), Vector3.UP, 5.0, 3.0, true)
+	arena.puff(Vector3(0, 1, 10), 6)
+	arena.dawn(Vector3(0.3, 1, 0.2), 0.3)
+	me.hero.board.visible = true
+	for x in me.hero._arcs:
+		x.visible = true
+	await _draw(tree)
+	arena.dawn(Vector3.UP, 0.0)
+	await _draw(tree)
+	me.hero.board.visible = false
+	var ids := Spells.ORDER.duplicate()
+	for k: StringName in HopKy.PAIRS:
+		ids.append(k)
+	var i := 0
+	while i < ids.size():
+		sp.clear()
+		for k in ids.slice(i, i + TOGETHER):
+			me.niem = 1.0
+			me.hp = Player.MAX_HP
+			sp.cast(k, me, Vector3.FORWARD, foe)
+		var t := 0.0
+		var beat := Time.get_ticks_msec()
+		while t < LONGEST and not sp._live.is_empty():
+			sp._process(STEP)
+			arena._physics_process(STEP)
+			me.titan_t = maxf(me.titan_t - STEP, 0.0)
+			t += STEP
+			for b: Bot in main.duel.bots:
+				b.hp = Player.MAX_HP
+			if _fresh():
+				await _draw(tree)
+				beat = Time.get_ticks_msec()
+			elif Time.get_ticks_msec() - beat > 120:       # đừng để máy tưởng game bị treo
+				await tree.process_frame
+				beat = Time.get_ticks_msec()
+		i += TOGETHER
+		share.call(minf(i / float(ids.size()), 1.0))
+		await tree.process_frame
+	# trả mọi thứ về như lúc vừa mở
+	sp.clear()
+	sp.tinh.glass.clear()
+	sp.dao.lags.clear()
+	arena.shout = {}
+	arena._dark_t = 0.0
+	arena._wet_t = 0.0
+	arena.shine(0.0)
+	arena.ember(Vector3.ZERO, 0.0)
+	arena.dawn(Vector3.UP, 0.0)
+	main.duel.stop()
+	me.titan_t = 0.0
+	me.big = 1.0
+	me.hero.scale = Vector3.ONE
+	main.rig.tall = 0.0
+	me.revive(Vector3(0, 0.1, 5), PI)
+	main.rig._gaze_t = 0.0
+	main.rig._gaze = 0.0
+	main.rig._shake = 0.0
+	main.rig.yaw = 0.0
+	cam.fov = fov
+	_lamp.queue_free()
+	main.hud.visible = true
+	sp.set_process(true)
+	main.set_process(true)
+	main.rig.snap()
+	vp.scaling_3d_scale = sharp
+	await tree.process_frame
+	await tree.process_frame
+	if loud:
+		AudioServer.set_bus_mute(bus, false)
+
+
+## Vẽ hai khung, một khung có thêm đèn: hiệu ứng ăn sáng thì mỗi kiểu đèn là một bản dịch riêng.
+func _draw(tree: SceneTree) -> void:
+	var others: Array = sp._lamps.duplicate()
+	if arena._ember != null:
+		others.append(arena._ember)
+	var was := others.map(func(l: Light3D) -> bool: return l.visible)
+	for on: bool in [false, true]:
+		_lamp.visible = on
+		for l: Light3D in others:
+			l.visible = false              # khung không đèn phải thật sự không có đèn nào
+		await tree.process_frame
+		frames += 1
+	for i in others.size():
+		others[i].visible = was[i]
+
+
+## Có hình nào dùng hiệu ứng chưa từng vẽ không.
+func _fresh() -> bool:
+	var new := false
+	var all: Array[Node] = [sp]
+	while not all.is_empty():
+		var n: Node = all.pop_back()
+		all.append_array(n.get_children())
+		var g := n as GeometryInstance3D
+		if g == null or not g.is_visible_in_tree():
+			continue
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = g.mesh
+		elif g is MultiMeshInstance3D and g.multimesh != null:
+			mesh = g.multimesh.mesh
+		if mesh == null:
+			continue
+		var mats: Array[Material] = [g.material_override, g.material_overlay]
+		if g.material_override == null:
+			for k in mesh.get_surface_count():
+				mats.append(g.get_active_material(k) if g is MeshInstance3D else mesh.surface_get_material(k))
+		var way := "%d%d%d" % [int(g is MultiMeshInstance3D), int(g is MeshInstance3D and g.skin != null), mesh.surface_get_format(0) if mesh is ArrayMesh else 0]
+		for x in mats:
+			while x != null:
+				var key := "%s %s" % [way, (x as ShaderMaterial).shader.get_rid() if x is ShaderMaterial and (x as ShaderMaterial).shader != null else x.get_rid()]
+				if not _seen.has(key):
+					_seen[key] = true
+					g.extra_cull_margin = 16384.0     # dù bay ra ngoài khung cũng phải vẽ
+					new = true
+				x = x.next_pass
+	return new

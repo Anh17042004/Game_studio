@@ -6,6 +6,7 @@ uniform vec3 mouth;
 uniform float wide = 9.0;
 uniform float run = 0.0;    // quãng đã chảy, cộng dồn theo sức hút
 uniform float pull = 0.0;
+uniform float lua = 0.0;    // 1: dòng xoáy lửa của Thao Thiết
 varying vec4 col;
 vec3 path(float k, vec4 r) {
 	vec3 ax = mouth - base;
@@ -26,6 +27,7 @@ void vertex() {
 	float w = (0.030 + 0.085 * r.w * r.w) * (0.25 + 0.75 * UV.x) * (1.0 + 0.012 * distance(cam, p));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p + s * (UV.y - 0.5) * w * 2.0, 1.0);
 	vec3 c = r.z < 0.45 ? vec3(0.46, 0.28, 1.0) : (r.z < 0.85 ? vec3(0.42, 0.60, 1.0) : vec3(1.0, 0.72, 0.34));
+	c = mix(c, r.z < 0.5 ? vec3(1.0, 0.36, 0.09) : (r.z < 0.8 ? vec3(0.75, 0.15, 0.05) : vec3(1.0, 0.76, 0.36)), lua);
 	col = vec4(c, smoothstep(0.0, 0.08, k) * smoothstep(1.0, 0.86, k) * min(pull * 0.62, 0.85));
 }
 void fragment() {

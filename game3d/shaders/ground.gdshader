@@ -9,6 +9,7 @@ uniform sampler2D rock_n : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D slab : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D slab_n : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float plaza = 15.0;
+uniform bool nhe = false;    // đồ họa thấp: bỏ lớp vân phụ và độ lồi lõm
 uniform float wet = 0.0;     // 0 khô, 1 ướt sũng dưới mưa lớn
 uniform vec4 cols[4];         // cột lốc và tia sét soi bóng: x, z, bề rộng, độ sáng
 uniform float flash = 0.0;   // chớp hắt lên mặt nước
@@ -40,7 +41,7 @@ void fragment() {
 	// vách đá: chiếu theo hai mặt đứng
 	float side = step(abs(wn.x), abs(wn.z));
 	vec2 ruv = mix(wp.zy, wp.xy, side) * 0.10;
-	vec3 cr = texture(rock, ruv).rgb * (0.65 + 0.9 * texture(rock, ruv * 0.23).g);
+	vec3 cr = texture(rock, ruv).rgb * (0.65 + 0.9 * (nhe ? macro : texture(rock, ruv * 0.23).g));
 	cr = mix(vec3(dot(cr, vec3(0.35, 0.45, 0.2))), cr, 0.35) * vec3(0.98, 1.0, 1.02);
 	float steep = 1.0 - smoothstep(0.66, 0.84, wn.y + (macro2 - 0.50) * 0.35);
 	c = mix(c, cr, steep);
@@ -48,14 +49,18 @@ void fragment() {
 	float edge = r + (macro2 - 0.50) * 7.0;
 	float pl = (1.0 - smoothstep(plaza - 0.6, plaza + 0.5, edge)) * (1.0 - steep);
 	vec3 cs = texture(slab, g * 0.22).rgb;
-	cs *= 0.9 + 1.7 * texture(dirt, g * 0.05).g;
+	cs *= 0.9 + 1.7 * (nhe ? macro : texture(dirt, g * 0.05).g);
 	cs = mix(vec3(dot(cs, vec3(0.2, 0.4, 0.4))), cs, 0.25);
 	cs = mix(cs, cg * 0.8, smoothstep(0.55, 0.62, macro2) * 0.6);
 	c = mix(c, cs, pl);
 	ALBEDO = c;
-	vec3 n1 = texture(rock_n, mix(g * 0.12, ruv, steep)).rgb;
-	vec3 n2 = texture(slab_n, g * 0.22).rgb;
-	NORMAL_MAP = mix(n1, n2, pl);
+	if (nhe) {
+		NORMAL_MAP = vec3(0.5, 0.5, 1.0);
+	} else {
+		vec3 n1 = texture(rock_n, mix(g * 0.12, ruv, steep)).rgb;
+		vec3 n2 = texture(slab_n, g * 0.22).rgb;
+		NORMAL_MAP = mix(n1, n2, pl);
+	}
 	NORMAL_MAP_DEPTH = mix(0.6, 1.0, max(steep, pl));
 	ROUGHNESS = mix(0.95, 0.78, pl);
 	SPECULAR = 0.25;

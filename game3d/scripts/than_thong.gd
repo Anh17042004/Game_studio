@@ -85,18 +85,22 @@ func _dusk(nodes: Array, long: float, deep := 0.8) -> ShaderMaterial:
 
 # ---------- Pháp Thiên Tượng Địa ----------
 
-const TITAN_LIFE := 7.0
+const TITAN_LIFE := 10.0
+const AWE := 15.0                  # uy áp: địch trong tầm này nặng chân, đang bay thì rơi xuống
 
 ## Chính mình lớn vọt lên, giậm một cú báo hiệu; sau đó nút đánh thường là nện và giậm (xem Player._smash).
 func _titan(by: Player) -> void:
 	const GROW := 0.95
-	const R := 7.5
+	const R := 9.0
 	if by.flying:
 		by._land()
 	by.hero.stop_act()
 	by.hero.full("Bat_An", 1.7)
 	by._lunge = Vector3.ZERO
-	by._lunge_t = GROW + 0.7
+	by._lunge_t = GROW + 0.45
+	if by == arena.me:
+		s.tally = {}
+		arena.hint.emit("Đánh: nện và giậm  ·  Lướt: húc văng  ·  Nhảy: giậm trời")
 	arena.gloom(GROW + TITAN_LIFE)
 	arena.sound("sam", by.aim())
 	arena.sound("chuong", by.aim(), 0.7)
@@ -151,7 +155,7 @@ func _titan(by: Player) -> void:
 		if now >= GROW - 0.35 and not e0["up"]:
 			e0["up"] = true
 			by.titan_t = TITAN_LIFE + 0.35
-			by.guard(80.0, TITAN_LIFE)
+			by.guard(130.0, TITAN_LIFE)
 			arena.sound("gam", p, 0.75)
 			s._dust(p, 2.0, 14)
 			arena._quake(p, 0.9)
@@ -163,10 +167,13 @@ func _titan(by: Player) -> void:
 			if now >= GROW + 0.23 + 0.39:
 				e0["foot"] = true
 				e.erase("danger")
-				_impact(by, p + back * 2.0, R, 62.0, 1.5)
-				by.cd[&"attack"] = 0.35
+				_impact(by, p + back * 2.0, R, 50.0, 1.5)
+				s._wave(by, &"phap_thien", p, 17.0, 34.0)
+				by.cd[&"attack"] = 0.1
 			else:
 				s._danger(e, p, Vector3.UP, 0.0, R)
+		if k > 0.9:
+			_awe(by)
 		e0["out"] += dt * 26.0 * k
 		while e0["out"] > 1.0:
 			e0["out"] -= 1.0
@@ -183,10 +190,44 @@ func _titan(by: Player) -> void:
 	s._danger(s0, by.global_position, Vector3.UP, 0.0, R)
 
 
-func smash(by: Player, flat: Vector3, foot: bool) -> void:
-	var at := s.ground(by.global_position + flat * (2.3 if foot else 6.6))
-	_impact(by, at, 5.2 if foot else 4.2, 30.0 if foot else 38.0, 1.1)
-	by.hero.hitstop(0.09)
+## Uy áp của thân khổng lồ: kẻ đứng gần nặng chân, kẻ đang ngự kiếm bị ép rơi.
+func _awe(by: Player) -> void:
+	for d in a.inside(by, by.global_position, AWE, 30.0):
+		if d is Player:
+			(d as Player).slow(0.25)
+			if (d as Player).flying:
+				(d as Player)._land()
+				(d as Player).velocity.y = -14.0
+
+
+## Một cú nện hoặc giậm. Tay vươn tới 13 mét, có địch trong tầm vươn thì rơi đúng chỗ địch đứng.
+func smash(by: Player, flat: Vector3, foot: bool, t: Node3D = null) -> void:
+	var o := flat * (3.0 if foot else 7.5)
+	if t != null:
+		var to := t.global_position - by.global_position
+		to.y = 0.0
+		if to.length() < 13.0 and (to.length() < 4.0 or to.normalized().dot(flat) > 0.2):
+			o = to
+	_impact(by, by.global_position + o, 7.0 if foot else 6.0, 20.0 if foot else 24.0, 1.1)
+	by.hero.hitstop(0.05)
+
+
+## Mỗi bước chân cũng là một cú giậm nhỏ.
+func stomp(by: Player, at: Vector3) -> void:
+	for d in a.inside(by, at, 4.6, 4.0):
+		var to: Vector3 = d.global_position - at
+		s._strike(d, by, &"phap_thien", 7.0, (to + Vector3(0, 0.4, 0)).normalized())
+
+
+## Húc: ai nằm trên đường lao đều văng, mỗi người một lần.
+func ram(by: Player, hit: Array) -> void:
+	for d in a.inside(by, by.global_position, 5.2, 12.0):
+		if hit.has(d):
+			continue
+		hit.append(d)
+		var to: Vector3 = d.global_position - by.global_position
+		if s._strike(d, by, &"phap_thien", 26.0, (to + by._dash_dir * 3.0 + Vector3(0, 0.5, 0)).normalized(), true) and d is Player:
+			(d as Player).toss(0.6)
 
 
 ## Thân khổng lồ đánh xuống đất: nứt, đá văng, bụi cuộn, địch bị đè khuỵu.
@@ -197,6 +238,7 @@ func _impact(by: Player, at: Vector3, r: float, dmg: float, shake: float) -> voi
 	s._lamp(at + Vector3(0, 1.2, 0), Color(1.0, 0.76, 0.42), 4.0, 0.4)
 	arena._ring(at + Vector3(0, 0.3, 0), Vector3.UP, r * 2.7, 0.5)
 	s._patch(at, r * 1.35, m["nut_vang"], 5.0)
+	s._linger(by, &"phap_thien", at, r, 1.6, 3.0)
 	s._dust(at, r * 0.7, int(8 + r))
 	s._debris(at, r * 0.5, int(8 + r * 1.6))
 	for d in a.inside(by, at, r, 7.0):
@@ -423,6 +465,8 @@ func _sleeve(by: Player, dir: Vector3, t: Node3D) -> void:
 			s._dust(at, 3.0, 14)
 			for i in 40:
 				s.bit(4, mouth + s._ball(2.0), s._ball(1.0).normalized() * randf_range(5.0, 16.0), 1.0, 0.36, 0.04, Color(0.72, 0.82, 1.0, 1.0), 1.4)
+			s._linger(by, &"tu_ly", at, 5.5, 0.9, 5.0, Vector3.ZERO, 0.0, 9.0)
+			s._wave(by, &"tu_ly", at, 14.0, 32.0)
 			for d in a.inside(by, at, 5.5, 16.0):
 				if s._strike(d, by, &"tu_ly", 48.0, -flat, true) and d is Player:
 					(d as Player).toss(0.7)
@@ -435,7 +479,7 @@ func _sleeve(by: Player, dir: Vector3, t: Node3D) -> void:
 ## Đất co lại: trận đồ giật vào tâm dưới chân, người biến mất, tàn ảnh nối suốt đường đi, hiện ra sau lưng địch rồi chém.
 func _step(by: Player, dir: Vector3, t: Node3D) -> void:
 	const FAR := 14.0
-	const R := 3.0
+	const R := 3.8
 	const GO := 0.14                # đất co, chưa đi
 	const WAIT := 0.21              # tới nơi rồi mới chém
 	const LIFE := 1.15
@@ -997,6 +1041,8 @@ func _river(by: Player, dir: Vector3, t: Node3D) -> void:
 			s._debris(at, 5.0, 24)
 			scr.set_shader_parameter("flash", 0.6)
 			s._crush(by, &"van_kiem", at, LAND, 62.0)
+			s._wave(by, &"van_kiem", at, 17.0, 40.0)
+			s._linger(by, &"van_kiem", at, LAND * 1.2, 3.2, 4.0)
 		elif e.has("fin"):
 			var u := now - done
 			scr.set_shader_parameter("flash", 0.6 * exp(-u * 7.0))
@@ -1151,6 +1197,8 @@ func _fist_hit(by: Player, i: int, at: Vector3, r: float, dmg: float) -> void:
 	s._lamp(at + Vector3(0, 2.0, 0), c, 7.0, 0.5)
 	arena._ring(at + Vector3(0, 0.35, 0), Vector3.UP, r * 2.8, 0.55, i == 0)
 	s._patch(at, r * 1.2, s._mats["nut"], 6.0)
+	s._linger(by, &"tam_ton", at, r, 1.3, 4.0)
+	s._wave(by, &"tam_ton", at, 13.0, 16.0)
 	s._dust(at, r * 0.7, 14)
 	s._debris(at, r * 0.5, 14)
 	for j in 34:
@@ -1253,7 +1301,7 @@ func _thunder_sword(by: Player, dir: Vector3, t: Node3D) -> void:
 	const HIT := 1.45
 	const LIFE := 3.7
 	const FAR := 38.0
-	const HALF := 2.8
+	const HALF := 3.2
 	const C := Color(0.55, 0.78, 1.0)
 	if by.flying:
 		by._land()
@@ -1380,7 +1428,7 @@ func _thunder_sword(by: Player, dir: Vector3, t: Node3D) -> void:
 			o0["flash"] = 1.6
 			_thunder_hit(by, e["from"], flat, FAR, HALF)
 		# khe đất còn điện: ai đứng trong bị giật và chậm chân
-		if now >= HIT and now < HIT + 1.7:
+		if now >= HIT and now < HIT + 2.2:
 			o0["tick"] -= dt
 			if o0["tick"] <= 0.0:
 				o0["tick"] = 0.1
@@ -1390,7 +1438,7 @@ func _thunder_sword(by: Player, dir: Vector3, t: Node3D) -> void:
 				e["beat"] = int(e.get("beat", 0)) + 1
 				if e["beat"] % 4 == 0:
 					for d in _in_lane(by, from, flat, FAR, HALF, 3.0):
-						if s._strike(d, by, &"kiem_loi", 5.0, Vector3.UP, false, true) and d is Player:
+						if d is Player:
 							(d as Player).slow(0.5))
 	s._danger(s0, by.aim(), aim["flat"], 64.0, HALF)
 
@@ -1404,6 +1452,8 @@ func _thunder_hit(by: Player, from: Vector3, flat: Vector3, far: float, half: fl
 	s._lamp(from + flat * 9.0 + Vector3(0, 3, 0), C, 9.0, 0.6)
 	var crack := _lane(from + flat * 1.2, flat, far, half * 1.5, m["khe_loi"])
 	s._add(null, [crack], 6.0, func(e: Dictionary, _dt: float) -> void: crack.set_instance_shader_parameter("age", e["t"]))
+	s._linger(by, &"kiem_loi", from, half, 2.8, 5.0, flat, far)
+	s._wave(by, &"kiem_loi", from, 6.5, 28.0, flat, far)
 	for d in _in_lane(by, from, flat, far, half):
 		if s._strike(d, by, &"kiem_loi", 84.0, (flat + Vector3(0, 0.5, 0)).normalized(), true) and d is Player:
 			(d as Player).toss(0.6)

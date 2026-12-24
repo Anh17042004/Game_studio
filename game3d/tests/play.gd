@@ -53,7 +53,7 @@ func _go() -> void:
 	var hp := d.hp; ok(hp <= 100.0, "chiêu 1 trúng (còn %d)" % hp)
 	await wait(0.1); h.fire(&"skill2"); await wait(0.30); await shot("4_phi_kiem"); await wait(0.8)
 	ok(d.hp < hp - 30.0, "chiêu 2 trúng nhiều kiếm (còn %d)" % d.hp)
-	h.fire(&"skill3"); await wait(0.4); ok(p.cd[&"skill3"] > 0.0 and m.arena._dark > 0.0, "tuyệt kỹ tung ra, trời tối lại"); await wait(2.8); ok(m.arena._dark == 0.0, "trời sáng lại")
+	p.slots[&"skill3"] = &"cu_chuong"; h.fire(&"skill3"); await wait(0.4); ok(p.cd[&"skill3"] > 0.0 and m.arena._dark > 0.0, "tuyệt kỹ tung ra, trời tối lại"); await wait(2.8); ok(m.arena._dark == 0.0, "trời sáng lại")
 	var y := r.yaw; var c := Vector2(h.size.x * 0.6, 200)
 	touch(3, c, true); drag(3, c + Vector2(80, 0), Vector2(80, 0)); await wait(0.1); ok(absf(r.yaw - y) > 0.2, "vuốt xoay camera"); touch(3, c, false)
 	var zm := r.zoom; touch(4, c, true); touch(5, c + Vector2(100, 0), true); await wait(0.3); drag(5, c + Vector2(110, 0), Vector2(10, 0)); await wait(0.4); drag(5, c + Vector2(200, 0), Vector2(90, 0)); await wait(0.4)
@@ -91,7 +91,7 @@ func _phep(m: Node3D, p: Player, h: Hud, r: CameraRig) -> void:
 		ar.live = false; m.duel.wait = 99.0; ar.clear_shots(); p.revive(Vector3(0, 0.1, 8), PI); b.revive(Vector3(0, 0.1, 8.0 - gap), 0.0); r.yaw = 0.0; r.pitch = -0.1
 	var go := func(id: StringName) -> void: p.slots[&"skill1"] = id; p.slots[&"skill2"] = &"hoa" if id != &"hoa" else &"kim"; p.press(&"skill1")
 	await reset.call(8.0); await wait(0.3); go.call(&"kim"); await wait(1.0)
-	ok(absf(Player.MAX_HP - b.hp - 65.0) < 1.0, "Kim: đủ năm kiếm trúng (mất %d)" % (Player.MAX_HP - b.hp))
+	ok(absf(Player.MAX_HP - b.hp - 65.0 * Spells.TUNE[&"kim"]) < 1.0, "Kim: đủ năm kiếm trúng (mất %d)" % (Player.MAX_HP - b.hp))
 	await reset.call(8.0); await wait(0.2); b.guard(70.0, 9.0); go.call(&"kim"); await wait(1.0)
 	ok(b.hp < Player.MAX_HP - 25.0 and b.shield > 20.0, "Kim: xuyên nửa khiên (máu %d, khiên %d)" % [b.hp, b.shield])
 	await reset.call(9.0); await wait(0.2); p.hp = 100.0; go.call(&"moc"); var tied := false
@@ -110,7 +110,7 @@ func _phep(m: Node3D, p: Player, h: Hud, r: CameraRig) -> void:
 		await reset.call(12.0); await wait(0.2); p.slots[&"skill3"] = id; p.press(&"skill3"); await wait(0.9)
 		ok(b.hp == Player.MAX_HP, "%s: báo trước, chưa gây sát thương" % Spells.LIST[id]["name"]); await wait(0.7)
 		ok(b.hp < 230.0 and b.stun_t > 0.0, "%s: trấn áp (mất %d)" % [Spells.LIST[id]["name"], Player.MAX_HP - b.hp]); await wait(2.2); ok(b.stun_t == 0.0, "rồi đứng dậy được")
-		await reset.call(12.0); await wait(0.2); p.press(&"skill3"); await wait(0.5); b.position += Vector3(8.5, 0, 0); await wait(1.7); ok(b.hp == Player.MAX_HP, "chạy khỏi vòng báo trước thì thoát")
+		await reset.call(12.0); await wait(0.2); p.press(&"skill3"); await wait(0.5); b.position += Vector3(8.5, 0, 0); await wait(1.7); ok(b.hp > Player.MAX_HP - 45.0, "chạy khỏi vòng báo trước thì chỉ dính dư chấn (mất %d)" % (Player.MAX_HP - b.hp))
 	await reset.call(12.0); await wait(0.2); p.slots[&"skill3"] = &"cuu_u"; b.position.x = 5.0; p.press(&"skill3"); await wait(0.2); b.position.x = 5.0; await wait(1.0); x = Vector2(b.position.x, b.position.z).length(); await wait(2.8); ok(b.hp < 240.0, "Cửu U Thôn Thiên: hút và nổ (mất %d)" % (Player.MAX_HP - b.hp))
 	await reset.call(8.0); await wait(0.2); b.bind(0.6); await wait(0.9); b.bind(0.6); ok(b.bound_t <= 0.0, "vừa hết trói thì miễn nhiễm, không bị khóa liên tục")
 	for id in Spells.ORDER: ar.spells.cast(id, p, Vector3(0, 0, -1), b)

@@ -29,22 +29,25 @@ var robe := Color.WHITE
 var hp := MAX_HP
 var power := 1.0                   # hệ số sát thương
 var dead := false
-var slots := {&"skill1": &"hoa", &"skill2": &"kim", &"skill3": &"cu_chuong"}      # ô chiêu -> chiêu đang mang
+var slots := {&"skill1": &"hoa", &"skill2": &"kim", &"skill3": &"thanh_long"}      # ô chiêu -> chiêu đang mang
 var shield := 0.0
 var shield_t := 0.0
 var slow_t := 0.0
+var pin_t := 0.0                   # bị tuyệt kỹ khóa: chậm hẳn, không chạy nhanh được, lướt ngắn
 var bound_t := 0.0                 # bị trói: không đi, không lướt, vẫn ra chiêu được
 var stun_t := 0.0                  # bị hất tung: không làm gì được
 var swift_t := 0.0                 # chạy nhanh hơn
 var blind_t := 0.0                 # chỉ thấy địch trong 6 mét
 var seen_t := 0.0                  # đang lộ vị trí
-var lag_t := 0.0                   # thời gian quanh mình chậm lại
+var lag_t := 0.0                   # thời gian quanh mình ngưng đọng: đứng hẳn, mọi thứ của mình dừng theo
 var rot_t := 0.0                   # hồi máu kém đi một nửa
 var ward := 0                      # số đòn còn đỡ được
 var ward_t := 0.0
 var titan_t := 0.0                 # đang hóa thân khổng lồ
 var big := 1.0                     # cỡ thân hiện tại
 var _blow := 0
+var _ram: Array = []               # thân khổng lồ đang húc trúng những ai
+var _leap := false                 # đang nhảy giậm trời
 var _stride := 0.0
 var _firm := 0.0                   # vừa bị khống chế xong thì miễn nhiễm một lúc
 var _kneel := false
@@ -61,6 +64,11 @@ var hold_b := &""                 # ô chiêu đang được giữ, chỉ dùng 
 var charge := &""                 # ô chiêu đang niệm
 var charge_t := 0.0
 var niem := 0.0                    # không giữ nút (bot, chạm nhẹ) thì tự niệm tới giây này
+const CHANGE := 0.6                # giữa trận đổi chiêu thường thì chờ chừng này
+const CHANGE_ULT := 3.0            # đổi tuyệt kỹ
+var spare := {&"skill1": &"moc", &"skill2": &"thuy", &"skill3": &"phuong_hoang"}      # bộ dự bị
+var second := false                # đang cầm bộ thứ hai
+var rest := {}                     # chiêu đang cất -> còn hồi bao lâu
 var cd := {&"attack": 0.0, &"dash": 0.0, &"skill1": 0.0, &"skill2": 0.0, &"skill3": 0.0}
 var face := 0.0
 var _buffer := &""
@@ -116,7 +124,7 @@ func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 		ward -= 1
 		return false
 	if titan_t > 0.0:
-		dmg *= 0.6
+		dmg *= 0.5
 	var stop := minf(shield, dmg * (1.0 - pierce))
 	shield -= stop
 	hp = maxf(hp - dmg + stop, 0.0)
@@ -131,8 +139,15 @@ func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 	return true
 
 
+## Thân khổng lồ thì chiêu khác cũng mạnh hơn.
+func might() -> float:
+	return 1.3 if titan_t > 0.0 else 1.0
+
+
 ## Hồi chiêu đầy đủ của một nút.
 func full_cd(b: StringName) -> float:
+	if b == &"jump" and titan_t > 0.0:
+		return 3.0
 	if not slots.has(b):
 		return CD.get(b, 0.0)
 	# ở bãi tập thì mọi chiêu hồi nhanh để thử cho đã
@@ -147,15 +162,56 @@ func can_learn(b: StringName, id: StringName) -> bool:
 
 
 func learn(b: StringName, id: StringName) -> void:
+	if charge != &"":
+		return                         # đang niệm dở thì không đổi
+	var next := slots.duplicate()
+	for o: StringName in next:
+		if o != b and next[o] == id:
+			next[o] = next[b]
+	next[b] = id
+	_carry(next)
+
+
+## Đổi cả bộ ba chiêu đang mang lấy bộ dự bị.
+func swap_set() -> bool:
+	if dead or charge != &"" or stun_t > 0.0 or lag_t > 0.0:
+		return false
+	var old := slots.duplicate()
+	_carry(spare)
+	spare = old
+	second = not second
+	return true
+
+
+## Mỗi chiêu nhớ thời gian hồi của riêng nó, cất đi rồi lấy ra vẫn còn. Giữa trận chiêu mới cần một nhịp vận công.
+func _carry(next: Dictionary) -> void:
 	for o: StringName in slots:
-		if o != b and slots[o] == id:
-			slots[o] = slots[b]
-	slots[b] = id
+		rest[slots[o]] = cd[o]
+	for o: StringName in next:
+		if slots.get(o, &"") != next[o]:
+			var slow := CHANGE_ULT if o == &"skill3" else CHANGE
+			if not arena.live or (o == &"skill3" and arena.spells.hop.waiting(self, next[o])):
+				slow = 0.0                 # đang chờ hợp kỹ thì lấy ra là tung được ngay
+			cd[o] = maxf(rest.get(next[o], 0.0), slow)
+	slots = next.duplicate()
 
 
 func guard(v: float, t: float) -> void:
 	shield = maxf(shield, v)
 	shield_t = t
+
+
+func pin(t: float) -> void:
+	if not dead and titan_t <= 0.0:
+		pin_t = maxf(pin_t, t)
+
+
+## Thời gian ngưng đọng.
+func freeze(t: float) -> void:
+	if dead:
+		return
+	lag_t = maxf(lag_t, t)
+	_dash_t = 0.0                      # đang lướt dở thì mất luôn thế né
 
 
 func slow(t: float) -> void:
@@ -165,6 +221,7 @@ func slow(t: float) -> void:
 ## Gỡ mọi hiệu ứng xấu.
 func cleanse() -> void:
 	slow_t = 0.0
+	pin_t = 0.0
 	bound_t = 0.0
 	rot_t = 0.0
 	blind_t = 0.0
@@ -214,6 +271,7 @@ func drag(v: Vector3) -> void:
 
 func _calm_down() -> void:
 	cleanse()
+	_leap = false
 	titan_t = 0.0
 	charge = &""
 	hold_b = &""
@@ -223,6 +281,7 @@ func _calm_down() -> void:
 	shield = 0.0
 	shield_t = 0.0
 	slow_t = 0.0
+	pin_t = 0.0
 	bound_t = 0.0
 	stun_t = 0.0
 	_firm = 0.0
@@ -263,6 +322,7 @@ func revive(at: Vector3, yaw: float) -> void:
 	hero.rise()
 	for k: StringName in cd:
 		cd[k] = 0.0
+	rest.clear()
 	reset_physics_interpolation()
 
 
@@ -276,7 +336,7 @@ func press(kind: StringName) -> void:
 
 
 func _try() -> void:
-	if stun_t > 0.0 or (bound_t > 0.0 and _buffer in [&"jump", &"dash"]):
+	if lag_t > 0.0 or stun_t > 0.0 or (bound_t > 0.0 and _buffer in [&"jump", &"dash"]):
 		return
 	var ok := false
 	match _buffer:
@@ -331,8 +391,10 @@ func _land() -> void:
 
 func _jump() -> bool:
 	_hold = 0.0
-	if titan_t > 0.0 or charge != &"":
+	if charge != &"":
 		return false
+	if titan_t > 0.0:
+		return _titan_leap()
 	if flying:
 		return true
 	if _coyote <= 0.0 and _dash_t <= 0.0:
@@ -356,7 +418,8 @@ func _dash() -> bool:
 		arena.sound("dash", global_position)
 		rig.shake(0.2)
 		return true
-	cd[&"dash"] = CD[&"dash"]
+	cd[&"dash"] = CD[&"dash"] if titan_t <= 0.0 else 2.2
+	_ram.clear()
 	_lunge_t = 0.0
 	var d := _wish_dir()
 	_dash_dir = d if d.length() > 0.1 else Vector3(sin(face), 0, cos(face))
@@ -368,6 +431,39 @@ func _dash() -> bool:
 	hero.stop_act()
 	arena.sound("dash", global_position)
 	arena.puff(global_position, 8)
+	if titan_t > 0.0:
+		_dash_t = TITAN_RAM
+		hero.full("Jump_Start", 1.0)
+		arena.sound("gam", global_position, 1.2)
+		arena._quake(global_position, 0.9)
+	return true
+
+
+const TITAN_RAM := 0.36
+const LEAP := 13.0                 # thân khổng lồ nhảy cao chừng 5 mét
+
+## Giậm trời: nhảy vọt tới chỗ địch rồi giáng cả hai chân xuống.
+func _titan_leap() -> bool:
+	if not is_on_floor() or _leap or cd.get(&"jump", 0.0) > 0.0:
+		return false
+	cd[&"jump"] = 3.0
+	_leap = true
+	_pending.clear()
+	hero.stop_act()
+	hero.full("Jump_Start", 1.2)
+	velocity.y = LEAP
+	var fly := LEAP / GRAVITY + LEAP / GRAVITY / sqrt(1.25)
+	var t := arena.pick_target(global_position + Vector3.UP, rig.forward(), 24.0, self, 0.3)
+	var way := _wish_dir() * 12.0
+	if t != null:
+		way = t.global_position - global_position
+		way.y = 0.0
+		_aim_dir = way.normalized()
+		_aim_t = fly
+	_lunge = way.limit_length(20.0) / fly
+	_lunge_t = fly + 0.3
+	arena.sound("gio", global_position, 0.6)
+	arena.puff(global_position, 16)
 	return true
 
 
@@ -377,6 +473,8 @@ func _strike(kind: StringName) -> bool:
 	cd[kind] = full_cd(kind)
 	cd[&"attack"] = maxf(cd[&"attack"], 0.45)
 	var t := arena.pick_target(global_position + Vector3.UP, rig.forward(), 26.0, self)
+	if t == null and kind == &"skill3" and arena.spells.aid:
+		t = arena.pick_target(global_position + Vector3.UP, rig.forward(), 32.0, self, 0.45)      # tuyệt kỹ bắt mục tiêu rộng và xa hơn
 	_aim_dir = rig.forward()
 	if t != null:
 		_aim_dir = (t.aim() - global_position - Vector3(0, 1.2, 0)).normalized()
@@ -387,7 +485,7 @@ func _strike(kind: StringName) -> bool:
 	match kind:
 		&"attack":
 			if titan_t > 0.0:
-				_smash()
+				_smash(t)
 			elif flying:
 				# kiếm đang ở dưới chân nên dùng chưởng
 				hero.act("Spell_Simple_Shoot", 1.75)
@@ -408,17 +506,24 @@ func _strike(kind: StringName) -> bool:
 
 
 ## Thân khổng lồ: hai cú nện rồi một cú giậm chân.
-func _smash() -> void:
+## Địch ở xa thì bước một bước dài tới, nên không còn đánh hụt vì với không tới.
+func _smash(t: Node3D) -> void:
 	_blow = (_blow + 1) % 3
 	var foot := _blow == 0
 	hero.stop_act()
-	hero.full("Giam" if foot else "Nen", 1.25)
-	cd[&"attack"] = 1.0
-	_aim_t = 0.9
-	_lunge = Vector3.ZERO
-	_lunge_t = 0.75
-	arena.sound("gio", global_position + Vector3(0, 5, 0), 0.8)
-	_pending.append([0.39 if foot else 0.45, &"titan", null, foot])
+	hero.full("Giam" if foot else "Nen", 1.75)
+	cd[&"attack"] = 0.74
+	_aim_t = 0.6
+	var hit := 0.28 if foot else 0.32
+	if t != null:
+		var to := t.global_position - global_position
+		to.y = 0.0
+		var gap := to.length() - (3.0 if foot else 7.5)
+		if gap > 0.5:
+			_lunge = to.normalized() * minf(gap, 11.0) / hit
+			_lunge_t = hit
+	arena.sound("gio", global_position + Vector3(0, 5, 0), 0.9)
+	_pending.append([hit, &"titan", t, foot])
 
 
 ## Chuỗi ba nhát. Địch gần thì lao tới chém, địch xa thì phóng kiếm khí.
@@ -449,18 +554,24 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3(0, velocity.y - GRAVITY * dt, 0)
 		move_and_slide()
 		return
+	if lag_t > 0.0:
+		lag_t = maxf(lag_t - dt, 0.0)
+		_push = _push.limit_length(12.0)
+		return
 	_calm += dt
 	if _calm > 5.0 and hp < MAX_HP:
 		hp = minf(hp + (7.0 if rot_t > 0.0 else 14.0) * dt, MAX_HP)
 	for k: StringName in cd:
 		cd[k] = maxf(cd[k] - dt, 0.0)
+	for k: StringName in rest:
+		rest[k] = maxf(rest[k] - dt, 0.0)
 	_aim_t = maxf(_aim_t - dt, 0.0)
 	slow_t = maxf(slow_t - dt, 0.0)
+	pin_t = maxf(pin_t - dt, 0.0)
 	swift_t = maxf(swift_t - dt, 0.0)
 	titan_t = maxf(titan_t - dt, 0.0)
 	blind_t = maxf(blind_t - dt, 0.0)
 	seen_t = maxf(seen_t - dt, 0.0)
-	lag_t = maxf(lag_t - dt, 0.0)
 	rot_t = maxf(rot_t - dt, 0.0)
 	ward_t = maxf(ward_t - dt, 0.0)
 	if ward_t <= 0.0:
@@ -492,6 +603,13 @@ func _physics_process(dt: float) -> void:
 	var d := Vector3.ZERO if held else _wish_dir()
 	if held:
 		_lunge_t = 0.0
+	if _leap and on and velocity.y <= 0.0 and cd.get(&"jump", 0.0) < 2.7:
+		_leap = false
+		_lunge_t = 0.0
+		if titan_t > 0.0:
+			hero.full("Giam", 2.4)
+			arena.spells.than._impact(self, global_position, 8.5, 32.0, 1.8)
+			arena.spells._wave(self, &"phap_thien", global_position, 14.0, 20.0)
 	if flying:
 		_soar(dt)
 	elif _lunge_t > 0.0:
@@ -504,23 +622,26 @@ func _physics_process(dt: float) -> void:
 			velocity.z *= 0.1
 	elif _dash_t > 0.0:
 		_dash_t -= dt
-		velocity.x = _dash_dir.x * DASH_SPEED
-		velocity.z = _dash_dir.z * DASH_SPEED
+		var quick := DASH_SPEED * (0.6 if pin_t > 0.0 else (2.2 if titan_t > 0.0 else 1.0))
+		if titan_t > 0.0:
+			arena.spells.than.ram(self, _ram)
+		velocity.x = _dash_dir.x * quick
+		velocity.z = _dash_dir.z * quick
 		velocity.y = maxf(velocity.y - GRAVITY * dt * 0.3, -2.0)
 		arena.trail(global_position)
 	else:
-		var top := SPRINT if sprint and _aim_t <= 0.0 else RUN
+		var top := SPRINT if sprint and _aim_t <= 0.0 and pin_t <= 0.0 else RUN
 		if titan_t > 0.0:
-			top *= 1.35
-		if slow_t > 0.0:
+			top *= 1.9
+		if pin_t > 0.0:
+			top *= 0.5
+		elif slow_t > 0.0:
 			top *= 0.65
-		if lag_t > 0.0:
-			top *= 0.45
-		elif swift_t > 0.0:
+		if swift_t > 0.0:
 			top *= 1.25
 		var want := d * top
 		var flat := Vector3(velocity.x, 0, velocity.z)
-		var rate := (34.0 if d.length() > 0.05 else 26.0) if on else 9.0
+		var rate := (34.0 if d.length() > 0.05 else 26.0) * (2.2 if titan_t > 0.0 else 1.0) if on else 9.0
 		if on and titan_t <= 0.0 and arena.spells.tinh.slick(global_position):
 			rate = 6.5 if flat.length() < top * 1.25 else 20.0       # mặt thủy tinh trơn: khó lấy đà, khó đổi hướng, khó dừng
 		flat = flat.move_toward(want, rate * dt)
@@ -571,7 +692,7 @@ func _soar(dt: float) -> void:
 		want.y += 0.75
 	if _fly_t < 0.45:
 		want.y += 0.5
-	want = want.limit_length(1.0) * (FLY_BOOST if _boost > 0.0 else FLY) * (0.65 if slow_t > 0.0 else 1.0) * (0.4 if lag_t > 0.0 else 1.0)
+	want = want.limit_length(1.0) * (FLY_BOOST if _boost > 0.0 else FLY) * (0.5 if pin_t > 0.0 else (0.65 if slow_t > 0.0 else 1.0))
 	if _boost > 0.0 and want.length() < 1.0:
 		want = Vector3(sin(face), 0, cos(face)) * FLY_BOOST
 	var room := arena.height(global_position.x, global_position.z) + CEILING - global_position.y
@@ -600,14 +721,17 @@ func _release(p: Array) -> void:
 			if not p[4] or p[3] == 2:
 				arena.shoot(self, &"wave", global_position + Vector3(0, 1.15, 0) + flat * 1.2, dir if not p[4] else flat, t if n == 0 else null, [0.35, -0.35, 1.45][p[3]])
 		&"attack": arena.shoot(self, &"palm", h + dir * 0.4, dir, t)
-		&"titan": arena.spells.than.smash(self, Vector3(sin(face), 0, cos(face)), p[3])
-		&"spell": arena.spells.cast(p[3], self, dir, t)
+		&"titan": arena.spells.than.smash(self, Vector3(sin(face), 0, cos(face)), p[3], t)
+		&"spell": arena.spells.hop.play(p[3], self, dir, t)
 
 
 func _process(dt: float) -> void:
+	if lag_t > 0.0 and not dead:
+		hero.hitstop(0.1)
+		return
 	if titan_t > 0.0 or big > 1.0:
 		_grow(dt)
-	hero.drive((get_real_velocity() if _dash_t <= 0.0 else velocity) / lerpf(1.0, big, 0.7), is_on_floor() or _coyote > 0.0 or flying, dt * (0.35 if lag_t > 0.0 else 1.0))
+	hero.drive((get_real_velocity() if _dash_t <= 0.0 else velocity) / lerpf(1.0, big, 0.40), is_on_floor() or _coyote > 0.0 or flying, dt)
 
 
 ## Thân lớn dần, camera lùi theo, mỗi bước chân rung đất.
@@ -622,6 +746,7 @@ func _grow(dt: float) -> void:
 		_stride += Vector2(v.x, v.z).length() * dt
 		if _stride > 6.4:
 			_stride = 0.0
+			arena.spells.than.stomp(self, global_position)
 			arena.puff(global_position + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)), 12)
 			arena.sound("boom", global_position, 1.5)
 			arena._quake(global_position, 0.35)

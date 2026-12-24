@@ -172,7 +172,7 @@ func _mark(by: Player, dir0: Vector3, t: Node3D) -> void:
 			arena._ring(p, a._to_eye(p).z, 6.5, 0.45)
 			for i in 26:
 				s.bit(4, p, s._ball(1.0).normalized() * randf_range(4.0, 11.0), 0.7, 0.30, 0.03, Color(1.0, 0.82, 0.42, 1.0), 2.0)
-			for x in a.inside(by, p - Vector3(0, 1.1, 0), 2.8, 4.0):
+			for x in a.inside(by, p - Vector3(0, 1.1, 0), 3.8, 4.0):
 				_light(x, by, &"minh_vuong", 34.0, (x.global_position - by.global_position).normalized(), true)
 			return
 		e0["hp"] = d.hp)
@@ -181,7 +181,7 @@ func _mark(by: Player, dir0: Vector3, t: Node3D) -> void:
 # ---------- U Minh Quỷ Trảo ----------
 
 func _grasp(by: Player, dir: Vector3, t: Node3D) -> void:
-	const R := 1.9
+	const R := 2.3
 	const WAIT := 0.50
 	var at := s._spot(by, dir, t, 18.0)
 	arena.sound("ma", at, 1.8)
@@ -211,6 +211,7 @@ func _grasp(by: Player, dir: Vector3, t: Node3D) -> void:
 			s._dust(at, 1.4, 7)
 			for i in 14:
 				s.bit(4, at + s._ball(1.0), Vector3(0, randf_range(2, 7), 0) + s._ball(2.0), 0.8, 0.26, 0.03, Color(0.62, 0.30, 1.0, 1.0), 1.0)
+			s._linger(by, &"quy_trao", at, R, 0.9, 4.0)
 			for d in a.inside(by, at, R, 3.5):
 				if s._strike(d, by, &"quy_trao", 34.0, Vector3.UP, true):
 					s.sap(d, by, 34.0)
@@ -377,6 +378,7 @@ func _mine(by: Player, dir: Vector3, t: Node3D) -> void:
 			e["go"] = true
 			e.erase("danger")
 			s._boom(at + Vector3(0, 0.7, 0), by, Vector3.UP, 0.0)
+			s._linger(by, &"tieu_lien", at, 2.8, 2.0, 3.0)
 			for d in a.inside(by, at, R, 4.0):
 				if s._strike(d, by, &"tieu_lien", 44.0, (d.global_position - at + Vector3(0, 0.4, 0)).normalized(), true):
 					s.ignite(d, by)
