@@ -27,6 +27,8 @@ signal quality_changed(q: int)
 var player: Player
 var duel: Match
 var panel: BangChieu
+var room: BangPhong
+var net: Mang
 var _hurt := 0.0
 var _shown := Player.MAX_HP                # máu hiển thị, tụt chậm hơn máu thật
 var _see := {}                     # bot nào đang nhìn thấy được
@@ -69,8 +71,26 @@ func _panel_rect() -> Rect2:
 	return Rect2(size.x - 176, 114, 158, 40)
 
 
+func _friend_rect() -> Rect2:
+	return Rect2(size.x - 176, 162, 158, 40)
+
+
+## Nút Đấu lại giữa màn hình kết quả.
+func again() -> void:
+	if duel.solo:
+		if net.linked():
+			net.set_ready(not net.ready_me)
+		else:
+			duel.stop()
+	else:
+		duel.start()
+
+
 func toggle_match() -> void:
-	if duel.running and duel.result == "":
+	if duel.solo and duel.result != "":
+		duel.stop()
+		note("Đã về bãi tập" + (", hai bạn vẫn ở chung phòng" if net.linked() else ""))
+	elif duel.running and duel.result == "":
 		duel.stop()
 		note("Đã thoát trận, về bãi tập")
 	else:
@@ -107,7 +127,7 @@ func next_quality() -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if panel != null and panel.visible:
+	if (panel != null and panel.visible) or (room != null and room.visible):
 		if e is InputEventScreenTouch and not e.pressed:
 			_up(e.index)                 # nhấc ngón lúc bảng đang mở: vẫn phải thả cần và nút
 		return
@@ -125,8 +145,15 @@ func _down(id: int, p: Vector2) -> void:
 	if _quality_rect().has_point(p):
 		next_quality()
 		return
-	if _match_rect().has_point(p) or (duel.result != "" and Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60).has_point(p)):
+	if duel.result != "" and Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60).has_point(p):
+		again()
+		return
+	if _match_rect().has_point(p):
 		toggle_match()
+		return
+	if _friend_rect().has_point(p) and room != null and not duel.running:
+		room.toggle()
+		get_viewport().set_input_as_handled()
 		return
 	if _panel_rect().has_point(p):
 		panel.toggle()
@@ -200,7 +227,7 @@ func _process(dt: float) -> void:
 func _look_for_bots() -> void:
 	_see.clear()
 	var space := rig.get_world_3d().direct_space_state
-	for b in duel.bots:
+	for b: Player in duel.foes():
 		if b.alive() and b.global_position.distance_to(rig.cam.global_position) < (6.0 if player.blind_t > 0.0 else 60.0) and space.intersect_ray(PhysicsRayQueryParameters3D.create(rig.cam.global_position, b.aim() + Vector3.UP * 0.4, 1)).is_empty() or (b.alive() and b.seen_t > 0.0):
 			_see[b] = true
 
@@ -260,10 +287,14 @@ func _draw() -> void:
 	_text(Vector2(20, 34), "%d hình/giây" % Engine.get_frames_per_second(), 16, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 	var g := _match_rect()
 	draw_style_box(_box(), g)
-	_text(g.get_center() + Vector2(0, 6), ("Thoát trận" if duel.running and duel.result == "" else "Đấu với bot") + ("" if touch_mode else "  (B)"), 16, Color(1, 0.90, 0.68, 0.95))
+	_text(g.get_center() + Vector2(0, 6), ("Thoát trận" if duel.running and duel.result == "" else ("Về bãi tập" if duel.solo else "Đấu với bot")) + ("" if touch_mode else "  (B)"), 16, Color(1, 0.90, 0.68, 0.95))
 	var w := _panel_rect()
 	draw_style_box(_box(), w)
 	_text(w.get_center() + Vector2(0, 6), "Chọn chiêu" + ("" if touch_mode else "  (Tab)"), 16, Color(1, 0.90, 0.68, 0.95))
+	if room != null and not duel.running:
+		var fr := _friend_rect()
+		draw_style_box(_box(), fr)
+		_text(fr.get_center() + Vector2(0, 6), ("Phòng đấu" if net.linked() else ("Phòng " + net.code if net.state == Mang.OPEN else "Đấu với bạn")) + ("" if touch_mode else "  (P)"), 16, Color(1, 0.90, 0.68, 0.95))
 	if _note_t > 0.0 and duel.wait <= 0.0 and player.arena.shout.is_empty():
 		_text(Vector2(size.x / 2, 130), _note, 24, Color(1, 0.92, 0.75, minf(_note_t * 2.0, 1.0)))
 
@@ -361,7 +392,7 @@ func _draw_match() -> void:
 	for k in _see:
 		if not is_instance_valid(k):
 			continue
-		var b: Bot = k
+		var b: Player = k
 		if not b.alive() or rig.cam.is_position_behind(b.aim()):
 			continue
 		var p := rig.cam.unproject_position(b.global_position + Vector3(0, 2.25, 0)) * size / get_viewport_rect().size
@@ -376,20 +407,30 @@ func _draw_match() -> void:
 		if b.shield > 0.0:
 			draw_rect(Rect2(p.x - 34, p.y + 8, 68.0 * minf(b.shield / Spells.SHIELD, 1.0), 3), Color(1.0, 0.82, 0.48))
 		_bar(Rect2(p.x - 34, p.y, 68, 6), b.hp / Player.MAX_HP, b.hp / Player.MAX_HP, Color(0.90, 0.32, 0.26))
-	_text(Vector2(size.x / 2, 40), "Còn %d người   ·   Hạ %d" % [duel.left(), duel.kills], 20, Color(1, 0.94, 0.80))
+	if duel.solo:
+		var r := duel.rival
+		_text(Vector2(size.x / 2, 34), "Đối thủ   %d" % ceili(r.hp) + ("  +%d" % ceili(r.shield) if r.shield > 0.0 else ""), 18, Color(1, 0.86, 0.80))
+		_bar(Rect2(size.x / 2 - 150, 44, 300, 10), r.hp / Player.MAX_HP, r.hp / Player.MAX_HP, Color(0.90, 0.32, 0.26))
+		var weak := net.quiet > 0.8
+		_text(Vector2(size.x / 2, 76), "Mạng đang chập chờn" if weak else "Trễ %d ms" % net.ping, 14, Color(1.0, 0.66, 0.50) if weak else Color(1, 1, 1, 0.55))
+	else:
+		_text(Vector2(size.x / 2, 40), "Còn %d người   ·   Hạ %d" % [duel.left(), duel.kills], 20, Color(1, 0.94, 0.80))
 	for i in duel.feed.size():
 		var f: Array = duel.feed[i]
 		_text(Vector2(20, 66 + i * 24), f[0], 16, Color(1, 1, 1, minf(f[1], 1.0) * 0.9), HORIZONTAL_ALIGNMENT_LEFT)
 	if duel.wait > 0.0:
 		_text(Vector2(size.x / 2, size.y * 0.40), str(ceili(duel.wait)), 90, GOLD)
-		_text(Vector2(size.x / 2, size.y * 0.40 + 44), "Ai trụ lại cuối cùng thì thắng", 22, Color.WHITE)
+		_text(Vector2(size.x / 2, size.y * 0.40 + 44), "Hạ đối thủ trước thì thắng" if duel.solo else "Ai trụ lại cuối cùng thì thắng", 22, Color.WHITE)
 	if duel.result != "":
 		draw_rect(Rect2(0, size.y * 0.30, size.x, size.y * 0.32), Color(0.03, 0.04, 0.06, 0.62))
-		_text(Vector2(size.x / 2, size.y * 0.42), "Thắng trận" if not player.dead else "Bại trận", 58, GOLD if not player.dead else Color(0.85, 0.80, 0.78))
+		_text(Vector2(size.x / 2, size.y * 0.42), "Hòa" if duel.solo and duel.outcome == 0 else ("Thắng trận" if duel.won() else "Bại trận"), 58, GOLD if duel.won() else Color(0.85, 0.80, 0.78))
 		_text(Vector2(size.x / 2, size.y * 0.42 + 38), duel.result, 22, Color.WHITE)
-		var again := Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60)
-		draw_style_box(_box(), again)
-		_text(again.get_center() + Vector2(0, 8), "Đấu lại" + ("" if touch_mode else "  (B)"), 24, GOLD)
+		var again_box := Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60)
+		draw_style_box(_box(), again_box)
+		var t := "Đấu lại" + ("" if touch_mode else "  (Enter)")
+		if duel.solo:
+			t = "Về bãi tập" if not net.linked() else ("Chờ đối thủ..." if net.ready_me else ("Đấu lại (họ đã sẵn sàng)" if net.ready_you else t))
+		_text(again_box.get_center() + Vector2(0, 8), t, 24 if t.length() < 20 else 18, GOLD)
 
 
 ## Một chiêu trúng từ hai người trở lên thì báo giữa màn hình.

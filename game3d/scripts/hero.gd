@@ -34,6 +34,9 @@ var _rate := 1.0
 var _full_rate := 1.0
 var _bank := Vector2.ZERO
 var _last_yaw := 0.0
+signal cue(kind: StringName, args: Array)      # vừa đổi động tác, để máy bên kia diễn theo
+var held := false                 # bóng của đối thủ: chỉ nghe play(), chiêu thức ở máy này không đổi được động tác
+var _in := false
 
 
 func _ready() -> void:
@@ -166,8 +169,41 @@ func _shot(fade_in: float, fade_out: float) -> AnimationNodeOneShot:
 	return o
 
 
+## Có được đổi động tác không. Lệnh gọi lồng trong một động tác khác thì không báo thêm lần nữa.
+func _may(kind: StringName, args: Array) -> bool:
+	if _in:
+		return true
+	if held:
+		return false
+	cue.emit(kind, args)
+	return true
+
+
+const CUES := {"act": 2, "full": 2, "slash": 2, "flash": 0, "collapse": 0, "rise": 0, "fly": 1, "stop_act": 0, "stop_full": 0}
+
+## Diễn động tác do máy bên kia báo sang.
+func play(kind: String, args: Array) -> void:
+	if CUES.get(kind, -1) != args.size():
+		return
+	match kind:
+		"act", "full":
+			if not args[0] is String or not _ap.has_animation(args[0]) or not args[1] is float:
+				return
+		"slash":
+			if not args[0] is int or args[0] < 0 or args[0] > 2 or not args[1] is bool:
+				return
+		"fly":
+			if not args[0] is bool:
+				return
+	_in = true
+	callv(kind, args)
+	_in = false
+
+
 ## Ra đòn bằng thân trên, chân vẫn chạy.
 func act(clip: String, rate := 1.0) -> void:
+	if not _may(&"act", [clip, rate]):
+		return
 	_act.use_custom_timeline = false
 	_rate = rate
 	_act.animation = clip
@@ -177,6 +213,8 @@ func act(clip: String, rate := 1.0) -> void:
 
 ## Động tác toàn thân: nhảy, tiếp đất, lướt.
 func full(clip: String, rate := 1.0) -> void:
+	if not _may(&"full", [clip, rate]):
+		return
 	_full.use_custom_timeline = false
 	_full_rate = rate
 	_full.animation = clip
@@ -187,18 +225,24 @@ func full(clip: String, rate := 1.0) -> void:
 ## Một nhát trong chuỗi chém. Đứng yên thì cả người xoay theo, đang chạy thì chỉ thân trên. Trả về thời điểm trúng.
 func slash(i: int, moving: bool) -> float:
 	var c: Array = COMBO[i]
+	var hit: float = ((c[4] + c[5]) * 0.5 - c[1]) / c[3]
+	if not _may(&"slash", [i, moving]):
+		return hit
+	var was := _in
+	_in = true
 	if moving:
 		act(c[0], c[3])
 	else:
 		stop_act()
 		full(c[0], c[3])
+	_in = was
 	var node := _act if moving else _full
 	node.use_custom_timeline = true
 	node.stretch_time_scale = false
 	node.start_offset = c[1]
 	node.timeline_length = c[2]
 	_arc_t[i] = -(c[4] - c[1]) / c[3]
-	return ((c[4] + c[5]) * 0.5 - c[1]) / c[3]
+	return hit
 
 
 ## Khựng lại một nhịp khi chém trúng để thấy lực.
@@ -213,15 +257,21 @@ func dye(c: Color) -> void:
 
 
 func flash() -> void:
+	if not _may(&"flash", []):
+		return
 	_flash = 1.0
 
 
 func collapse() -> void:
+	if not _may(&"collapse", []):
+		return
 	tree.active = false
 	_ap.play("Death01", 0.12, 1.3)
 
 
 func rise() -> void:
+	if not _may(&"rise", []):
+		return
 	if not tree.active:
 		_ap.stop()
 		tree.active = true
@@ -230,6 +280,8 @@ func rise() -> void:
 
 
 func fly(on: bool) -> void:
+	if not _may(&"fly", [on]):
+		return
 	_flying = on
 	if on:
 		stop_act()
@@ -237,10 +289,14 @@ func fly(on: bool) -> void:
 
 
 func stop_act() -> void:
+	if not _may(&"stop_act", []):
+		return
 	tree.set("parameters/act/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 
 func stop_full() -> void:
+	if not _may(&"stop_full", []):
+		return
 	tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 

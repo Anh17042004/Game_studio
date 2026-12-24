@@ -7,6 +7,8 @@ var rig := CameraRig.new()
 var hud := Hud.new()
 var duel := Match.new()
 var panel := BangChieu.new()
+var net := Mang.new()
+var room := BangPhong.new()
 const SAVE := "user://cai_dat.cfg"
 const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap"}
 
@@ -25,7 +27,11 @@ func _ready() -> void:
 	rig.snap()
 	duel.arena = arena
 	duel.player = player
+	duel.net = net
+	net.duel = duel
+	net.player = player
 	add_child(duel)
+	add_child(net)
 	hud.duel = duel
 	hud.player = player
 	hud.rig = rig
@@ -37,6 +43,12 @@ func _ready() -> void:
 	panel.hud = hud
 	hud.panel = panel
 	layer.add_child(panel)
+	room.net = net
+	room.hud = hud
+	room.player = player
+	hud.room = room
+	hud.net = net
+	layer.add_child(room)
 	add_child(layer)
 	if OS.has_feature("mobile"):
 		hud.quality = 0
@@ -48,7 +60,7 @@ func _ready() -> void:
 		saved.save(SAVE))
 	arena.quality(hud.quality)
 	if not hud.touch_mode:
-		hud.note("Bấm Tab để mở bảng chọn chiêu, bấm B để đấu với 5 tu sĩ", 5.0)
+		hud.note("Bấm Tab để mở bảng chọn chiêu, bấm B để đấu với 5 tu sĩ, bấm P để đấu với bạn", 5.0)
 
 
 ## Cửa sổ thường và toàn màn hình. Chạy lồng trong Godot thì cửa sổ thuộc về Godot, không tự phóng được.
@@ -62,8 +74,11 @@ func _full_screen() -> void:
 
 ## Nút quay lại của điện thoại: đóng bảng chiêu, không thoát game giữa trận.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and panel.visible:
-		panel.toggle()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if panel.visible:
+			panel.toggle()
+		elif room.visible:
+			room.toggle()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -72,7 +87,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.release_jump()
 		if not e.pressed and KEYS.has(e.keycode):
 			player.release(KEYS[e.keycode])
-		if e.pressed and e.keycode == KEY_TAB:
+		if room.visible:
+			if e.pressed:
+				room.key(e)
+		elif e.pressed and e.keycode == KEY_TAB:
 			panel.toggle()
 		elif panel.visible:
 			if e.pressed and e.keycode == KEY_ESCAPE:
@@ -88,6 +106,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.hold_attack = false
 		elif e.pressed and e.keycode == KEY_B:
 			hud.toggle_match()
+		elif e.pressed and e.keycode == KEY_P and not duel.running:
+			room.toggle()
+		elif e.pressed and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER) and duel.result != "":
+			hud.again()
 		elif e.pressed and e.keycode == KEY_F1:
 			hud.next_quality()
 		elif e.pressed and e.keycode == KEY_F11:

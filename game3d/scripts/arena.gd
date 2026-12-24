@@ -644,6 +644,23 @@ func _sparks(at: Vector3, dir: Vector3, c: Color, n: int, force: float) -> void:
 		_dot(at, v, randf_range(0.22, 0.5), randf_range(0.05, 0.13), c, 3.5, -0.1)
 
 
+var wire: Mang                     # đang đấu qua mạng thì có, để báo đòn của mình sang máy kia
+
+func tell(by: Player, kind: String, args: Array) -> void:
+	if wire != null and by == me:
+		wire.tell(kind, args)
+
+
+## Người thật điều khiển: mình, hoặc đối thủ ở máy bên kia.
+func human(by: Node3D) -> bool:
+	return by == me or by is Khach
+
+
+## Mã mục tiêu gửi sang máy kia: 0 không có, 1 là đối thủ, 2 là khôi lỗi của họ.
+func whom(t: Node3D) -> int:
+	return 0 if t == null else (2 if t is Phap.Puppet else 1)
+
+
 ## Chính mình hoặc khôi lỗi của mình.
 func mine(d: Node3D, by: Node3D) -> bool:
 	return d == by or (d is Phap.Puppet and (d as Phap.Puppet).lord == by)
@@ -986,22 +1003,30 @@ func _hit(d: Node3D, s: Dictionary) -> bool:
 	elif not s["quiet"]:
 		sound("strike" if s["heavy"] else "hit", at)
 		_quake(at, 0.4 if s["heavy"] else 0.12)
-	if s["by"] != me and d != me:
-		return true                         # đòn của người khác thì không hiện số
+	if d is Khach or (s["by"] != me and d != me):
+		return true                         # đòn của người khác thì không hiện số; đối thủ qua mạng thì chờ máy họ báo
+	var tint: Color = s["tint"] if s.has("tint") else Color(1.0, 0.82, 0.45) if not _cool(s) else Color(0.75, 0.90, 1.0)
+	if s["by"] is Khach:
+		tell(me, "trung", [dmg, tint, bool(s.get("heavy", false)), bool(s.get("quiet", false))])
+	number(d, dmg, Color(1.0, 0.36, 0.30) if d == me else tint, s.get("heavy", false), s.get("quiet", false))
+	return true
+
+
+## Con số sát thương bay lên từ người trúng đòn.
+func number(d: Node3D, dmg: float, tint: Color, heavy: bool, quiet: bool) -> void:
 	var l := Label3D.new()
 	l.text = str(roundi(dmg))
 	l.font = preload("res://fonts/BeVietnamPro-SemiBold.ttf")
-	l.font_size = 78 if s.get("heavy", false) else (42 if s.get("quiet", false) else 54)
+	l.font_size = 78 if heavy else (42 if quiet else 54)
 	l.pixel_size = 0.005
 	l.outline_size = 14
-	l.modulate = Color(1.0, 0.36, 0.30) if d == me else s["tint"] if s.has("tint") else Color(1.0, 0.82, 0.45) if not _cool(s) else Color(0.75, 0.90, 1.0)
+	l.modulate = tint
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(l)
 	l.global_position = d.aim() + Vector3(randf_range(-0.35, 0.35), 0.75, 0)
 	_fx.append({"kind": "text", "node": l, "t": 0.0, "life": 0.85})
-	return true
 
 
 func _burst(at: Vector3, s: Dictionary) -> void:

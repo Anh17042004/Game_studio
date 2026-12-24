@@ -63,17 +63,31 @@ static func partner(id: StringName) -> Array:
 
 ## Người chơi tung chiêu đi qua đây: đúng cặp, đúng lúc thì đổi thành hợp kỹ.
 func play(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
+	var fuse := waiting(by, id)
+	var much := 1.0
+	if fuse:
+		much = 1.0 if early(by, last[by.get_instance_id()]) else LATE
+		id = partner(id)[1]
+	var luck := randi_range(1, 0x7ffffff) if arena.wire != null and by == arena.me else 0
+	arena.tell(by, "chieu", [id, fuse, much, luck, by.global_position, dir, by.face, by.rig.yaw, by.rig.pitch, arena.whom(t)])
+	perform(id, by, dir, t, fuse, much, luck)
+
+
+## Tung thật. luck khác 0 thì hai máy gieo cùng một hạt, để sao rơi, sét đánh cùng chỗ.
+func perform(id: StringName, by: Player, dir: Vector3, t: Node3D, fuse := false, much := 1.0, luck := 0) -> void:
 	var key := by.get_instance_id()
-	if waiting(by, id):
-		var was: Dictionary = last[key]
+	if fuse:
+		if last.has(key):
+			s.dissolve(last[key]["act"])
 		last.erase(key)
-		force = 1.0 if early(by, was) else LATE
-		s.dissolve(was["act"])
-		s.cast(partner(id)[1], by, dir, t)
-		force = 1.0
-		return
+	if luck != 0:
+		seed(luck)
+	force = much
 	s.cast(id, by, dir, t)
-	if Spells.LIST[id].has("ult"):
+	force = 1.0
+	if luck != 0:
+		randomize()
+	if not fuse and Spells.LIST[id].has("ult"):
 		last[key] = {"id": id, "t": s._now, "act": s.act}
 
 

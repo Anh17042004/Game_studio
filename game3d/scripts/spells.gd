@@ -755,7 +755,8 @@ func _kim_sword(by: Player, dir0: Vector3, t: Node3D, off: Vector3, wait: float)
 			arena.sound("sword", hold.position, 1.15)
 		m["fly"] += dt
 		if s["hit"].is_empty():
-			dir = _toward(dir, hold.position, m["to"], 9.0, dt)
+			var near: float = hold.position.distance_to(m["to"].aim()) if is_instance_valid(m["to"]) else 20.0
+			dir = _toward(dir, hold.position, m["to"], maxf(9.0, 150.0 / maxf(near, 1.0)), dt)      # địch sát mặt thì bẻ gắt, không bay trượt qua hai bên
 			m["dir"] = dir
 		var step := dir * 38.0 * dt
 		_danger(s, hold.position, dir, 38.0, 1.5)
@@ -1224,12 +1225,12 @@ func _lock(by: Player, t: Node3D, long: float) -> void:
 	if by == arena.me:
 		lock = {"to": t, "till": _now + long, "from": _now}
 	if t is Player:
-		(t as Player).pin(long * (1.0 if by == arena.me else 0.5))
+		(t as Player).pin(long * (1.0 if arena.human(by) else 0.5))
 
 
 ## Chỗ mục tiêu sắp tới: chỉ người chơi được đón đầu.
 func _ahead(by: Player, t: Node3D, sec := 0.3) -> Vector3:
-	if aid and by == arena.me and t is Player:
+	if aid and arena.human(by) and t is Player:
 		return t.global_position + (t as Player).velocity.limit_length(Player.RUN) * sec
 	return t.global_position
 

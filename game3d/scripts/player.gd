@@ -116,6 +116,15 @@ func alive() -> bool:
 	return not dead
 
 
+## Vận tốc thật và đang chạm đất không. Bóng của đối thủ lấy theo tin báo nên làm lại hai hàm này.
+func pace() -> Vector3:
+	return get_real_velocity()
+
+
+func grounded() -> bool:
+	return is_on_floor()
+
+
 ## Trả về false nếu né được (đang lướt) hoặc đã gục.
 func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 	if dead or _dash_t > 0.0:
@@ -608,8 +617,8 @@ func _physics_process(dt: float) -> void:
 		_lunge_t = 0.0
 		if titan_t > 0.0:
 			hero.full("Giam", 2.4)
-			arena.spells.than._impact(self, global_position, 8.5, 32.0, 1.8)
-			arena.spells._wave(self, &"phap_thien", global_position, 14.0, 20.0)
+			arena.tell(self, "giam_troi", [global_position])
+			_leap_down(global_position)
 	if flying:
 		_soar(dt)
 	elif _lunge_t > 0.0:
@@ -681,6 +690,11 @@ func _physics_process(dt: float) -> void:
 			_release(p)
 
 
+func _leap_down(at: Vector3) -> void:
+	arena.spells.than._impact(self, at, 8.5, 32.0, 1.8)
+	arena.spells._wave(self, &"phap_thien", at, 14.0, 20.0)
+
+
 ## Ngự kiếm: đẩy cần theo hướng nhìn, ngước camera lên thì bay lên, giữ Nhảy để lên thẳng.
 func _soar(dt: float) -> void:
 	_fly_t += dt
@@ -712,17 +726,27 @@ func _release(p: Array) -> void:
 	var dir: Vector3 = _aim_dir
 	if t != null:
 		dir = (t.aim() - h).normalized()
-	match p[1]:
+	if p[1] == &"spell":
+		arena.spells.hop.play(p[3], self, dir, t)
+		return
+	var step := int(p[3]) if p.size() > 3 else 0
+	var close: bool = p[4] if p.size() > 4 else false
+	arena.tell(self, "don", [global_position, face, p[1], h, dir, step, close, arena.whom(t)])
+	_deal(p[1], h, dir, step, close, t, MELEE)
+
+
+## Đòn đánh thường bay ra: chém, chưởng, hoặc cú nện của thân khổng lồ.
+func _deal(kind: StringName, h: Vector3, dir: Vector3, step: int, close: bool, t: Node3D, reach: float) -> void:
+	match kind:
 		&"slash":
 			var flat := Vector3(sin(face), 0, cos(face))
-			var n := arena.melee(global_position + Vector3.UP, flat, MELEE, [12.0, 12.0, 24.0][p[3]], p[3], self)
+			var n := arena.melee(global_position + Vector3.UP, flat, reach, [12.0, 12.0, 24.0][step], step, self)
 			if n > 0:
-				hero.hitstop(0.10 if p[3] == 2 else 0.055)
-			if not p[4] or p[3] == 2:
-				arena.shoot(self, &"wave", global_position + Vector3(0, 1.15, 0) + flat * 1.2, dir if not p[4] else flat, t if n == 0 else null, [0.35, -0.35, 1.45][p[3]])
+				hero.hitstop(0.10 if step == 2 else 0.055)
+			if not close or step == 2:
+				arena.shoot(self, &"wave", global_position + Vector3(0, 1.15, 0) + flat * 1.2, dir if not close else flat, t if n == 0 else null, [0.35, -0.35, 1.45][step])
 		&"attack": arena.shoot(self, &"palm", h + dir * 0.4, dir, t)
-		&"titan": arena.spells.than.smash(self, Vector3(sin(face), 0, cos(face)), p[3], t)
-		&"spell": arena.spells.hop.play(p[3], self, dir, t)
+		&"titan": arena.spells.than.smash(self, Vector3(sin(face), 0, cos(face)), step > 0, t)
 
 
 func _process(dt: float) -> void:
@@ -731,7 +755,7 @@ func _process(dt: float) -> void:
 		return
 	if titan_t > 0.0 or big > 1.0:
 		_grow(dt)
-	hero.drive((get_real_velocity() if _dash_t <= 0.0 else velocity) / lerpf(1.0, big, 0.40), is_on_floor() or _coyote > 0.0 or flying, dt)
+	hero.drive((pace() if _dash_t <= 0.0 else velocity) / lerpf(1.0, big, 0.40), grounded() or _coyote > 0.0 or flying, dt)
 
 
 ## Thân lớn dần, camera lùi theo, mỗi bước chân rung đất.
@@ -741,8 +765,8 @@ func _grow(dt: float) -> void:
 	var k := (big - 1.0) / (TITAN - 1.0)
 	hero.scale = Vector3.ONE * lerpf(1.0, TITAN, smoothstep(0.0, 1.0, k))
 	rig.tall = smoothstep(0.0, 1.0, k)
-	var v := get_real_velocity()
-	if k > 0.9 and is_on_floor() and Vector2(v.x, v.z).length() > 2.0:
+	var v := pace()
+	if k > 0.9 and grounded() and Vector2(v.x, v.z).length() > 2.0:
 		_stride += Vector2(v.x, v.z).length() * dt
 		if _stride > 6.4:
 			_stride = 0.0

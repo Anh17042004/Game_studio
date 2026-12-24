@@ -1,6 +1,6 @@
 # Bí Cảnh Tranh Phong (tên tạm)
 
-Game sinh tồn tiên hiệp 3D góc nhìn sau lưng, làm bằng Godot 4.8. Người chơi nhặt pháp bảo, ghép chiêu, triệu hồi thần thú và đấu với bot. Bản đầu chơi offline, hướng tới Android.
+Game sinh tồn tiên hiệp 3D góc nhìn sau lưng, làm bằng Godot 4.8. Người chơi nhặt pháp bảo, ghép chiêu, triệu hồi thần thú và đấu với bot. Chơi offline với bot, hoặc đấu tay đôi với bạn chung wifi. Hướng tới Android.
 
 Hiện có sân tập 3D với các chiêu thức, tuyệt kỹ và bot. Trận đấu đầy đủ (nhặt đồ, vòng bo, đột phá) chưa làm trong bản 3D.
 
@@ -37,6 +37,7 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Đổi qua lại giữa hai bộ chiêu | X |
 | Hợp kỹ | Tung R, bấm X, tung R lần nữa trong 6 giây. Hiện có 17 cặp, xem bảng trong thiet_ke/NGU_HANH_VA_CHIEU_THUC.md mục Hợp kỹ |
 | Đấu với 5 tu sĩ do máy điều khiển | B |
+| Đấu tay đôi với bạn chung wifi | P: một người Tạo phòng, người kia nhập mã năm số, cả hai bấm Sẵn sàng. Điện thoại và Windows đấu được với nhau, hai máy phải cùng bản |
 | Đổi mức đồ họa | F1 |
 | Toàn màn hình (khi game chạy ở cửa sổ riêng) | F11 |
 | Hiện lại con trỏ chuột | Esc |

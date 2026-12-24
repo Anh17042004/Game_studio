@@ -21,6 +21,12 @@ var wait := 0.0
 var result := ""
 var kills := 0
 var time := 0.0
+var solo := false                  # đấu tay đôi với người thật ở máy khác
+var rival: Khach
+var net: Mang
+var outcome := 0                   # đấu tay đôi: 1 thắng, 0 hòa, -1 thua
+var _down := [false, false]        # mình gục, đối thủ gục
+var _judge := -1.0
 
 
 func start() -> void:
@@ -61,6 +67,83 @@ func start() -> void:
 	changed.emit()
 
 
+## Vào trận tay đôi. Hai máy cùng gọi, chủ phòng đứng phía nam, khách đứng phía bắc.
+func start_solo() -> void:
+	stop()
+	running = true
+	solo = true
+	wait = 3.0
+	kills = 0
+	time = 0.0
+	outcome = 0
+	_down = [false, false]
+	_judge = -1.0
+	arena.training(false)
+	var side := 1.0 if net.host else -1.0
+	player.revive(Vector3(0, arena.height(0, RING * side) + 0.1, RING * side), PI if net.host else 0.0)
+	player.rig.yaw = 0.0 if net.host else PI
+	player.rig.snap()
+	player.cd[&"skill3"] = 12.0
+	rival = Khach.new()
+	rival.arena = arena
+	rival.robe = ROBES[0]
+	rival.face = 0.0 if net.host else PI
+	rival.position = Vector3(0, arena.height(0, -RING * side) + 0.1, -RING * side)
+	rival.fallen.connect(_fallen)
+	arena.add_child(rival)
+	arena.targets.append(player)
+	arena.targets.append(rival)
+	arena.wire = net
+	player.hero.cue.connect(_cue)
+	changed.emit()
+
+
+func _cue(kind: StringName, args: Array) -> void:
+	net.tell("dong_tac", [kind, args])
+
+
+## Tin trong trận từ máy đối thủ.
+func hear(kind: String, a: Array) -> void:
+	if not solo or rival == null:
+		return
+	match kind:
+		"chet":
+			if not rival.dead:
+				rival.hp = 0.0
+				rival._die(player)
+		"xong":
+			if not net.host and Mang.fit(a, "i"):
+				_finish(-clampi(a[0], -1, 1))
+		"bo": _finish(1, "Đối thủ đã bỏ cuộc")
+		_: rival.hear(kind, a)
+
+
+func rival_left() -> void:
+	if solo:
+		_finish(1, "Đối thủ mất kết nối")
+		arena.wire = null
+
+
+func _finish(o: int, why := "") -> void:
+	if not running or result != "":
+		return
+	outcome = o
+	result = why if why != "" else ["Đối thủ còn trụ lại", "Cả hai cùng gục", "Đã hạ đối thủ sau %d giây" % roundi(time)][o + 1]
+	arena.live = false
+	if o < 0:
+		arena.sound("fail", player.global_position)
+	changed.emit()
+
+
+func won() -> bool:
+	return outcome > 0 if solo else not player.dead
+
+
+## Những người đang đấu với mình.
+func foes() -> Array:
+	return ([rival] if rival != null else []) if solo else bots
+
+
 func _any(ult: bool, but: StringName) -> StringName:
 	var all := Spells.ORDER.filter(func(id: StringName) -> bool: return Spells.LIST[id].has("ult") == ult and id != but)
 	return all.pick_random()
@@ -68,6 +151,14 @@ func _any(ult: bool, but: StringName) -> StringName:
 
 ## Dọn trận, trả bãi tập về như cũ.
 func stop() -> void:
+	if solo:
+		if running and result == "":
+			net.tell("bo", [])
+		arena.wire = null
+		player.hero.cue.disconnect(_cue)
+		rival.queue_free()
+		rival = null
+		solo = false
 	arena.live = false
 	running = false
 	result = ""
@@ -84,7 +175,7 @@ func stop() -> void:
 
 func left() -> int:
 	var n := 0 if player.dead else 1
-	for b in bots:
+	for b: Player in foes():
 		n += int(b.alive())
 	return n
 
@@ -107,6 +198,12 @@ func _process(dt: float) -> void:
 			arena.sound("boom", player.global_position, 1.6)
 	else:
 		time += dt
+	if _judge >= 0.0:                   # chủ phòng chờ một chút xem hai người có gục cùng lúc không rồi mới phân xử
+		_judge -= dt
+		if _judge < 0.0 and result == "":
+			var o := 0 if _down[0] and _down[1] else (-1 if _down[0] else 1)
+			net.tell("xong", [o])
+			_finish(o)
 
 
 func _fallen(who: Player, by: Node3D) -> void:
@@ -114,6 +211,15 @@ func _fallen(who: Player, by: Node3D) -> void:
 	feed.append(["%s hạ %s" % [killer, who.title], 5.0])
 	if by == player:
 		kills += 1
+	if solo:
+		if running and result == "":
+			if who == player:
+				net.tell("chet", [])
+			_down[0 if who == player else 1] = true
+			if net.host and _judge < 0.0:
+				_judge = 0.4
+		changed.emit()
+		return
 	if not running or result != "":
 		return
 	if who == player:

@@ -277,7 +277,17 @@ func _charge(by: Player, e: Dictionary, st: Dictionary, slot: StringName, dir: V
 	if randf() < dt * (14.0 + 30.0 * st["c"]):                                   # bụi sao bốc lên quanh người niệm
 		var x := randf() * TAU
 		s.bit(4, by.global_position + Vector3(sin(x), 0.1, cos(x)) * randf_range(0.6, 1.9), Vector3(-sin(x) * 0.4, randf_range(1.6, 3.4), -cos(x) * 0.4), 1.2, 0.16, 0.02, Color(0.55, 0.80, 1.0), 0.3)
-	if lv > 0 and (now >= STEP[2] or (by.hold_b != slot and now >= by.niem)):
+	var loose := lv > 0 and (now >= STEP[2] or (by.hold_b != slot and now >= by.niem))
+	if by is Khach:                                                      # đối thủ qua mạng: chờ máy họ báo đã thả tay
+		var said: Array = (by as Khach).loosed
+		loose = not said.is_empty()
+		if loose:
+			lv = said[0]
+			st["lv"] = lv
+			st["at"] = said[1]
+			(by as Khach).loosed = []
+	if loose:
+		arena.tell(by, "tha", [lv, st["at"]])
 		st["go"] = now
 		by.charge = &""
 		by.cd[slot] = by.full_cd(slot)
@@ -293,6 +303,7 @@ func _charge(by: Player, e: Dictionary, st: Dictionary, slot: StringName, dir: V
 
 ## Bị hất ngã, bị hạ hoặc tự lướt đi: sao tan, chiêu hồi một phần.
 func _break(by: Player, e: Dictionary, st: Dictionary, slot: StringName) -> void:
+	arena.tell(by, "gay", [])
 	st["off"] = e["t"]
 	e["life"] = e["t"] + 0.55
 	if by.charge == slot:
