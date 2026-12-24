@@ -9,3 +9,11 @@ Hình, hiệu ứng và âm thanh của các chiêu: tự viết trong scripts/s
 Chiêu trong than_thong.gd, kiem_quyet.gd, vo.gd: tự viết; pháp thân và nắm đấm dựng từ nhân vật và tóc gốc Quaternius (CC0) cùng Bạch y
 Mặt chữ ấn assets/skill/an_mat.png: tools/nan_an.gd khắc từ chữ tiểu triện 番 羽 天 鎮 地 (tools/trien), Wikimedia Commons, phạm vi công cộng; hoa văn an_ben.svg tự vẽ
 Mây khối assets/env/may: tự tính bằng tools/nan_may.js
+Nhạc nền nhac/tinh.wav và nhac/chien.wav: "Lotus Pond" và "Dragon Dance" trong bộ Chinese Game Music của BiteMe Games (bitemegames.itch.io/chinese-game-music), giấy phép CC0 1.0, tải 24/12/2026; đã hạ xuống 16 bit 32 kHz bằng tools/nhac.js
+Tranh bí cảnh thiet_ke/bi_canh/*.png: tạo bằng Z-Image-Turbo (Apache 2.0), 25/12/2026
+assets/env/tex/la_ve.png: tự vẽ bằng mã (tools/ve_la.js), không lấy từ nguồn ngoài.
+
+assets/env/da/ (vách đá, đá tảng): nướng bằng tools/nuong_da.gd từ mẫu quét của Poly Haven, giấy phép CC0 (dùng thương mại được, không bắt ghi nguồn):
+  namaqualand_cliff_01, mountainside, rock_moss_set_01  (https://polyhaven.com/models)
+  vach_*_xa.res, vach_*_xa.jpg: bản nhẹ rút từ chính các khối trên bằng tools/nuong_da_xa.gd
+assets/env/tex/co_ve.png (khóm cỏ): tự vẽ bằng tools/ve_la.js

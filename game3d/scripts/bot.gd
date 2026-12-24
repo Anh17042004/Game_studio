@@ -25,6 +25,12 @@ var _dodge_t := -1.0
 var _dodge_dir := 1.0
 var _clear := true
 var _turn := 0.0
+var _want := Vector3.INF           # linh châu hoặc linh mạch đang đi tới
+var _pick := 0.0
+var _mark := Vector3.INF           # chỗ đứng lần xem trước, để biết mình có đang vướng không
+var _mark_n := 0
+var _detour := 0.0
+var _detour_t := 0.0
 
 
 func _init() -> void:
@@ -65,6 +71,8 @@ func _choose() -> void:
 				s += 16.0
 		if t == foe:
 			s -= 5.0
+		if t is Player and not (t as Player).kiep.is_empty() and skill > 0.35:
+			s -= 16.0                      # có người đang độ kiếp: tới phá
 		if s < best:
 			best = s
 			pick = t
@@ -76,6 +84,9 @@ func _think(dt: float) -> void:
 	if _refoe <= 0.0 or foe == null or not is_instance_valid(foe) or not foe.alive():
 		_refoe = randf_range(1.5, 3.0)
 		_choose()
+	if not kiep.is_empty():
+		wish = Vector2.ZERO
+		return
 	if foe == null:
 		wish = Vector2.ZERO
 		return
@@ -88,6 +99,14 @@ func _think(dt: float) -> void:
 		_side_t = randf_range(0.7, 2.0)
 		_side = -_side if randf() < 0.7 else _side
 	_flee -= dt
+	_pick -= dt
+	if _pick <= 0.0:
+		_pick = 0.3
+		if _cultivate(far):
+			return
+	if sit:
+		wish = Vector2.ZERO
+		return
 	_watch(dt)
 	_tick -= dt
 	if _tick <= 0.0:
@@ -98,11 +117,40 @@ func _think(dt: float) -> void:
 	_fight(far, dt)
 
 
+## Tu luyện: nhặt linh châu khi địch còn xa, đủ tu vi thì tìm chỗ vắng độ kiếp. Trả về true nếu vừa ngồi xuống hay bắt đầu độ kiếp.
+func _cultivate(far: float) -> bool:
+	_want = Vector3.INF
+	if realm < 0 or realm > 2:
+		return false
+	var tl := arena.tu
+	if sit:
+		if far < 11.0:
+			settle()
+		return false
+	if tl.full(self):
+		if far > 11.0 and hp > top * 0.45 and is_on_floor() and not flying:
+			press(&"thien")
+			return not kiep.is_empty()
+		if _flee < -6.0 and randf() < 0.12 + 0.25 * skill:
+			_flee = randf_range(2.0, 3.4)      # rút ra xa để độ kiếp
+		return false
+	if far > 14.0 and tl.at_well(self) and is_on_floor() and not flying:
+		press(&"thien")
+		return sit
+	if far > (9.0 if realm == 0 else 13.0) and _flee <= 0.0:
+		_want = tl.seek(self, 24.0)
+		if _want == Vector3.INF and far > 18.0:
+			for w in tl.wells:
+				if w.distance_to(global_position) < 26.0:
+					_want = w
+	return false
+
+
 ## Đi đâu: áp sát, vờn quanh hoặc rút lui, tránh vật cản trước mặt.
 func _steer(to: Vector3) -> void:
 	var far := Vector2(to.x, to.z).length()
 	var like := lerpf(2.4, 11.0, near)
-	if hp < MAX_HP * 0.3 and _flee < -9.0 and randf() < 0.25:
+	if hp < top * 0.3 and _flee < -9.0 and randf() < 0.25:
 		_flee = randf_range(1.8, 3.2)
 	var w: Vector2
 	if _flee > 0.0:
@@ -116,6 +164,9 @@ func _steer(to: Vector3) -> void:
 	sprint = far > like + 5.0 or _flee > 0.0
 	w = w.normalized()
 	var way := Basis(Vector3.UP, rig.yaw) * Vector3(w.x, 0, w.y)
+	if _want != Vector3.INF:
+		way = ((_want - global_position) * Vector3(1, 0, 1)).normalized()
+		sprint = true
 	var run := arena.spells.way_out(self)
 	if run != Vector3.ZERO:
 		way = run
@@ -132,6 +183,20 @@ func _steer(to: Vector3) -> void:
 			release_jump()
 	else:
 		_turn = 0.0
+	# đá thấp hơn tầm dò thì không thấy: muốn đi mà không nhích được là đang vướng, nhảy lên và đi vòng
+	_mark_n += 1
+	if _mark_n >= 5:
+		_mark_n = 0
+		if _mark.distance_to(global_position) < 0.6 and wish.length() > 0.5 and bound_t <= 0.0 and stun_t <= 0.0 and not flying:
+			_detour = (1.3 if randf() < 0.5 else -1.3) * randf_range(0.8, 1.3)
+			_detour_t = randf_range(0.7, 1.3)
+			if is_on_floor():
+				press(&"jump")
+				release_jump()
+		_mark = global_position
+	_detour_t -= 0.15
+	if _detour_t > 0.0:
+		way = way.rotated(Vector3.UP, _detour)
 	var l := way.rotated(Vector3.UP, -rig.yaw)
 	wish = Vector2(l.x, l.z)
 
@@ -146,7 +211,9 @@ func _soar_choice(to: Vector3) -> void:
 	if flying:
 		_fly_left -= 0.15
 		_hold = 1.0 if to.y > 1.5 or global_position.y - arena.height(global_position.x, global_position.z) < 2.5 else -1.0
-		if _fly_left <= 0.0:
+		if _fly_left <= 0.0 and not arena.solid(global_position):
+			_hold = 1.0                    # dưới chân là vực mây: bay tiếp, đừng đáp
+		elif _fly_left <= 0.0:
 			_hold = -1.0
 			_fly_wait = randf_range(7.0, 14.0)
 			_land()
@@ -188,7 +255,7 @@ func _fight(far: float, dt: float) -> void:
 		return
 	for b: StringName in slots:
 		var fit: Array = Spells.LIST[slots[b]]["bot"]
-		if cd[b] <= 0.0 and far >= fit[0] and far <= fit[1] and randf() < 0.38:
+		if cd[b] <= 0.0 and not locked(b) and far >= fit[0] and far <= fit[1] and randf() < 0.38:
 			niem = [1.0, 3.0, 3.0, 5.0].pick_random()
 			press(b)
 			_rest_t = _pause()

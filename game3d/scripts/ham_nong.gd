@@ -94,6 +94,24 @@ func run(main: Node3D, share: Callable) -> void:
 		i += TOGETHER
 		share.call(minf(i / float(ids.size()), 1.0))
 		await tree.process_frame
+	# ba lần độ kiếp và dấu hiệu cảnh giới quanh người
+	sp.clear()
+	arena.live = false
+	me.revive(Vector3(0, 0.1, 5), PI)
+	for g in 3:
+		arena.tu.set_realm(me, g)
+		arena.tu.begin(me)
+		var u := 0.0
+		while u < 8.0 and not sp._live.is_empty():
+			sp._process(STEP)
+			u += STEP
+			if _fresh():
+				await _draw(tree)
+		await tree.process_frame
+	me.look = 3
+	arena.tu._process(0.0)
+	if _fresh():
+		await _draw(tree)
 	# màn đấu chiêu: diễn trọn một lần hòa
 	sp.clear()
 	sp.clash.begin(me, foe, &"dai_nhat", &"huyet_nguyet", Vector3(0, 0, 30), Vector3(0, 0, -30), true)
@@ -103,6 +121,20 @@ func run(main: Node3D, share: Callable) -> void:
 		if _fresh():
 			await _draw(tree)
 	sp.clash.fresh()
+	# hình của từng tuyệt kỹ khi đấu chiêu
+	sp.clear()
+	for k: StringName in HinhDau.KIND:
+		var form := HinhDau.new(sp, k)
+		cam.global_transform = Transform3D(Basis.looking_at(Vector3(-1, -0.1, 0)), Vector3(62, 28, 0))
+		for j in 3:
+			form.pose({"tip": Vector3(0, 24, 0), "f": Vector3(0, 0, -1), "size": 12.0, "gap": 1.0, "fade": 1.0, "burn": 0.0, "pulse": 0.5, "tense": 0.5,
+				"go": j * 0.5, "hit": j == 2, "after": 0.0, "up": 1.0, "cam": 1.0, "dt": 0.1})
+			if _fresh():
+				await _draw(tree)
+		for n: Variant in form.nodes:
+			if is_instance_valid(n):
+				(n as Node).queue_free()
+		await tree.process_frame
 	main.rig.film_k = 0.0
 	# trả mọi thứ về như lúc vừa mở
 	sp.clear()

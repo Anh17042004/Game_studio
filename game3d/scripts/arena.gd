@@ -6,6 +6,10 @@ const ENV := "res://assets/env/"
 const SIZE := 240.0
 const CELL := 2.0
 const LIMIT := 74.0
+const NANG := 1.75                         # độ mạnh của nắng, của bóng râm và của sương xa
+const SHADE := 0.46
+const MIST := 1.15
+const PLAZA := 21.0                      # bán kính quảng trường lát đá
 
 signal hint(t: String)              # dòng nhắc giữa màn hình cho người chơi
 
@@ -19,9 +23,11 @@ var sun := DirectionalLight3D.new()
 var _dawn: DirectionalLight3D       # ánh sáng từ cổng trời, chỉ bật khi cần
 var env := Environment.new()
 var grass: Array[MultiMeshInstance3D] = []
+var leafy := []                       # [cụm cây, khối đủ lá]: đồ họa thấp đổi sang bản ít lá
 var grass_mat: ShaderMaterial
 var rig: CameraRig
 var spells := Spells.new()
+var tu := TuLuyen.new()
 var jades: Array[Jade] = []
 var _shots: Array[Dictionary] = []
 var _fx: Array[Dictionary] = []
@@ -35,6 +41,8 @@ var _palm: Mesh = load("res://assets/hero/palm.res")
 var _spirit: Array[ShaderMaterial] = []
 var _ring_mat := ShaderMaterial.new()
 var _ring_cool: ShaderMaterial
+var tien: TienCanh
+var veg: CayCo
 
 
 func _ready() -> void:
@@ -42,17 +50,23 @@ func _ready() -> void:
 	noise.seed = 5
 	noise.frequency = 0.018
 	noise.fractal_octaves = 4
+	tien = TienCanh.new(self)
 	_light()
-	_terrain()
-	_peaks()
-	_rocks()
-	_pines()
-	_grass()
-	_gate()
-	_props()
 	_effects()
 	spells.arena = self
 	add_child(spells)
+	add_child(tien)
+	veg = CayCo.new(self)
+	_terrain()
+	_props()
+	_rocks()
+	_pines()
+	_grass()
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("noise", spells._noise)
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sun", sun.global_basis.z.normalized())
+	tien.build()
+	spells.add_child(tu)
+	tu.setup(spells)
 	_jades()
 
 
@@ -78,29 +92,39 @@ func _pbr(n: String, tile: float, c := Color.WHITE) -> StandardMaterial3D:
 func _light() -> void:
 	var we := WorldEnvironment.new()
 	var sky := Sky.new()
-	var pm := PanoramaSkyMaterial.new()
-	pm.panorama = load(ENV + "sky/kloofendal_misty_morning_puresky.hdr")
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://shaders/troi.gdshader")
 	sky.sky_material = pm
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.44, 0.56, 0.86)          # bóng đổ ngả xanh lạnh
+	env.ambient_light_sky_contribution = 0.35
+	env.ambient_light_energy = SHADE
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 1.04
+	env.set("tonemap_agx_white", 5.0)                           # vùng sáng lên được trắng hẳn, không xỉn xám
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.70, 0.76, 0.82)
-	env.fog_light_energy = 0.9
-	env.fog_density = 0.0055
+	env.fog_light_color = Color(0.70, 0.78, 0.86)
+	env.fog_light_energy = MIST
+	env.fog_density = 0.0016
 	env.fog_sky_affect = 0.35
-	env.fog_sun_scatter = 0.25
-	env.fog_height = -2.0
+	env.fog_sun_scatter = 0.45
+	env.fog_height = -9.0
 	env.fog_height_density = 0.02
+	env.glow_enabled = true                                    # quầng sáng nhẹ, chỉ chỗ thật chói
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.15
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.09
+	env.adjustment_saturation = 1.10
 	we.environment = env
 	add_child(we)
-	sun.rotation = Vector3(-0.62, 0.75, 0)
-	sun.light_color = Color(1.0, 0.92, 0.80)
-	sun.light_energy = 1.05
+	sun.rotation = Vector3(-0.60, -1.30, 0)                     # nắng sớm chếch từ phía tây: mặt này ấm, mặt kia lạnh
+	sun.light_color = Color(1.0, 0.82, 0.58)
+	sun.light_energy = NANG
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 48.0
@@ -112,21 +136,36 @@ func _light() -> void:
 
 func height(x: float, z: float) -> float:
 	var r := Vector2(x, z).length()
+	if z < -70.0 and r > 74.5:
+		var o := tien.over(x, z)
+		if o > -100.0:
+			return o
 	var n := noise.get_noise_2d(x, z)
-	var h := (n * 5.0 + 0.6) * smoothstep(17.0, 42.0, r)
-	h += smoothstep(58.0, 96.0, r) * (24.0 + noise.get_noise_2d(x * 2.1 + 90.0, z * 2.1) * 26.0)
-	return h
+	var h := (n * 5.0 + 0.6) * smoothstep(PLAZA + 1.5, 44.0, r)
+	h *= lerpf(0.12, 1.0, smoothstep(3.0, 11.0, minf(absf(x), absf(z))))      # bốn con đường lát đá thoai thoải
+	return h - smoothstep(73.0, 82.0, r) * 0.9 + TienCanh.crag(x, z)
+
+
+## Dưới chân có đất đá, không phải vực mây.
+func solid(p: Vector3) -> bool:
+	return Vector2(p.x, p.z).length() < LIMIT + 1.0 or tien.over(p.x, p.z) > -100.0
+
+
+## Trần ngự kiếm: cao dần về phía Tiên Sơn để bay lên đảo được.
+func roof(x: float, z: float) -> float:
+	return maxf(height(x, z) + Player.CEILING, 52.0 * smoothstep(-56.0, -84.0, z))
 
 
 func _terrain() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/ground.gdshader")
 	_ground_mat = mat
-	for k: Array in [["grass", "leafy_grass"], ["dirt", "aerial_grass_rock"], ["rock", "cliff_side"], ["slab", "slab_tiles"]]:
-		mat.set_shader_parameter(k[0], _tex(k[1]))
+	mat.set_shader_parameter("grass", _tex("leafy_grass"))
+	mat.set_shader_parameter("dirt", _tex("aerial_grass_rock"))
+	mat.set_shader_parameter("slab", _tex("slab_tiles"))
+	mat.set_shader_parameter("noise", spells._noise)
+	mat.set_shader_parameter("cells", spells._cells)
 	mat.set_shader_parameter("cols", PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
-	mat.set_shader_parameter("rock_n", _tex("cliff_side", "nor_gl"))
-	mat.set_shader_parameter("slab_n", _tex("slab_tiles", "nor_gl"))
 	var body := StaticBody3D.new()
 	add_child(body)
 	var n := int(SIZE / CELL)
@@ -137,16 +176,28 @@ func _terrain() -> void:
 			var v := PackedVector3Array()
 			var nr := PackedVector3Array()
 			var idx := PackedInt32Array()
+			var out: Array[bool] = []
 			for j in m + 1:
 				for i in m + 1:
 					var x := (cx * m + i) * CELL - SIZE / 2
 					var z := (cz * m + j) * CELL - SIZE / 2
+					var ang := atan2(x, z)
+					var edge := TienCanh.rim(ang, noise)
+					out.append(Vector2(x, z).length() > edge)
+					if out[-1]:                    # mép vực: kéo điểm ngoài về đúng mép
+						x = sin(ang) * edge
+						z = cos(ang) * edge
 					v.append(Vector3(x, height(x, z), z))
 					nr.append(Vector3(height(x - 0.8, z) - height(x + 0.8, z), 1.6, height(x, z - 0.8) - height(x, z + 0.8)).normalized())
 			for j in m:
 				for i in m:
 					var a := j * (m + 1) + i
-					idx.append_array([a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1])
+					if not (out[a] and out[a + 1] and out[a + m + 1]):
+						idx.append_array([a, a + 1, a + m + 1])
+					if not (out[a + 1] and out[a + m + 2] and out[a + m + 1]):
+						idx.append_array([a + 1, a + m + 2, a + m + 1])
+			if idx.is_empty():
+				continue
 			var mesh := _mesh(v, nr, idx, mat)
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
@@ -173,182 +224,58 @@ func _mesh(v: PackedVector3Array, n: PackedVector3Array, idx: PackedInt32Array, 
 	return m
 
 
-## Núi đá dựng đứng trong sương, gộp thành một khối vẽ.
-func _peaks() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 17:
-		var a := TAU * k / 17.0 + rng.randf_range(-0.12, 0.12)
-		var d := rng.randf_range(125.0, 290.0)
-		var h := rng.randf_range(60.0, 130.0) * (0.7 + d / 420.0)
-		var w := rng.randf_range(13.0, 26.0) * (0.6 + d / 330.0)
-		var c := Vector3(sin(a) * d, -8.0, cos(a) * d)
-		var rows := []
-		for r in 19:
-			var t := r / 18.0
-			var row := PackedVector3Array()
-			for i in 24:
-				var b := TAU * i / 24.0
-				var q := Vector3(sin(b), 0, cos(b))
-				var s := noise.get_noise_3d(q.x * 34 + k * 77, t * 95.0, q.z * 34)
-				var s2 := noise.get_noise_3d(q.x * 110 + k * 31, t * 330.0, q.z * 110)
-				var rad := w * (1.18 - 0.42 * t + s * 0.62 + s2 * 0.22) * (1.0 - pow(maxf(t - 0.80, 0.0) / 0.20, 2.2) * 0.96)
-				row.append(c + q * rad + Vector3(0, h * t + s2 * 3.0, 0))
-			rows.append(row)
-		for r in 18:
-			for i in 24:
-				var j := (i + 1) % 24
-				st.set_smooth_group(0)
-				for p: Vector3 in [rows[r][i], rows[r + 1][i], rows[r][j], rows[r][j], rows[r + 1][i], rows[r + 1][j]]:
-					st.add_vertex(p)
-	st.generate_normals()
-	st.index()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/peak.gdshader")
-	m.set_shader_parameter("rock", _tex("rock_face_03"))
-	m.set_shader_parameter("grass", _tex("aerial_grass_rock"))
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-
-
+## Đá tảng rải rác: khối đẽo mảng lớn, rêu phủ mặt trên.
 func _rocks() -> void:
-	var src: Node = load(ENV + "rock_moss_set_01/rock_moss_set_01.gltf").instantiate()
-	var kinds := src.find_children("*", "MeshInstance3D", true, false)
-	var hulls := []
-	for i in kinds.size():
-		hulls.append(load(ENV + "rock_moss_set_01/va_cham_%d.res" % i))       # tính sẵn bằng tools/build_da.gd
+	var kinds := [veg.boulder(1), veg.boulder(2), veg.boulder(3), veg.boulder(4)]
+	var hulls := kinds.map(func(m: ArrayMesh) -> Shape3D: return m.create_convex_shape())
 	for i in 34:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(19.0, 68.0)
-		var s := rng.randf_range(0.5, 1.3) * (1.0 + smoothstep(35.0, 66.0, r) * 1.6)
-		var k: MeshInstance3D = kinds[i % kinds.size()]
+		var r := rng.randf_range(PLAZA + 6.0, 72.0)
+		var s := rng.randf_range(0.6, 1.4) * (1.0 + smoothstep(35.0, 66.0, r) * 1.5)
 		var x := sin(a) * r
 		var z := cos(a) * r
-		if absf(x) < 5.0 and z < 0.0:
+		if minf(absf(x), absf(z)) < 6.5 or tien.lane(x, z):
 			continue
 		var b := StaticBody3D.new()
-		b.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, height(x, z) - 0.18 * s, z))
+		b.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, height(x, z) - 0.25 * s, z))
 		var mi := MeshInstance3D.new()
-		mi.mesh = k.mesh
-		mi.lod_bias = 0.5
+		mi.mesh = kinds[i % 4]
+		mi.material_override = veg.rock
 		mi.visibility_range_end = 95.0
 		_stones.append(mi)
-		var skin := k.mesh.surface_get_material(0) as StandardMaterial3D
-		if skin != null and not _bumpy.has(skin):
-			_bumpy.append(skin)
 		var c := CollisionShape3D.new()
-		c.shape = hulls[i % kinds.size()]
+		c.shape = hulls[i % 4]
 		b.add_child(mi)
 		b.add_child(c)
 		add_child(b)
-	src.free()
 
 
 var _leaves: Array[ShaderMaterial] = []
-var _barks: Array[StandardMaterial3D] = []
+var _barks: Array[ShaderMaterial] = []
 
 ## Gió từ chỗ hai chiêu va nhau quật cây cỏ rạp ra ngoài.
 func blast(at: Vector3, k: float, now: float) -> void:
 	for m in _leaves:
 		m.set_shader_parameter("blast", Vector4(at.x, at.z, k, now))
 	for b in _barks:                   # thân cây sát ống kính cũng mờ đi
-		b.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if k > 0.0 else BaseMaterial3D.DISTANCE_FADE_DISABLED
+		b.set_shader_parameter("hide", 1.0 if k > 0.0 else 0.0)
 
 
-func _leaf(tex: String, tint: Color, gust: float, cut: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/leaf.gdshader")
-	m.set_shader_parameter("tex", load(ENV + "tex/%s.png" % tex))
-	m.set_shader_parameter("tint", tint)
-	m.set_shader_parameter("gust", gust)
-	m.set_shader_parameter("cut", cut)
-	_leaves.append(m)
-	return m
-
-
-## Thông dáng cổ thụ: thân cong, tán xếp tầng.
-func _pine_mesh(sd: int) -> ArrayMesh:
-	var g := RandomNumberGenerator.new()
-	g.seed = sd
-	var h := g.randf_range(7.5, 10.5)
-	var bend := Vector2.from_angle(g.randf() * TAU) * g.randf_range(0.5, 1.5)
-	var trunk := func(t: float) -> Vector3:
-		return Vector3(bend.x * sin(t * 2.6), h * t, bend.y * sin(t * 2.2 + 0.2))
-	var tv := PackedVector3Array(); var tn := PackedVector3Array(); var tu := PackedVector2Array(); var ti := PackedInt32Array()
-	var tube := func(pts: PackedVector3Array, r0: float, r1: float, seg: int) -> void:
-		var base := tv.size()
-		for i in pts.size():
-			var t := i / float(pts.size() - 1)
-			var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-			var u := d.cross(Vector3(0.31, 0.2, 0.93)).normalized()
-			var w := d.cross(u)
-			for s in seg + 1:
-				var a := TAU * s / seg
-				var o := u * cos(a) + w * sin(a)
-				tv.append(pts[i] + o * lerpf(r0, r1, t) * (1.0 + 0.12 * sin(a * 3.0 + i)))
-				tn.append(o)
-				tu.append(Vector2(s / float(seg) * 2.0, pts[i].y * 0.35 + t))
-		for i in pts.size() - 1:
-			for s in seg:
-				var q := base + i * (seg + 1) + s
-				ti.append_array([q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1])
-	var tp := PackedVector3Array()
-	for i in 9:
-		tp.append(trunk.call(i / 8.0) - Vector3(0, 0.4 if i == 0 else 0.0, 0))
-	tube.call(tp, 0.30, 0.06, 8)
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
-	for k in 13:
-		var t := lerpf(0.36, 1.0, k / 12.0)
-		var a := k * 2.4 + g.randf_range(-0.4, 0.4)
-		var root: Vector3 = trunk.call(t)
-		var l := lerpf(3.1, 0.7, pow(t, 1.4)) * g.randf_range(0.75, 1.15)
-		var dir := Vector3(sin(a), 0.10, cos(a))
-		var bp := PackedVector3Array()
-		for i in 4:
-			bp.append(root + dir * l * i / 3.0 + Vector3(0, 0.22 * sin(i * 1.4), 0))
-		tube.call(bp, 0.075 * (1.2 - t * 0.6), 0.02, 4)
-		for q in int(6 + l * 3.5):
-			var f := g.randf_range(0.30, 1.05)
-			var at := root + dir * l * f + Vector3(g.randf_range(-0.6, 0.6), g.randf_range(-0.05, 0.28), g.randf_range(-0.6, 0.6)) * (0.5 + f * 0.5)
-			var ca := a + g.randf_range(-1.3, 1.3)
-			var fwd := Vector3(sin(ca), g.randf_range(-0.05, 0.40), cos(ca)).normalized()
-			var side := fwd.cross(Vector3.UP).normalized().rotated(fwd, g.randf_range(-0.7, 0.7))
-			var s := g.randf_range(0.85, 1.35)
-			var b := v.size()
-			var sh := lerpf(0.55, 1.25, clampf((at.y - root.y + 0.15) / 0.45, 0.0, 1.0)) * g.randf_range(0.85, 1.1)
-			for e: Array in [[-0.5, 0.0], [0.5, 0.0], [0.5, 1.0], [-0.5, 1.0]]:
-				v.append(at + side * e[0] * s + fwd * (e[1] - 0.25) * s)
-				n.append((Vector3.UP * 0.9 + dir * 0.5 + fwd * 0.3).normalized())
-				u.append(Vector2(e[0] + 0.5, 1.0 - e[1]))
-				c.append(Color(0.4 + e[1] * 0.6, sh, 0))
-			ix.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
-	var bark := StandardMaterial3D.new()
-	bark.albedo_texture = _tex("bark_brown_02")
-	bark.normal_enabled = true
-	bark.normal_texture = _tex("bark_brown_02", "nor_gl")
-	bark.roughness = 0.95
-	bark.distance_fade_min_distance = 16.0
-	bark.distance_fade_max_distance = 17.0
-	_bumpy.append(bark)
-	_barks.append(bark)
-	var m := _mesh(tv, tn, ti, bark, tu)
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_NORMAL] = n
-	arr[Mesh.ARRAY_TEX_UV] = u
-	arr[Mesh.ARRAY_COLOR] = c
-	arr[Mesh.ARRAY_INDEX] = ix
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m.surface_set_material(1, _leaf("pine", Color(1.30, 1.45, 1.20), 0.10, 0.33))
-	return m
+## Máy quay lùi xa ngắm chiêu thì vén những tán cây nằm giữa ống kính và nhân vật.
+var _parted := false
+func part(eye: Vector3, watch: Vector3, k: float) -> void:
+	if k <= 0.0 and not _parted:
+		return
+	_parted = k > 0.0
+	for m in _leaves:
+		m.set_shader_parameter("eye", Vector4(eye.x, eye.y, eye.z, k))
+		m.set_shader_parameter("watch", watch)
+	for b in _barks:
+		b.set_shader_parameter("hide", 1.0 if k > 0.5 else 0.0)
 
 
 func _pines() -> void:
-	var spots := [[], [], [], [], [], []]
+	var spots := [[], [], [], [], [], [], [], []]
 	var trunks := StaticBody3D.new()
 	add_child(trunks)
 	var tries := 0
@@ -356,16 +283,16 @@ func _pines() -> void:
 	while count < 78 and tries < 2000:
 		tries += 1
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(20.0, 92.0)
+		var r := rng.randf_range(PLAZA + 5.0, 75.0)
 		var x := sin(a) * r
 		var z := cos(a) * r
-		if noise.get_noise_2d(x * 1.6 + 300, z * 1.6) < -0.06 or (absf(x) < 6.0 and z < 0.0 and r < 50.0):
+		if noise.get_noise_2d(x * 1.6 + 300, z * 1.6) < -0.06 or minf(absf(x), absf(z)) < 6.0 or tien.lane(x, z):
 			continue
 		var y := height(x, z)
 		if absf(height(x + 1, z) - y) + absf(height(x, z + 1) - y) > 1.5:
 			continue
 		var s := rng.randf_range(0.75, 1.25)
-		spots[count % 3 + (3 if r > 42.0 else 0)].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, y, z)))
+		spots[[0, 1, 0, 2, 1, 0, 1, 3][count % 8] + (4 if r > 42.0 else 0)].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, y, z)))
 		if r < LIMIT:
 			var c := CollisionShape3D.new()
 			var cy := CylinderShape3D.new()
@@ -375,49 +302,38 @@ func _pines() -> void:
 			c.position = Vector3(x, y + 2.3, z)
 			trunks.add_child(c)
 		count += 1
-	var kinds := [_pine_mesh(21), _pine_mesh(22), _pine_mesh(23)]
-	for k in 6:
+	var kinds := [veg.pine(21, 9.0), veg.tree(31, "la"), veg.pine(5, 6.4), veg.tree(33, "hoa")]
+	for k in 8:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = kinds[k % 3]
+		mm.mesh = kinds[k % 4]
 		mm.instance_count = spots[k].size()
 		for i in spots[k].size():
 			mm.set_instance_transform(i, spots[k][i])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		if k >= 3:      # cây xa không đổ bóng cho nhẹ
+		if k >= 4:      # cây xa không đổ bóng cho nhẹ
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		leafy.append([mi, mm.mesh])
 
 
 ## Cỏ chia ô để ô ở xa hoặc sau lưng không phải vẽ.
 func _grass() -> void:
-	grass_mat = _leaf("grass", Color(1.55, 1.60, 1.20), 0.16, 0.30)
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
-	for k in 2:
-		var a := PI * k / 2.0 + 0.3
-		var d := Vector3(cos(a), 0, sin(a)) * 0.50
-		var b := v.size()
-		v.append_array([-d, d, d + Vector3(0, 0.46, 0), -d + Vector3(0, 0.46, 0)])
-		for e in 4:
-			n.append(Vector3.UP)
-		var o := 0.5 * k
-		u.append_array([Vector2(o + 0.01, 1), Vector2(o + 0.49, 1), Vector2(o + 0.49, 0.03), Vector2(o + 0.01, 0.03)])
-		c.append_array([Color(0, 0.45, 0), Color(0, 0.45, 0), Color(1, 1.15, 0), Color(1, 1.15, 0)])
-		ix.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
-	var mesh := _mesh(v, n, ix, grass_mat, u, c)
+	grass_mat = veg.grass_mat
+	var mesh := veg.tuft()
 	var tile := 16.0
-	for gx in range(-4, 4):
-		for gz in range(-4, 4):
+	for gx in range(-5, 5):
+		for gz in range(-5, 5):
 			var list: Array[Transform3D] = []
 			var o := Vector3((gx + 0.5) * tile, 0, (gz + 0.5) * tile)
-			for i in 260:
+			for i in 820:
 				var x := o.x + rng.randf_range(-0.5, 0.5) * tile
 				var z := o.z + rng.randf_range(-0.5, 0.5) * tile
 				var r := Vector2(x, z).length()
-				if r < 14.0 or r > 66.0 or (r < 17.0 and rng.randf() < 0.6):
+				if r < PLAZA + 0.3 or r > 74.0 or minf(absf(x), absf(z)) < 3.5:
 					continue
-				if noise.get_noise_2d(x * 4.0, z * 4.0) < -0.12:
+				if noise.get_noise_2d(x * 4.0, z * 4.0) < -0.46:
 					continue
 				var s := rng.randf_range(0.65, 1.35)
 				list.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.1, s, s * 1.1)), Vector3(x - o.x, height(x, z) - 0.04, z - o.z)))
@@ -433,7 +349,7 @@ func _grass() -> void:
 			mi.multimesh = mm
 			mi.position = o
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 46.0
+			mi.visibility_range_end = 58.0
 			mi.visibility_range_end_margin = 4.0
 			add_child(mi)
 			grass.append(mi)
@@ -467,85 +383,12 @@ func _block(parent: Node3D, size: Vector3, at: Vector3, mat: Material, solid := 
 		parent.add_child(s)
 
 
-## Cổng sơn môn: cột gỗ, xà ngang, mái ngói cong.
-func _gate() -> void:
-	var g := Node3D.new()
-	g.position = Vector3(0, 0, -19.5)
-	add_child(g)
-	var wood := _pbr("oak_wood_planks", 0.7, Color(0.42, 0.25, 0.19))
-	var stone := _pbr("rock_face_03", 0.5, Color(0.85, 0.85, 0.82))
-	var tile := _pbr("grey_roof_tiles", 0.5, Color(0.75, 0.80, 0.84))
-	for x: float in [-5.2, -2.7, 2.7, 5.2]:
-		var tall := 5.6 if absf(x) < 3.0 else 4.2
-		_block(g, Vector3(0.95, 0.7, 0.95), Vector3(x, 0.35, 0), stone)
-		_block(g, Vector3(0.52, tall, 0.52), Vector3(x, 0.6 + tall / 2, 0), wood, true, 0.92)
-	_block(g, Vector3(6.6, 0.42, 0.34), Vector3(0, 4.75, 0), wood)
-	_block(g, Vector3(6.2, 0.30, 0.30), Vector3(0, 5.75, 0), wood)
-	_block(g, Vector3(2.3, 0.75, 0.14), Vector3(0, 5.25, 0.02), _pbr("oak_wood_planks", 0.9, Color(0.13, 0.12, 0.13)), false)
-	for s: float in [-1.0, 1.0]:
-		_block(g, Vector3(3.4, 0.32, 0.30), Vector3(3.95 * s, 3.85, 0), wood)
-		_block(g, Vector3(3.1, 0.24, 0.26), Vector3(3.95 * s, 4.55, 0), wood)
-		_roof(g, Vector3(4.15 * s, 4.75, 0), 3.9, 1.35, 0.95, tile, wood)
-	_roof(g, Vector3(0, 6.15, 0), 7.6, 1.75, 1.30, tile, wood)
-	var name_sign := Label3D.new()
-	name_sign.text = "BÍ CẢNH"
-	name_sign.font = preload("res://fonts/BeVietnamPro-SemiBold.ttf")
-	name_sign.font_size = 72
-	name_sign.pixel_size = 0.006
-	name_sign.modulate = Color(0.80, 0.64, 0.34)
-	name_sign.outline_size = 0
-	name_sign.shaded = true
-	name_sign.position = Vector3(0, 5.25, 0.10)
-	g.add_child(name_sign)
-
-
-func _roof(parent: Node3D, at: Vector3, length: float, half: float, rise: float, tile: Material, wood: Material) -> void:
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var ix := PackedInt32Array()
-	var nx := 20
-	for s: float in [1.0, -1.0]:
-		for lay: float in [0.0, -0.10]:
-			var b := v.size()
-			for i in nx + 1:
-				var u := i / float(nx) * 2.0 - 1.0
-				for j in 7:
-					var t := j / 6.0
-					var lift := pow(absf(u), 4.0) * 0.50 * (0.3 + t)
-					v.append(Vector3(u * length * 0.5 * (1.0 + 0.05 * t), rise * pow(1.0 - t, 1.6) + lift + lay, s * half * t))
-					n.append(Vector3(0, 0.85, s * 0.5).normalized() * (1.0 if lay == 0.0 else -1.0))
-			for i in nx:
-				for j in 6:
-					var q := b + i * 7 + j
-					var f := [q, q + 7, q + 1, q + 1, q + 7, q + 8]
-					if (s < 0) != (lay < 0):
-						f = [q, q + 1, q + 7, q + 1, q + 8, q + 7]
-					ix.append_array(f)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh(v, n, ix, tile)
-	mi.position = at
-	parent.add_child(mi)
-	# bờ nóc
-	var ridge := CylinderMesh.new()
-	ridge.top_radius = 0.10
-	ridge.bottom_radius = 0.10
-	ridge.height = length * 0.84
-	ridge.radial_segments = 8
-	ridge.rings = 1
-	var r := MeshInstance3D.new()
-	r.mesh = ridge
-	r.rotation.z = PI / 2
-	r.position = at + Vector3(0, rise + 0.05, 0)
-	r.material_override = tile
-	parent.add_child(r)
-	_block(parent, Vector3(length * 0.88, 0.14, 0.12), at + Vector3(0, 0.0, half * 0.72), wood, false)
-	_block(parent, Vector3(length * 0.88, 0.14, 0.12), at + Vector3(0, 0.0, -half * 0.72), wood, false)
-
-
 func _props() -> void:
-	var stone := _pbr("rock_face_03", 0.45, Color(0.9, 0.9, 0.86))
+	var stone := tien._mat("cung", {"stone": _tex("rock_face_03"), "wash": Vector3(0.60, 0.585, 0.56)})
 	var lantern: Node3D = load(ENV + "wooden_lantern_01/wooden_lantern_01.gltf").instantiate()
 	for k in 8:
 		var a := TAU * (k + 0.5) / 8.0
-		var p := Vector3(sin(a), 0, cos(a)) * 14.4
+		var p := Vector3(sin(a), 0, cos(a)) * (PLAZA - 1.0)
 		var h: float = [2.6, 1.2, 2.6, 2.6, 0.8, 2.6, 1.7, 2.6][k]
 		_block(self, Vector3(0.95, 0.34, 0.95), p + Vector3(0, 0.15, 0), stone)
 		_block(self, Vector3(0.60, h, 0.60), p + Vector3(0, 0.3 + h / 2, 0), stone, true, 0.88)
@@ -568,7 +411,7 @@ func _props() -> void:
 	straw.normal_texture = _tex("rough_linen", "nor_gl")
 	straw.uv1_scale = Vector3(3, 2, 1)
 	_bumpy.append(straw)
-	for p: Vector2 in [Vector2(0, -8), Vector2(-4.5, -9.5), Vector2(4.5, -9.5), Vector2(-10, 1), Vector2(10, 1), Vector2(3, 27)]:
+	for p: Vector2 in [Vector2(0, -8), Vector2(-4.5, -9.5), Vector2(4.5, -9.5), Vector2(-10, 1), Vector2(10, 1), Vector2(9, 30)]:
 		var d := Dummy.new()
 		add_child(d)
 		d.setup(wood, straw)
@@ -580,7 +423,7 @@ func _props() -> void:
 
 ## Năm ngọc giản chiêu thức bên trái sân, các ngọc giản tuyệt kỹ bên phải.
 func _jades() -> void:
-	var stone := _pbr("rock_face_03", 0.45, Color(0.9, 0.9, 0.86))
+	var stone := tien._mat("cung", {"stone": _tex("rock_face_03"), "wash": Vector3(0.60, 0.585, 0.56)})
 	var at := [Vector2(-6.4, 3.4), Vector2(-7.4, 1.0), Vector2(-7.6, -1.6), Vector2(-7.0, -4.1), Vector2(-5.7, -6.3), Vector2(5.6, -6.6), Vector2(7.0, -4.5), Vector2(7.8, -2.1), Vector2(8.0, 0.5), Vector2(7.7, 3.1), Vector2(6.8, 5.5), Vector2(5.4, 7.6)]
 	for i in at.size():
 		var p := Vector3(at[i].x, 0, at[i].y)
@@ -825,10 +668,11 @@ func _physics_process(dt: float) -> void:
 	var k := move_toward(_dark, 1.0 if _dark_t > 0.6 else 0.0, dt * 2.2)
 	if k != _dark:
 		_dark = k
-		sun.light_energy = 1.05 * (1.0 - 0.55 * k)
+		sun.light_energy = NANG * (1.0 - 0.55 * k)
 		env.background_energy_multiplier = 1.0 - 0.45 * k
-		env.ambient_light_energy = 0.62 * (1.0 - 0.30 * k)
-		env.fog_light_energy = 0.9 * (1.0 - 0.45 * k)
+		env.ambient_light_energy = SHADE * (1.0 - 0.30 * k)
+		env.fog_light_energy = MIST * (1.0 - 0.45 * k)
+		tien.gloom(k)
 
 
 ## Rung máy yếu dần theo khoảng cách.
@@ -1010,9 +854,11 @@ func _process(dt: float) -> void:
 
 
 func _hit(d: Node3D, s: Dictionary) -> bool:
-	var dmg: float = s["dmg"] * (s["by"] as Player).power * ((s["by"] as Player).might() if s["kind"] != &"phap_thien" else 1.0)
+	var dmg: float = s["dmg"] * (s["by"] as Player).power * (s["by"] as Player).rank * ((s["by"] as Player).might() if s["kind"] != &"phap_thien" else 1.0)
 	if not d.hurt(dmg, s["dir"], s["by"], s.get("pierce", 0.0)):
 		return false
+	if d is Player:
+		tu.gain(s["by"], dmg * 0.12)
 	var at: Vector3 = d.aim() - (s["dir"] as Vector3) * 0.3
 	if not s.has("tint"):
 		_burst(at, s)
@@ -1082,13 +928,33 @@ func _ring(at: Vector3, normal: Vector3, size: float, life: float, cool := false
 
 func keep_inside(b: CharacterBody3D) -> void:
 	var p := Vector2(b.position.x, b.position.z)
-	if p.length() > LIMIT:
-		p = p.normalized() * LIMIT
-		b.position.x = p.x
-		b.position.z = p.y
-	if b.position.y < -20.0:
-		b.position = Vector3(0, 1, 4)
-		b.velocity = Vector3.ZERO
+	var q := TienCanh.clamp_in(p)
+	var r := q.length()
+	if r > LIMIT and b.position.y > -4.0 and (b is Bot or r < LIMIT + 1.5) and not b.flying and tien.over(q.x, q.y) < -100.0 and not _on_path(b, q):
+		q = q.limit_length(LIMIT)          # đi bộ thì không trượt chân khỏi mép
+	if q != p:
+		b.position.x = q.x
+		b.position.z = q.y
+	if b.position.y < TienCanh.FALL:
+		_fished(b)
+
+
+## Lối ra bậc đá nổi ở mép đông bắc: chỗ duy nhất người đi bộ bước khỏi bí cảnh được.
+func _on_path(b: CharacterBody3D, q: Vector2) -> bool:
+	return not b is Bot and (not b.is_on_floor() or q.distance_to(Vector2(tien.steps[0].x, tien.steps[0].z)) < 9.0) and absf(q.angle_to(Vector2(tien.steps[0].x, tien.steps[0].z))) < 0.13
+
+
+## Rơi xuống biển mây: mây nâng trở lại mép bí cảnh, mất một phần máu nhưng không chết.
+func _fished(b: CharacterBody3D) -> void:
+	var q := Vector2(b.position.x, b.position.z).limit_length(LIMIT - 4.0)
+	puff(b.position, 10)
+	b.position = Vector3(q.x, height(q.x, q.y) + 0.3, q.y)
+	b.velocity = Vector3.ZERO
+	b.reset_physics_interpolation()
+	if b is Player and b.alive():
+		b.hp = maxf(b.hp - b.top * 0.12, minf(b.hp, 1.0))
+	puff(b.position, 10)
+	sound("gio", b.position, 0.8)
 
 
 const SHARP := [0.7, 0.85, 1.0]    # độ nét cảnh 3D của ba mức
@@ -1135,12 +1001,16 @@ func steady(dt: float) -> void:
 func quality(q: int) -> void:
 	fine = q
 	sun.shadow_enabled = q > 0
+	env.glow_enabled = q > 0
 	sun.directional_shadow_max_distance = 48.0 if q == 2 else 26.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	var vp := get_viewport()
 	vp.scaling_3d_scale = SHARP[q]
 	vp.mesh_lod_threshold = [5.0, 2.0, 1.0][q]
 	_ground_mat.set_shader_parameter("nhe", q == 0)
+	tien.quality(q)
+	for b: Array in leafy:                 # đồ họa thấp dùng cây ít lá hơn
+		b[0].multimesh.mesh = veg.light[b[1]] if q == 0 else b[1]
 	for m in _bumpy:                   # độ lồi lõm của đá, gỗ, vỏ cây: nhìn ở màn nhỏ gần như không thấy
 		m.normal_enabled = q > 0
 	for r in _stones:
@@ -1149,5 +1019,6 @@ func quality(q: int) -> void:
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][q]
 	spells.cap = [150, 280, 420][q]
 	for g in grass:
-		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.25, 0.6, 1.0][q])
-		g.visibility_range_end = [24.0, 36.0, 46.0][q]
+		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.27, 0.62, 1.0][q])
+		g.visibility_range_end = [27.0, 42.0, 56.0][q]
+	grass_mat.set_shader_parameter("reach", [19.0, 31.0, 44.0][q])

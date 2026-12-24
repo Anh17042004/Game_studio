@@ -21,6 +21,7 @@ var wait := 0.0
 var result := ""
 var kills := 0
 var time := 0.0
+var path := true                   # trận có cảnh giới và độ kiếp
 var solo := false                  # đấu tay đôi với người thật ở máy khác
 var rival: Khach
 var net: Mang
@@ -54,8 +55,8 @@ func start() -> void:
 			b.slots[&"skill2"] = _any(false, SETS[i][0])
 		if SKILLS[i] > 0.6:                # chỉ hai cao thủ có tuyệt kỹ
 			b.slots[&"skill3"] = _any(true, &"")
-			if DauChieu.KINDS.has(player.slots[&"skill3"]):      # người chơi mang chiêu đấu được thì cao thủ mang chiêu đối lại
-				b.slots[&"skill3"] = DauChieu.KINDS[player.slots[&"skill3"]]["doi"]
+			if randf() < 0.5:                  # có lúc mang đúng chiêu khắc với người chơi để đấu chiêu cho đẹp
+				b.slots[&"skill3"] = HinhDau.foil(player.slots[&"skill3"])
 			b.cd[&"skill3"] = randf_range(16.0, 24.0)
 		var a := PI + (i + 1) * TAU / 6.0
 		var p := Vector3(-sin(a), 0, -cos(a)) * RING
@@ -66,6 +67,8 @@ func start() -> void:
 		arena.add_child(b)
 		arena.targets.append(b)
 		bots.append(b)
+	if path:
+		arena.tu.open(arena.targets)
 	changed.emit()
 
 
@@ -170,11 +173,12 @@ func stop() -> void:
 	result = ""
 	feed.clear()
 	arena.clear_shots()
+	arena.tu.close()
 	for b in bots:
 		b.queue_free()
 	bots.clear()
 	arena.training(true)
-	if player.dead or player.hp < Player.MAX_HP:
+	if player.dead or player.hp < player.top:
 		player.revive(player.global_position, player.face)
 	changed.emit()
 
@@ -188,6 +192,12 @@ func left() -> int:
 
 func _ready() -> void:
 	player.fallen.connect(_fallen)
+	var tell := func(p: Player, t: String) -> void:
+		if running:
+			feed.append([t % p.title, 5.0])
+	arena.tu.omen.connect(func(p: Player, g: int) -> void: tell.call(p, "%s đang độ kiếp lên " + TuLuyen.NAMES[g]))
+	arena.tu.rose.connect(func(p: Player, g: int) -> void: tell.call(p, "%s đã lên " + TuLuyen.NAMES[g]))
+	arena.tu.broke.connect(func(p: Player, _g: int) -> void: tell.call(p, "%s độ kiếp thất bại"))
 
 
 func _process(dt: float) -> void:
@@ -217,6 +227,7 @@ func _fallen(who: Player, by: Node3D) -> void:
 	feed.append(["%s hạ %s" % [killer, who.title], 5.0])
 	if by == player:
 		kills += 1
+	arena.tu.slain(who, by)
 	if solo:
 		if running and result == "":
 			if who == player:

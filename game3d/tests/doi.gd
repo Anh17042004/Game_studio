@@ -100,14 +100,16 @@ func rules() -> void:
 		A.net._peer.send(1, var_to_bytes(x), ENetPacketPeer.FLAG_RELIABLE)
 	A.net._peer.send(1, PackedByteArray([1, 2, 3]), ENetPacketPeer.FLAG_RELIABLE); A.net._peer.send(0, var_to_bytes([A.net.turn, PackedFloat32Array([NAN, 1])]), 0); await fr(30)
 	ok(B.net.linked() and is_instance_valid(B.duel.rival.hero), "tin hỏng bị bỏ qua")
-## Đấu chiêu qua mạng. kiểu 0: chủ thắng, 1: khách thắng, 2: hòa, 3: đối thủ rời mạng giữa chừng và tin hỏng
+## Đấu chiêu qua mạng. kiểu 0: chủ thắng, 1: khách thắng, 2: hòa, 3: đối thủ rời mạng giữa chừng và tin hỏng, 4: như 0 nhưng phim máy khách chậm 1,3 giây
 func clash(kind: int) -> void:
 	ok(await fight(), "vào trận")
 	var pa: Player = A.player; var pb: Player = B.player
 	var ca: DauChieu = A.arena.spells.clash; var cb: DauChieu = B.arena.spells.clash
+	var slow := kind == 4
+	if slow: kind = 0
 	for lan in (2 if kind < 3 else 1):
 		put(A, -4, 12, 0.0); put(B, 3, -10, PI); await fr(20)
-		pa.hp = 300.0; pb.hp = 300.0; pa.slots[&"skill3"] = &"dai_nhat"; pb.slots[&"skill3"] = &"huyet_nguyet"; pa.cd[&"skill3"] = 0.0; pb.cd[&"skill3"] = 0.0
+		pa.hp = 300.0; pb.hp = 300.0; var cap: Array = [[&"dai_nhat", &"huyet_nguyet"], [&"thanh_long", &"tam_ton"], [&"van_quy", &"thao_thiet"], [&"phap_thien", &"tu_ly"], [&"con_bang", &"luan_hoi"], [&"loi_kiep", &"van_kiem"]][(kind + 3 * lan) % 6]; pa.slots[&"skill3"] = cap[0]; pb.slots[&"skill3"] = cap[1]; pa.cd[&"skill3"] = 0.0; pb.cd[&"skill3"] = 0.0
 		var one := pa if (kind + lan) % 2 == 0 else pb; var two := pb if one == pa else pa
 		var c2: DauChieu = cb if two == pb else ca
 		one.press(&"skill3"); await fr(30)
@@ -115,7 +117,7 @@ func clash(kind: int) -> void:
 		ok(await until(func(): return ca.on and cb.on, 1.5), "cả hai máy cùng vào đấu chiêu (lần %d)" % (lan + 1))
 		if not ca.on or not cb.on: return
 		ok(ca._long == (lan == 0) and cb._long == (lan == 0), "lần đầu quay đủ, lần sau rút ngắn")
-		ok(ca._me == 0 and cb._me == 1 and ca._to[0].distance_to(cb._to[0]) < 0.5 and ca._to[1].distance_to(cb._to[1]) < 0.5, "hai máy xếp cùng chỗ đứng")
+		ok(ca._me == 0 and cb._me == 1 and ca._to[0].distance_to(cb._to[0]) < 0.5 and ca._to[1].distance_to(cb._to[1]) < 0.5, "hai máy xếp cùng chỗ đứng"); ok(ca.ids == cb.ids and ca.ids[0] in cap and ca.ids[1] in cap, "hai máy cùng hình: %s với %s" % [ca.ids[0], ca.ids[1]])
 		ok(await until(func(): return ca.pushing() and cb.pushing(), 4.0), "tới lúc giằng co")
 		ok(absf(ca.t - cb.t) < 0.25, "hai phim lệch nhau %.2f giây" % absf(ca.t - cb.t))
 		if kind == 3:
@@ -124,17 +126,18 @@ func clash(kind: int) -> void:
 			await fr(20); ok(ca.on and cb.on and cb.verdict == null and cb.taps[0] < 1.0, "tin hỏng không phá trận đấu chiêu")
 			B.net.leave(); await fr(40)
 			ok(not ca.on and not pa.clash and not pa.hero.bare and A.arena.rig.film_k == 0.0, "đối thủ rời mạng thì thả người chơi ra ngay"); ok(A.duel.outcome == 1, "và tính là thắng"); return
+		if slow: cb.t = maxf(cb.t - 1.3, DauChieu.HIT)
 		var na: float = [6.0, 3.0, 5.0][kind]; var nb: float = [3.0, 6.0, 5.0][kind]
 		var ga := 0; var gb := 0
 		while ca.pushing() or cb.pushing():
 			while ga < int((ca.t - DauChieu.PUSH) * na) and ca.pushing(): pa.press(&"attack"); ga += 1
 			while gb < int((cb.t - DauChieu.PUSH) * nb) and cb.pushing(): pb.press(&"attack"); gb += 1
 			await process_frame
-		ok(await until(func(): return ca.verdict != null and cb.verdict != null, 2.0), "có kết quả ở cả hai máy")
+		ok(await until(func(): return ca.verdict != null and cb.verdict != null, 3.0), "có kết quả ở cả hai máy")
 		ok(ca.verdict == cb.verdict and absf(ca.margin - cb.margin) < 0.01, "hai máy cùng một kết quả: %s, dư %.2f" % [ca.verdict, ca.margin])
 		ok(ca.verdict == [1, -1, 0][kind], "đúng người thắng (bấm %d và %d)" % [ga, gb])
 		ok(pa.hp == 300.0 and pb.hp == 300.0, "chưa nổ thì chưa mất máu")
-		ok(await until(func(): return not ca.on and not cb.on, 5.0), "phim kết thúc ở cả hai máy"); await fr(70)
+		ok(await until(func(): return not ca.on and not cb.on, 7.0), "phim kết thúc ở cả hai máy"); await fr(70)
 		print("  ĐO máu thật %.0f/%.0f, bóng %.0f/%.0f" % [pa.hp, pb.hp, B.duel.rival.hp, A.duel.rival.hp])
 		ok((pa.hp < 299.0) == (kind != 0) and (pb.hp < 299.0) == (kind != 1), "đúng người mất máu"); ok(absf(pa.hp - B.duel.rival.hp) < 3.0 and absf(pb.hp - A.duel.rival.hp) < 3.0, "số máu hai bên khớp")
 		ok(A.duel.rival.global_position.distance_to(pb.global_position) < 1.0 and B.duel.rival.global_position.distance_to(pa.global_position) < 1.0, "sau phim hai bên thấy nhau đúng chỗ")

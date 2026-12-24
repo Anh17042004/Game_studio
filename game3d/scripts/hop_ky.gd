@@ -87,7 +87,9 @@ func perform(id: StringName, by: Player, dir: Vector3, t: Node3D, fuse := false,
 	force = 1.0
 	if luck != 0:
 		randomize()
-	if not fuse and Spells.LIST[id].has("ult"):
+	if fuse:
+		s.clash.saw(id, by, t, s.act)
+	elif Spells.LIST[id].has("ult"):
 		last[key] = {"id": id, "t": s._now, "act": s.act}
 		s.clash.saw(id, by, t, s.act)
 
@@ -408,7 +410,7 @@ func _twins(by: Player, dir: Vector3, t: Node3D) -> void:
 			q["born"] = true
 			arena.sound("phuong", spot, 1.0)
 			arena.sound("rong", spot, 0.9)
-			by.hp = minf(by.hp + 45.0, Player.MAX_HP)
+			by.hp = minf(by.hp + 45.0, by.top)
 			by.guard(60.0, 5.0)
 			for i in 20:
 				var from := spot + s._ball(3.0) + Vector3(0, 1.5, 0)

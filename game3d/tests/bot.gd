@@ -31,6 +31,7 @@ func _go() -> void:
 			if not b.alive(): continue
 			if b.flying: flew[b.title] = true
 			if b.global_position.y < ar.height(b.global_position.x, b.global_position.z) - 1.5: low += 1
+			if b.sit or not b.kiep.is_empty(): last.erase(b)      # ngồi thiền hay độ kiếp thì đứng yên là đúng
 			if t % 120 == 0:
 				if last.has(b) and (last[b] as Vector3).distance_to(b.global_position) < 0.35: still[b.title] = still.get(b.title, 0) + 1
 				last[b] = b.global_position
@@ -41,7 +42,7 @@ func _go() -> void:
 	var stuck := 0; for k in still: stuck = maxi(stuck, still[k])
 	ok(stuck < 4, "không ai kẹt lâu")
 	if p.dead:
-		m.hud.toggle_match(); await fr(20); ok(d.left() == 6 and not p.dead and p.hp == Player.MAX_HP and p.hero.visible, "đấu lại thì hồi sinh đủ")
+		m.hud.toggle_match(); await fr(20); ok(d.left() == 6 and not p.dead and p.hp == p.top and p.hero.visible, "đấu lại thì hồi sinh đủ")
 	d.start(); await fr(200)
 	for b in d.bots: b.hurt(999, Vector3.FORWARD, p)
 	await fr(5); ok(d.result.begins_with("Đệ nhất"), "hạ hết thì thắng: " + d.result)

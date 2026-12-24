@@ -4,17 +4,18 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D grass : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dirt : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D rock : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D rock_n : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D slab : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D slab_n : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform float plaza = 15.0;
+uniform float plaza = 21.0;
 uniform bool nhe = false;    // đồ họa thấp: bỏ lớp vân phụ và độ lồi lõm
 uniform float wet = 0.0;     // 0 khô, 1 ướt sũng dưới mưa lớn
 uniform vec4 cols[4];         // cột lốc và tia sét soi bóng: x, z, bề rộng, độ sáng
 uniform float flash = 0.0;   // chớp hắt lên mặt nước
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform sampler2D cells : repeat_enable, filter_linear_mipmap;
 varying vec3 wp;
 varying vec3 wn;
+#include "res://shaders/ve_tay.gdshaderinc"
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 // vòng gợn của từng giọt mưa trong một ô, trả về độ nghiêng
 vec2 drop(vec2 p, float t) {
 	vec2 id = floor(p), f = fract(p) - 0.5;
@@ -32,38 +33,93 @@ void vertex() {
 }
 void fragment() {
 	vec2 g = wp.xz;
-	float macro = texture(dirt, g * 0.013).g;
-	float macro2 = texture(grass, g * 0.031).g;
-	vec3 cg = texture(grass, g * 0.33).rgb * vec3(0.66, 0.76, 0.56);
-	vec3 cd = texture(dirt, g * 0.12).rgb;
-	vec3 c = mix(cg, cd, smoothstep(0.37, 0.43, macro));
-	c *= 0.45 + macro2 * 0.9;
-	// vách đá: chiếu theo hai mặt đứng
+	float macro2 = texture(noise, g * 0.045).r;
+	// cỏ và lối đất mòn
+	vec3 c = meadow(noise, g);
+	float bare = smoothstep(0.60, 0.70, texture(noise, g * 0.013 + 0.61).r) * 0.75;
+	c = mix(c, vec3(0.33, 0.275, 0.195) * (0.88 + 0.24 * macro2), bare);
+	float steep = 1.0 - smoothstep(0.62, 0.74, wn.y + (macro2 - 0.50) * 0.20);
 	float side = step(abs(wn.x), abs(wn.z));
-	vec2 ruv = mix(wp.zy, wp.xy, side) * 0.10;
-	vec3 cr = texture(rock, ruv).rgb * (0.65 + 0.9 * (nhe ? macro : texture(rock, ruv * 0.23).g));
-	cr = mix(vec3(dot(cr, vec3(0.35, 0.45, 0.2))), cr, 0.35) * vec3(0.98, 1.0, 1.02);
-	float steep = 1.0 - smoothstep(0.66, 0.84, wn.y + (macro2 - 0.50) * 0.35);
-	c = mix(c, cr, steep);
-	float r = length(g);
-	float edge = r + (macro2 - 0.50) * 7.0;
-	float pl = (1.0 - smoothstep(plaza - 0.6, plaza + 0.5, edge)) * (1.0 - steep);
-	vec3 cs = texture(slab, g * 0.22).rgb;
-	cs *= 0.9 + 1.7 * (nhe ? macro : texture(dirt, g * 0.05).g);
-	cs = mix(vec3(dot(cs, vec3(0.2, 0.4, 0.4))), cs, 0.25);
-	cs = mix(cs, cg * 0.8, smoothstep(0.55, 0.62, macro2) * 0.6);
-	c = mix(c, cs, pl);
-	ALBEDO = c;
-	if (nhe) {
-		NORMAL_MAP = vec3(0.5, 0.5, 1.0);
-	} else {
-		vec3 n1 = texture(rock_n, mix(g * 0.12, ruv, steep)).rgb;
-		vec3 n2 = texture(slab_n, g * 0.22).rgb;
-		NORMAL_MAP = mix(n1, n2, pl);
+	vec2 sq = bend(noise, mix(wp.zy, wp.xy, side));
+	if (steep > 0.0) c = mix(c, stone(noise, cells, mix(wp.zy, wp.xy, side), sq), steep);
+	// quảng trường lát vòng đồng tâm và bốn con đường
+	// sân tròn quanh linh mạch trên Tiên Sơn dùng chung hoa văn, chỉ dời tâm
+	bool high = g.y < -100.0;
+	float yard_r = high ? 8.9 : plaza;
+	vec2 px2 = fwidth(g);
+	// mỏm đá ngắm Tiên Sơn: nền đá tự nhiên nứt nẻ, đất rêu len trong khe
+	float ledge = smoothstep(8.2, 6.2, distance(wp.xz, vec2(-1.0, -73.0)) + (macro2 - 0.5) * 5.0);
+	if (ledge > 0.0) {
+		vec2 lq = bend(noise, g);
+		float crack = min(texture(cells, lq * 0.058).r, 0.4), fine = min(texture(cells, lq * 0.17 + 0.3).r, 0.4);
+		vec3 ls = mix(vec3(0.25, 0.24, 0.235), vec3(0.50, 0.455, 0.395), smoothstep(0.3, 0.72, texture(noise, g * 0.12).r * 0.6 + texture(noise, g * 0.53).r * 0.4));
+		ls *= 0.82 + 0.18 * smoothstep(0.0, 0.10, fine);
+		ls = mix(mix(vec3(0.085, 0.075, 0.07), c * 0.75, smoothstep(0.45, 0.6, macro2)), ls, smoothstep(0.015, 0.075, crack));
+		c = mix(c, ls, ledge);
 	}
-	NORMAL_MAP_DEPTH = mix(0.6, 1.0, max(steep, pl));
-	ROUGHNESS = mix(0.95, 0.78, pl);
-	SPECULAR = 0.25;
+	if (high) g -= vec2(0.0, -122.0);
+	float r = length(g), px = length(px2) * 0.7 + 0.0001;
+	float road = min(abs(g.x), abs(g.y));
+	float lane = (1.0 - smoothstep(3.0, 3.25, road + (macro2 - 0.5) * 0.5)) * (1.0 - smoothstep(69.0, 73.0, r)) * (high ? step(abs(g.x), 3.3) * step(g.y, 13.0) * step(-15.6, g.y) : step(r, 90.0));
+	float yard = 1.0 - smoothstep(yard_r - 0.05, yard_r + 0.10, r);
+	float pl = max(yard, lane) * (1.0 - steep) * (1.0 - ledge);
+	float tone = 0.5, gap = 1.0;
+	vec3 cs = vec3(0.0);
+	if (pl > 0.0) {
+		if (r < yard_r) {
+			float w = 1.75, ri = floor(r / w), rf = fract(r / w), an = atan(g.y, g.x) / TAU + 0.5;
+			float n = max(floor(TAU * (ri + 0.5) * w / 2.5), 6.0), sa = an * n + fract(ri * 0.37);
+			tone = hash(vec2(ri + 3.0, mod(floor(sa), n)));
+			gap = min(min(rf, 1.0 - rf) * w, min(fract(sa), 1.0 - fract(sa)) * TAU * r / n);
+		} else {
+			vec2 q = abs(g.x) < abs(g.y) ? g : g.yx;
+			float row = floor(q.y / 1.25), sx = q.x / 2.0 + 0.5 * mod(row, 2.0);
+			tone = hash(vec2(floor(sx) + 7.0, row));
+			gap = min(min(fract(q.y / 1.25), 1.0 - fract(q.y / 1.25)) * 1.25, min(fract(sx), 1.0 - fract(sx)) * 2.0);
+			gap = min(gap, abs(abs(q.x) - 2.55));
+			if (abs(q.x) > 2.55) tone = 0.9;
+		}
+		float brush = texture(noise, g * 0.09).r;
+		cs = mix(vec3(0.27, 0.28, 0.31), vec3(0.43, 0.405, 0.355), clamp(tone * 0.95 + (brush - 0.55) * 1.1, 0.0, 1.0));
+		float line = 1.0 - smoothstep(0.018, 0.018 + max(px * 1.5, 0.045), gap);
+		vec3 seam = mix(vec3(0.15, 0.15, 0.17), meadow(noise, g) * 0.72, smoothstep(0.48, 0.60, macro2));
+		cs = mix(cs, cs * 1.05, smoothstep(0.14, 0.05, gap));
+		cs = mix(cs, seam, line * mix(1.0, 0.35, smoothstep(0.05, 0.35, px)));
+		if (r < yard_r) {
+			// hai vành khắc hoa văn mây và thái cực ở tâm
+			float an = atan(g.y, g.x);
+			for (int i = 0; i < 2; i++) {
+				float r0 = i == 0 ? 7.9 : 18.4, k = i == 0 ? 14.0 : 30.0, x = r - r0;
+				if (abs(x) < 1.0) {
+					float u = fract(an / TAU * k) - 0.5, m_ = TAU * r0 / k;
+					vec2 q = vec2(u * m_, x);
+					float cur = min(abs(length(q - vec2(0.35, -0.05)) - 0.42), abs(length(q + vec2(0.45, 0.10)) - 0.28));
+					float ink = 1.0 - smoothstep(0.045, 0.045 + max(px * 1.3, 0.04), min(cur, abs(abs(x) - 0.80)));
+					cs = mix(cs * vec3(0.86, 0.80, 0.72), vec3(0.74, 0.57, 0.30), ink * mix(0.9, 0.3, smoothstep(0.05, 0.3, px)));
+				}
+			}
+			if (r < 5.6) {
+				vec2 q = g / 4.9;
+				float up = length(q - vec2(0.0, 0.5)), dn = length(q + vec2(0.0, 0.5));
+				float yin = q.x > 0.0 ? 1.0 : 0.0;
+				yin = up < 0.5 ? 1.0 : (dn < 0.5 ? 0.0 : yin);
+				yin = up < 0.15 ? 0.0 : (dn < 0.15 ? 1.0 : yin);
+				vec3 tj = mix(vec3(0.66, 0.63, 0.57), vec3(0.20, 0.24, 0.30), yin) * (0.86 + 0.28 * brush);
+				cs = mix(cs, tj, 1.0 - smoothstep(0.985, 1.0, length(q)));
+				cs = mix(cs, vec3(0.74, 0.57, 0.30), smoothstep(0.11, 0.07, abs(r - 5.1)));
+			}
+		}
+		c = mix(c, cs, pl);
+	}
+	ALBEDO = c;
+	NORMAL_MAP = vec3(0.5, 0.5, 1.0);
+	NORMAL_MAP_DEPTH = 0.8;
+	if (!nhe && steep > 0.0) {
+		vec2 k = slope(cells, sq) * steep;
+		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn - mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), side) * k.x - vec3(0.0, k.y, 0.0)), 0.0)).xyz);
+	}
+	ROUGHNESS = mix(1.0, 0.82, pl);
+	SPECULAR = 0.12 * pl;
 	if (wet > 0.0) {
 		float pool = smoothstep(0.54, 0.44, texture(grass, g * 0.047 + 0.3).g + (texture(slab, g * 0.22).g - 0.4) * 0.35) * (1.0 - steep);
 		float soak = wet * mix(0.45, 1.0, pl) * (1.0 - steep * 0.5);

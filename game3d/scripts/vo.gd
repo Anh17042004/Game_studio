@@ -27,7 +27,11 @@ static func _moves() -> Dictionary:
 	var sheath := {"p": Vector3(0, -0.24, -0.04), "y": -0.85, "x": 0.30, "r": Vector3(-0.34, 0.66, -0.22), "l": Vector3(0.02, 0.86, 0.34), "er": Vector3(-1, 0.2, -0.4), "fr": Vector3(-0.22, 0, -0.30), "fl": Vector3(0.18, 0, 0.32), "blade": Vector3(-0.35, -0.35, -0.85)}
 	var cleave := {"p": Vector3(0.02, -0.20, 0.16), "y": 0.30, "x": 0.42, "r": Vector3(-0.04, 0.80, 0.78), "l": Vector3(0.10, 0.84, 0.66), "er": Vector3(-1, 0.3, 0.0), "fr": Vector3(-0.18, 0, -0.34), "fl": Vector3(0.17, 0, 0.36), "h": 0.1, "blade": Vector3(0, -0.04, 1)}
 	var stars := {"p": Vector3(0, 0.0, -0.02), "y": 0.0, "x": -0.13, "r": Vector3(-0.50, 1.80, 0.20), "l": Vector3(0.50, 1.80, 0.20), "er": Vector3(-1, -0.4, -0.3), "el": Vector3(1, -0.4, -0.3), "fr": Vector3(-0.15, 0, -0.10), "fl": Vector3(0.15, 0, 0.10), "h": 0.50}
+	# ngồi kiết già: hông hạ sát đất, hai gối mở ra hai bên, bàn chân bắt chéo trước bụng, tay kết ấn trước đan điền
+	var lotus := {"p": Vector3(0, -0.78, 0), "y": 0.0, "x": 0.02, "r": Vector3(-0.030, 0.36, 0.25), "l": Vector3(0.030, 0.36, 0.25), "er": Vector3(-1, -0.5, -0.2), "el": Vector3(1, -0.5, -0.2),
+		"fr": Vector3(0.17, 0.00, 0.30), "fl": Vector3(-0.17, 0.03, 0.36), "kr": Vector3(-1.0, 0.05, 0.55), "kl": Vector3(1.0, 0.05, 0.55), "up": true, "h": -0.06}
 	return {
+		"Thien": [40.0, [[0.0, lotus], [20.0, lotus], [40.0, lotus]]],
 		"Trieu_Tinh": [5.8, [[0.0, stand], [0.55, stars], [5.5, stars], [5.8, stand]]],
 		"Khai_Thien": [2.60, [[0.0, stand], [0.34, sheath], [0.48, sheath], [0.66, sky], [2.15, sky], [2.60, stand]]],
 		"Dan_Loi": [2.75, [[0.0, stand], [0.20, draw], [0.44, sky], [1.28, sky], [1.45, cleave], [2.25, cleave], [2.75, stand]]],
@@ -80,8 +84,9 @@ static func teach(ap: AnimationPlayer, skel: Skeleton3D) -> void:
 		var hip := a.add_track(Animation.TYPE_POSITION_3D)
 		var pelvis := skel.find_bone("pelvis")
 		a.track_set_path(hip, SK + ":pelvis")
-		for f in int(a.length * FPS) + 1:
-			var t := f / FPS
+		var fps := FPS if a.length < 10.0 else 0.5            # dáng ngồi yên không cần nhiều khung
+		for f in int(a.length * fps) + 1:
+			var t := f / fps
 			var at := 0
 			while at < keys.size() - 2 and t >= keys[at + 1][0]:
 				at += 1
@@ -123,6 +128,10 @@ static func _mix(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
 	var rest := {"er": Vector3(-0.7, -0.6, -0.6), "el": Vector3(0.7, -0.6, -0.6), "h": 0.0}
 	for k in ["p", "y", "x", "r", "l", "fr", "fl", "er", "el", "h"]:
 		o[k] = lerp(a.get(k, rest.get(k)), b.get(k, rest.get(k)), u)
+	for k: String in ["kr", "kl"]:
+		if a.has(k) or b.has(k):
+			var f: String = "f" + k[1]
+			o[k] = lerp(a.get(k, Vector3(a[f].x * 1.2, 0.0, 1.0)), b.get(k, Vector3(b[f].x * 1.2, 0.0, 1.0)), u)
 	for k in ["blade", "up"]:
 		if a.has(k) or b.has(k):
 			o[k] = [a.get(k), b.get(k), u]
@@ -167,7 +176,7 @@ static func _place(s: Skeleton3D, k: Dictionary) -> void:
 	for w: Array in [["_r", k["fr"]], ["_l", k["fl"]]]:
 		var foot := s.find_bone("foot" + w[0])
 		var flat := s.get_bone_global_rest(foot).basis
-		_reach(s, "thigh" + w[0], "calf" + w[0], "foot" + w[0], w[1] + Vector3(0, 0.085, 0), Vector3(w[1].x * 1.2, 0.0, 1.0))
+		_reach(s, "thigh" + w[0], "calf" + w[0], "foot" + w[0], w[1] + Vector3(0, 0.085, 0), k.get("k" + (w[0] as String)[1], Vector3(w[1].x * 1.2, 0.0, 1.0)))
 		var tip: float = clampf(w[1].y * 1.2, 0.0, 0.7) + clampf(-w[1].z - 0.26, 0.0, 0.3) * 1.8
 		_turn(s, foot, Basis(Vector3.RIGHT, tip) * flat)
 	if k.has("blade"):

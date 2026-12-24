@@ -18,6 +18,7 @@ uniform vec3 eye = vec3(0.45, 1.0, 0.80);
 uniform float gloss_skin = 0.35;
 uniform float vein = 1.0;            // vân nứt sáng trên da
 uniform float grain = 1.0;           // độ sần
+uniform float low = -99.0;           // dưới cao độ này thân tan thành khói
 uniform int mark = 0;                // ấn giữa lòng bàn tay: 1 pháp luân, 2 thái cực, 3 xoáy ma
 instance uniform float fade = 1.0;
 instance uniform float power = 0.0;
@@ -101,6 +102,9 @@ void fragment() {
 	float gone = fade * 1.3 - a * 0.9 - 0.15;
 	if (gone < 0.0 && fade < 0.995) discard;
 	o += fire * smoothstep(0.14, 0.0, gone) * 1.2 * step(fade, 0.995);
+	float melt = q.y - low + (a - 0.5) * 1.6;
+	if (melt < 0.0) discard;
+	o = mix(o * 0.25 + fire * 0.10, o, smoothstep(0.0, 0.55, melt));
 	ALBEDO = o;
 	ALPHA = 1.0;
 }

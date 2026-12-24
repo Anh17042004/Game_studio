@@ -399,14 +399,17 @@ Người dùng bảo làm hết các cặp được gợi ý. Số máu là kế
 
 Danh sách cặp nằm ở bảng PAIRS trong `game3d/scripts/hop_ky.gd`.
 
-## Đấu chiêu (24/12/2026, làm trước cặp mặt trời và mặt trăng)
+## Đấu chiêu (24/12/2026, mọi tuyệt kỹ và hợp kỹ)
 
 Hai người tung chiêu lớn vào nhau trong khoảng 1,8 giây thì hai chiêu không trúng ai mà ghì nhau giữa trời.
 
-- Cặp đang có: Đại Nhật Lâm Trần và Huyết Nguyệt Đồng Tế. Đại Nhật gặp Đại Nhật, Huyết Nguyệt gặp Huyết Nguyệt cũng đấu được.
+- Cả 35 tuyệt kỹ và 17 hợp kỹ đều đấu được với nhau, kể cả hai bên cùng một chiêu. Mỗi bên hiện đúng hình chiêu của mình: rồng, hổ, kiếm, chưởng, tháp, pháp thân. Hợp kỹ hiện cả hai hình.
+- Khắc hệ được lợi nhẹ, bấm nhanh hơn vẫn lật được: Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thủy, Thủy khắc Hỏa, Hỏa khắc Kim; Dương khắc Âm, Âm khắc Không, Không khắc Dương. Hợp kỹ gặp tuyệt kỹ đơn cũng nhỉnh hơn một chút.
+- Hình, màu và hệ của từng chiêu khi đấu nằm ở `game3d/scripts/hinh_dau.gd`. Thêm tuyệt kỹ mới thì thêm một dòng ở đó.
 - Giằng co 2,5 giây, ai bấm nút đánh thường nhiều hơn thì đẩy được. Tối đa 9 lần tính mỗi giây nên bấm bằng máy không lợi.
 - Thắng: chiêu còn dư lao tiếp vào người thua, gây 80 đến 150 máu tùy phần sức dư. Hòa: nổ mây nấm, mỗi bên mất 60.
 - Trong lúc đấu, người ngoài không đánh được hai người này.
 - Phim đủ chỉ quay ở lần đấu đầu của mỗi trận, các lần sau rút ngắn. Đổi bằng nút Phim đấu chiêu hoặc F2.
-- Đấu với bot: người chơi mang chiêu nào thì hai cao thủ mang chiêu khắc lại.
-- Đấu qua wifi: máy chủ phòng phân xử, hai máy phải cùng bản 0.8.
+- Đấu với bot: hai cao thủ mang tuyệt kỹ ngẫu nhiên, một nửa số lần là chiêu khác hệ xung khắc với chiêu của người chơi.
+- Máy quay lùi xa để thấy trọn hai chiêu và cả khu rừng, chỉ lại gần khi có người văng ra.
+- Đấu qua wifi: máy chủ phòng phân xử, hai máy phải cùng bản 0.9.

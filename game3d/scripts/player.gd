@@ -21,6 +21,7 @@ const HOLD := 0.20               # giữ Nhảy lâu hơn mức này là bay lê
 const MELEE := 3.1
 const CD := {&"attack": 0.45, &"dash": 3.0}
 const BUFFER := 0.18
+const AIR := 2.6                   # độ kiếp thì lơ lửng cách đất chừng này
 const TITAN := 8.0                # thân khổng lồ cao chừng 14 mét
 
 var hero := Hero.new()
@@ -28,6 +29,14 @@ var title := "Bạn"
 var robe := Color.WHITE
 var hp := MAX_HP
 var power := 1.0                   # hệ số sát thương
+var top := MAX_HP                  # máu tối đa, tăng theo cảnh giới
+var realm := -1                    # 0 Luyện Khí .. 3 Nguyên Anh, -1 là trận không tính cảnh giới (xem TuLuyen)
+var look := 0                      # dấu hiệu cảnh giới hiện quanh người
+var rank := 1.0                    # hệ số sát thương theo cảnh giới
+var tu := 0.0                      # tu vi đang có
+var awe := 0                       # đang bị uy áp của người hơn mình mấy bậc
+var sit := false                   # đang ngồi thiền
+var kiep := {}                     # đang độ kiếp
 var dead := false
 var slots := {&"skill1": &"hoa", &"skill2": &"kim", &"skill3": &"thanh_long"}      # ô chiêu -> chiêu đang mang
 var shield := 0.0
@@ -139,6 +148,8 @@ func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 	shield -= stop
 	hp = maxf(hp - dmg + stop, 0.0)
 	_calm = 0.0
+	if sit:
+		settle()
 	_push += Vector3(dir.x, 0, dir.z).normalized() * clampf(dmg * 0.16, 0.8, 6.0)
 	hero.flash()
 	if dmg >= 7.0 and _pending.is_empty() and _aim_t <= 0.0:
@@ -146,7 +157,41 @@ func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 	wounded.emit(dmg)
 	if hp <= 0.0:
 		_die(by)
+	elif not kiep.is_empty():
+		arena.tu.shaken(self, dmg - stop)
 	return true
+
+
+## Đang ngồi thiền hay độ kiếp thì đứng dậy, trở lại bình thường.
+func settle() -> void:
+	if not sit and kiep.is_empty():
+		return
+	sit = false
+	kiep = {}
+	hero.bare = false
+	hero.lift = 0.0
+	hero.stop_full()
+
+
+func enter_kiep(k: Dictionary) -> void:
+	settle()
+	kiep = k
+	charge = &""
+	_buffer = &""
+	_pending.clear()
+	_dash_t = 0.0
+	_lunge_t = 0.0
+	_aim_t = 0.0
+	_push = Vector3.ZERO
+	cleanse()
+	hero.bare = true
+	hero.stop_act()
+	hero.full("Thien", 1.0)
+
+
+## Tuyệt kỹ chỉ mở từ Kim Đan.
+func locked(b: StringName) -> bool:
+	return b == &"skill3" and realm >= 0 and realm < 2
 
 
 ## Thân khổng lồ thì chiêu khác cũng mạnh hơn.
@@ -163,7 +208,7 @@ func full_cd(b: StringName) -> float:
 	# ở bãi tập thì mọi chiêu hồi nhanh để thử cho đã
 	if not arena.live:
 		return 4.0 if b == &"skill3" else 2.0
-	return Spells.LIST[slots[b]]["cd"]
+	return Spells.LIST[slots[b]]["cd"] * (0.8 if realm == 3 else 1.0)
 
 
 ## Học chiêu vào một ô. Nếu ô kia đang mang chiêu đó thì hai ô đổi chỗ.
@@ -212,13 +257,13 @@ func guard(v: float, t: float) -> void:
 
 
 func pin(t: float) -> void:
-	if not dead and titan_t <= 0.0:
+	if not dead and kiep.is_empty() and titan_t <= 0.0:
 		pin_t = maxf(pin_t, t)
 
 
 ## Thời gian ngưng đọng.
 func freeze(t: float) -> void:
-	if dead:
+	if dead or not kiep.is_empty():
 		return
 	lag_t = maxf(lag_t, t)
 	_dash_t = 0.0                      # đang lướt dở thì mất luôn thế né
@@ -238,14 +283,15 @@ func cleanse() -> void:
 
 
 func bind(t: float) -> void:
-	if _firm <= 0.0 and not dead and titan_t <= 0.0:
+	if _firm <= 0.0 and not dead and titan_t <= 0.0 and kiep.is_empty():
 		bound_t = t
 		_firm = t + 1.5
 
 
 func toss(t: float) -> void:
-	if _firm > 0.0 or dead or titan_t > 0.0:
+	if _firm > 0.0 or dead or titan_t > 0.0 or not kiep.is_empty():
 		return
+	settle()
 	if flying:
 		_land()
 	stun_t = t
@@ -258,8 +304,9 @@ func toss(t: float) -> void:
 
 ## Bị trấn áp: đè khuỵu xuống đất, đang bay thì rơi.
 func press_down(t: float) -> void:
-	if dead or titan_t > 0.0:
+	if dead or titan_t > 0.0 or not kiep.is_empty():
 		return
+	settle()
 	if flying:
 		_land()
 	velocity.y = minf(velocity.y, -16.0) if not is_on_floor() else 0.0
@@ -276,6 +323,7 @@ func press_down(t: float) -> void:
 func enter_clash() -> void:
 	if flying:
 		_land()
+	settle()
 	clash = true
 	charge = &""
 	hold_b = &""
@@ -307,13 +355,15 @@ func leave_clash() -> void:
 
 ## Bị kéo đi với vận tốc cho trước, phải gọi liên tục.
 func drag(v: Vector3) -> void:
-	if _dash_t <= 0.0 and titan_t <= 0.0:
+	if _dash_t <= 0.0 and titan_t <= 0.0 and kiep.is_empty():
 		_tug = v
 		_tug_t = 0.08
 
 
 func _calm_down() -> void:
 	cleanse()
+	settle()
+	awe = 0
 	_leap = false
 	titan_t = 0.0
 	charge = &""
@@ -355,7 +405,7 @@ func revive(at: Vector3, yaw: float) -> void:
 		_land()
 	dead = false
 	_calm_down()
-	hp = MAX_HP
+	hp = top
 	global_position = at
 	velocity = Vector3.ZERO
 	_push = Vector3.ZERO
@@ -383,10 +433,13 @@ func press(kind: StringName) -> void:
 
 
 func _try() -> void:
-	if lag_t > 0.0 or stun_t > 0.0 or (bound_t > 0.0 and _buffer in [&"jump", &"dash"]):
+	if lag_t > 0.0 or stun_t > 0.0 or not kiep.is_empty() or (bound_t > 0.0 and _buffer in [&"jump", &"dash"]):
 		return
+	if sit and _buffer != &"thien":
+		settle()
 	var ok := false
 	match _buffer:
+		&"thien": ok = arena.tu.tap(self)
 		&"jump": ok = _jump()
 		&"dash": ok = _dash()
 		&"attack", &"skill1", &"skill2", &"skill3": ok = slots.has(_buffer) and _strike(_buffer) if _buffer != &"attack" else _strike(_buffer)
@@ -415,6 +468,10 @@ func release_jump() -> void:
 
 func _take_off() -> bool:
 	if _dash_t > 0.0:
+		return false
+	if realm == 0 or awe >= 2:
+		if self == arena.me:
+			arena.hint.emit("Bị uy áp đè xuống, không ngự kiếm được" if awe >= 2 else "Lên Trúc Cơ mới ngự kiếm được")
 		return false
 	flying = true
 	_fly_t = 0.0
@@ -517,6 +574,11 @@ func _titan_leap() -> bool:
 func _strike(kind: StringName) -> bool:
 	if cd[kind] > 0.0 or _dash_t > 0.0 or charge != &"":
 		return false
+	if locked(kind):
+		if self == arena.me:
+			arena.hint.emit("Kết Kim Đan mới dùng được tuyệt kỹ")
+			_buffer = &""
+		return false
 	cd[kind] = full_cd(kind)
 	cd[&"attack"] = maxf(cd[&"attack"], 0.45)
 	var t := arena.pick_target(global_position + Vector3.UP, rig.forward(), 26.0, self)
@@ -608,8 +670,8 @@ func _physics_process(dt: float) -> void:
 		_push = _push.limit_length(12.0)
 		return
 	_calm += dt
-	if _calm > 5.0 and hp < MAX_HP:
-		hp = minf(hp + (7.0 if rot_t > 0.0 else 14.0) * dt, MAX_HP)
+	if _calm > 5.0 and hp < top:
+		hp = minf(hp + (7.0 if rot_t > 0.0 else 14.0) * dt, top)
 	for k: StringName in cd:
 		cd[k] = maxf(cd[k] - dt, 0.0)
 	for k: StringName in rest:
@@ -648,7 +710,10 @@ func _physics_process(dt: float) -> void:
 			_buffer = &""
 	var on := is_on_floor()
 	_coyote = 0.12 if on else _coyote - dt
-	var held := bound_t > 0.0 or stun_t > 0.0
+	if sit and (wish.length() > 0.2 or not on):
+		settle()
+	hero.lift = lerpf(hero.lift, 0.42 + 0.05 * sin(Time.get_ticks_msec() * 0.002) if sit else 0.0, 1.0 - exp(-5.0 * dt))
+	var held := bound_t > 0.0 or stun_t > 0.0 or sit or not kiep.is_empty()
 	var d := Vector3.ZERO if held else _wish_dir()
 	if held:
 		_lunge_t = 0.0
@@ -659,7 +724,11 @@ func _physics_process(dt: float) -> void:
 			hero.full("Giam", 2.4)
 			arena.tell(self, "giam_troi", [global_position])
 			_leap_down(global_position)
-	if flying:
+	if not kiep.is_empty():
+		_push = Vector3.ZERO
+		velocity = (((kiep["base"] as Vector3) + Vector3(0, AIR, 0) - global_position) * 5.0).limit_length(5.0)
+		_fall = 0.0
+	elif flying:
 		_soar(dt)
 	elif _lunge_t > 0.0:
 		_lunge_t -= dt
@@ -679,27 +748,30 @@ func _physics_process(dt: float) -> void:
 		velocity.y = maxf(velocity.y - GRAVITY * dt * 0.3, -2.0)
 		arena.trail(global_position)
 	else:
-		var top := SPRINT if sprint and _aim_t <= 0.0 and pin_t <= 0.0 else RUN
+		var fast := SPRINT if sprint and _aim_t <= 0.0 and pin_t <= 0.0 else RUN
 		if titan_t > 0.0:
-			top *= 1.9
+			fast *= 1.9
 		if pin_t > 0.0:
-			top *= 0.5
+			fast *= 0.5
 		elif slow_t > 0.0:
-			top *= 0.65
+			fast *= 0.65
 		if swift_t > 0.0:
-			top *= 1.25
-		var want := d * top
+			fast *= 1.25
+		fast *= 1.0 - 0.10 * awe
+		var want := d * fast
 		var flat := Vector3(velocity.x, 0, velocity.z)
 		var rate := (34.0 if d.length() > 0.05 else 26.0) * (2.2 if titan_t > 0.0 else 1.0) if on else 9.0
 		if on and titan_t <= 0.0 and arena.spells.tinh.slick(global_position):
-			rate = 6.5 if flat.length() < top * 1.25 else 20.0       # mặt thủy tinh trơn: khó lấy đà, khó đổi hướng, khó dừng
+			rate = 6.5 if flat.length() < fast * 1.25 else 20.0       # mặt thủy tinh trơn: khó lấy đà, khó đổi hướng, khó dừng
 		flat = flat.move_toward(want, rate * dt)
 		velocity.x = flat.x
 		velocity.z = flat.z
 		if not on:
 			velocity.y -= GRAVITY * dt * (1.25 if velocity.y < 0.0 else 1.0)
-	var yaw := face
-	if _aim_t > 0.0:
+	var yaw: float = face
+	if not kiep.is_empty():
+		yaw = kiep["yaw"]
+	elif _aim_t > 0.0:
 		yaw = atan2(_aim_dir.x, _aim_dir.z)
 	elif d.length() > 0.05:
 		yaw = atan2(d.x, d.z)
@@ -749,7 +821,7 @@ func _soar(dt: float) -> void:
 	want = want.limit_length(1.0) * (FLY_BOOST if _boost > 0.0 else FLY) * (0.5 if pin_t > 0.0 else (0.65 if slow_t > 0.0 else 1.0))
 	if _boost > 0.0 and want.length() < 1.0:
 		want = Vector3(sin(face), 0, cos(face)) * FLY_BOOST
-	var room := arena.height(global_position.x, global_position.z) + CEILING - global_position.y
+	var room := arena.roof(global_position.x, global_position.z) - global_position.y
 	want.y = minf(want.y, room * 2.0)
 	if bound_t > 0.0:
 		want = Vector3.ZERO

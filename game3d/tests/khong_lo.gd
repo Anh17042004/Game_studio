@@ -8,7 +8,7 @@ func wait(t: float) -> void: await create_timer(t, true, true).timeout
 func _initialize() -> void: _go.call_deferred()
 func _go() -> void:
 	root.size = Vector2i(1280, 720); seed(3)
-	var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m); await wait(0.4)
+	var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m); m.duel.path = false; await wait(0.4)
 	var p: Player = m.player; var ar: Arena = m.arena; var sp := ar.spells
 	m.set_process(false); m.hud.toggle_match(); await wait(0.2); var bots: Array = m.duel.bots; m.duel.wait = 99.0
 	var place := func(at: Array) -> void:

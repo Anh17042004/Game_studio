@@ -8,7 +8,7 @@ signal news(t: String)
 
 enum {OFF, OPEN, SEEK, ROOM}
 const PORT := 24646
-const BAN := 2                     # hai máy phải cùng số này mới đấu được; đổi cách gửi tin thì tăng lên
+const BAN := 3                     # hai máy phải cùng số này mới đấu được; đổi cách gửi tin thì tăng lên
 const BEAT := 1.0 / 30.0
 const GIVE_UP := 9.0               # tìm phòng quá chừng này giây thì thôi
 const ASK := "BICANH?"             # khách hỏi: ai đang mở phòng mã này

@@ -4,7 +4,7 @@ func wait(t: float) -> void: await create_timer(t, true, true).timeout
 func _initialize() -> void: _go.call_deferred()
 func _go() -> void:
 	root.size = Vector2i(1280, 720)
-	var a := OS.get_cmdline_user_args(); var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m); await wait(0.4)
+	var a := OS.get_cmdline_user_args(); var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m); m.duel.path = false; await wait(0.4)
 	var p: Player = m.player; var ar: Arena = m.arena; var sp := ar.spells; sp.aid = a[2] == "1"
 	m.hud.toggle_match(); await wait(0.2); var b: Bot = m.duel.bots[0]
 	for i in range(1, 5): (m.duel.bots[i] as Bot).position = Vector3(60, 30, 60 + i * 3)

@@ -353,10 +353,11 @@ func _effects(vel: Vector3, dt: float) -> void:
 		if _fly > 0.9 and vel.length() > 3.0:
 			_ribbon.add(board.global_transform * Vector3(0, -1.15, 0), global_basis.x.normalized())
 	else:
-		position.y = 0.0
+		position.y = lift
 
 
-var bare := false                  # tay không, khi đấu chiêu
+var bare := false                  # tay không, khi đấu chiêu hay ngồi thiền
+var lift := 0.0                    # ngồi thiền thì lơ lửng cách đất một chút
 
 func hand() -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(skel.find_bone("hand_r")).origin

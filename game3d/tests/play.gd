@@ -24,7 +24,7 @@ func shot(n: String) -> void:
 	root.get_texture().get_image().save_png(dir + "/" + n + ".png")
 	print("  ảnh %s | lệnh vẽ %d | tam giác %d" % [n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 func _go() -> void:
-	var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m)
+	var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m); m.duel.path = false
 	var p: Player = m.player; var h: Hud = m.hud; var r: CameraRig = m.rig
 	if dir == "": root.size = Vector2i(1280, 720)   # chạy không hình thì màn hình mặc định chỉ 64x64
 	await wait(0.6)
@@ -68,7 +68,7 @@ func _go() -> void:
 			if b != q and h.at(b).distance_to(h.at(q)) < Hud.BUTTONS[b][1] + Hud.BUTTONS[q][1]: ok(false, "nút %s đè %s" % [b, q])
 	p.position = Vector3(0, 0.3, -15); r.yaw = 0.0; r.pitch = 0.02; await wait(0.4); await shot("6_cong")
 	p.position = Vector3(30, m.arena.height(30, 30) + 0.3, 30); r.yaw = 2.6; await wait(0.7); ok(p.position.y > m.arena.height(p.position.x, p.position.z) - 0.4, "không lọt xuống đất ngoài sân"); await shot("7_rung")
-	p.position = Vector3(200, 60, 0); await wait(0.3); ok(Vector2(p.position.x, p.position.z).length() <= Arena.LIMIT + 1, "không ra khỏi bản đồ")
+	p.position = Vector3(200, 1, 0); await wait(0.3); ok(Vector2(p.position.x, p.position.z).length() <= Arena.LIMIT + 1, "không ra khỏi bản đồ")
 	for q in 3: h.next_quality(); await wait(0.1)
 	ok(h.quality == 2, "đổi ba mức đồ họa")
 	print("KẾT QUẢ: ", "tất cả đạt" if bad == 0 else "%d lỗi" % bad); quit(bad)

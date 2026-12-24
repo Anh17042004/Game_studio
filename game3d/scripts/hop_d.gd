@@ -454,7 +454,7 @@ func _lotus_god(by: Player, dir: Vector3, t: Node3D) -> void:
 			if not by.dead:
 				by.guard(80.0, STAY - 0.5))
 		if not by.dead and now > 0.5 and now < STAY:
-			by.hp = minf(by.hp + 14.0 * dt, Player.MAX_HP)
+			by.hp = minf(by.hp + 14.0 * dt, by.top)
 			by.cleanse()
 			if randf() < 0.5:
 				s.bit(4, own + s._ball(1.4) * Vector3(1, 0, 1) + Vector3(0, 0.2, 0), Vector3(0, randf_range(1.5, 3.0), 0), 1.1, 0.24, 0.03, Color(1.0, 0.84, 0.48, 1.0), 0.2)

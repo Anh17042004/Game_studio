@@ -534,7 +534,7 @@ func _drag_of_time(x: Dictionary) -> float:
 
 ## Hiệu ứng hệ Ám: hút một phần sát thương, địch hồi máu kém đi.
 func sap(d: Node3D, by: Player, dmg: float) -> void:
-	by.hp = minf(by.hp + dmg * by.power * 0.10, Player.MAX_HP)
+	by.hp = minf(by.hp + dmg * by.power * 0.10, by.top)
 	if d is Player:
 		(d as Player).rot_t = 4.0
 
@@ -952,7 +952,7 @@ func _wood_hit(d: Node3D, by: Player, dmg: float, dir: Vector3) -> void:
 		return
 	if d is Player:
 		(d as Player).bind(0.6)
-	by.hp = minf(by.hp + dmg * by.power * 0.2, Player.MAX_HP)
+	by.hp = minf(by.hp + dmg * by.power * 0.2, by.top)
 	# dây leo quấn lấy người trúng
 	var on := {"to": d}
 	var vine := _node(_meshes["troi"], _bark, d.global_position, true)

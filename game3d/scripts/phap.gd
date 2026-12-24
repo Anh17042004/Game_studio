@@ -302,7 +302,7 @@ func _orb(by: Player, dir0: Vector3, t: Node3D) -> void:
 					e["go"] = true
 					e["t"] = LIFE
 					s.sap(d, by, 40.0)
-					by.hp = minf(by.hp + 16.0, Player.MAX_HP)
+					by.hp = minf(by.hp + 16.0, by.top)
 					arena._ring(pos, a._to_eye(pos).z, 4.5, 0.4, true)
 					for i in 18:
 						var q: Vector3 = d.aim() + s._ball(0.6)

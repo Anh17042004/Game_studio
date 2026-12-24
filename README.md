@@ -2,7 +2,7 @@
 
 Game sinh tồn tiên hiệp 3D góc nhìn sau lưng, làm bằng Godot 4.8. Người chơi nhặt pháp bảo, ghép chiêu, triệu hồi thần thú và đấu với bot. Chơi offline với bot, hoặc đấu tay đôi với bạn chung wifi. Hướng tới Android.
 
-Hiện có sân tập 3D với các chiêu thức, tuyệt kỹ và bot. Trận đấu đầy đủ (nhặt đồ, vòng bo, đột phá) chưa làm trong bản 3D.
+Hiện có sân tập 3D với các chiêu thức, tuyệt kỹ và bot. Trận với bot có tu luyện: từ Luyện Khí lên Trúc Cơ, Kim Đan, Nguyên Anh. Nhặt pháp bảo và vòng bo chưa làm trong bản 3D.
 
 ## Chạy game trên Windows
 
@@ -33,16 +33,31 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Giữ R rồi thả (Vạn Tinh Triều Bái) | Niệm 1, 3 hoặc 5 giây, thả ra thì 2 giây sau cột sáng giáng; lướt để hủy |
 | Lướt | Shift |
 | Nhảy, bấm lần nữa trên không để ngự kiếm | Phím Cách |
+| Ngồi thiền; tu vi đầy thì độ kiếp lên cảnh giới mới. Ở bãi tập: xem thử độ kiếp | F |
 | Mở bảng chọn chiêu, cả khi đang trong trận | Tab |
 | Đổi qua lại giữa hai bộ chiêu | X |
 | Hợp kỹ | Tung R, bấm X, tung R lần nữa trong 6 giây. Hiện có 17 cặp, xem bảng trong thiet_ke/NGU_HANH_VA_CHIEU_THUC.md mục Hợp kỹ |
-| Đấu chiêu | Khi địch tung Huyết Nguyệt vào mình mà mình đang cầm Đại Nhật (hoặc ngược lại), bấm R trong khoảng 1,8 giây lúc hiện chữ Đối chiêu, rồi bấm chuột trái liên tục |
+| Đấu chiêu | Khi địch tung tuyệt kỹ hay hợp kỹ vào mình, bấm R trong khoảng 1,8 giây lúc hiện chữ Đối chiêu (chiêu nào cũng được), rồi bấm chuột trái liên tục |
 | Đổi kiểu phim đấu chiêu: đủ, ngắn, tắt | F2 |
+| Bật, tắt nhạc nền | F3 |
 | Đấu với 5 tu sĩ do máy điều khiển | B |
 | Đấu tay đôi với bạn chung wifi | P: một người Tạo phòng, người kia nhập mã năm số, cả hai bấm Sẵn sàng. Điện thoại và Windows đấu được với nhau, hai máy phải cùng bản |
 | Đổi mức đồ họa | F1 |
 | Toàn màn hình (khi game chạy ở cửa sổ riêng) | F11 |
 | Hiện lại con trỏ chuột | Esc |
+
+## Tu luyện trong trận
+
+| Cảnh giới | Tu vi cần | Máu | Sát thương | Mở thêm |
+|---|---|---|---|---|
+| Luyện Khí | bắt đầu | 240 | 85% | Hai chiêu thường |
+| Trúc Cơ | 40 | 300 | 100% | Ngự kiếm |
+| Kim Đan | 60 | 350 | 112% | Tuyệt kỹ, hợp kỹ, đấu chiêu |
+| Nguyên Anh | 90 | 410 | 125% | Chiêu hồi nhanh hơn 20% |
+
+Tu vi có từ: linh châu xanh trên đất, ngồi thiền (ở ba cột sáng linh mạch thì nhanh gấp ba, ở linh mạch trên Tiên Sơn thì gấp năm), đánh trúng địch, hạ địch. Độ kiếp thì cả bí cảnh nhìn thấy cột sáng; mất quá một phần năm máu vì địch là thất bại. Đấu với bạn qua wifi không dùng tu luyện, hai bên ngang sức từ đầu.
+
+Bí cảnh nổi trên biển mây. Tiên Sơn Phù Đảo ở phía bắc: từ Trúc Cơ thì ngự kiếm bay thẳng lên, còn Luyện Khí thì ra mép đông bắc, nhảy mười ba bậc đá nổi rồi qua cầu đá. Rơi xuống mây thì được nâng về mép và mất 12% máu, không chết.
 
 Lần mở đầu tiên có màn hình chờ khá lâu: game chạy thử trước mọi chiêu để lúc chơi không bị khựng. Mức đồ họa đã chọn được nhớ cho lần sau. Ở mức Thấp và Vừa, game tự giảm độ nét cảnh 3D khi máy đuối.
 

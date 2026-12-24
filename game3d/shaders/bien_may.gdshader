@@ -1,35 +1,31 @@
 shader_type spatial;
-// Biển mây trên đầu, hai nửa rời nhau: bị chém thì rẽ sang hai bên, mép cuộn lên và ngời sáng.
-render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// Mặt biển mây: gợn khối chậm, mặt đón nắng ấm, lõm thì xanh xám, càng xa càng tan vào chân trời.
+render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-uniform float open = 0.0;
-uniform float fade = 0.0;
-uniform float glow = 0.0;      // ánh cổng trời hắt lên mép mây
-uniform float slit = 0.0;      // đường rạch đang sáng
-uniform vec3 gold : source_color = vec3(1.0, 0.72, 0.34);
-varying float seam;
-varying float part;
-varying vec2 q;
-varying float hill;
+uniform vec3 lit : source_color = vec3(1.0, 0.92, 0.80);
+uniform vec3 mid : source_color = vec3(0.68, 0.755, 0.84);
+uniform vec3 deep : source_color = vec3(0.40, 0.51, 0.66);
+uniform vec3 haze : source_color = vec3(0.84, 0.83, 0.80);
+uniform vec3 sun = vec3(0.5, 0.6, 0.6);
+uniform float dim = 1.0;
+varying vec3 wp;
+float bank(vec2 p) {
+	float a = texture(noise, p + TIME * 0.0009).r, b = texture(noise, p * 2.3 - TIME * 0.0012).r, c = texture(noise, p * 5.9 + TIME * 0.0016).r;
+	b = 1.0 - abs(b - 0.5) * 1.7;           // múi tròn
+	return a * 0.50 + b * 0.32 + c * 0.18;
+}
 void vertex() {
-	float d = abs(VERTEX.x), sg = sign(VERTEX.x);
-	q = VERTEX.xz * 0.010 + vec2(TIME * 0.006, 0.0);
-	float n = textureLod(noise, q * 0.9, 0.0).r, n2 = textureLod(noise, q * 2.7 + 0.3, 0.0).r;
-	hill = n * 0.65 + n2 * 0.35;
-	part = smoothstep(0.55 - 0.55 * UV.y, 1.05 - 0.55 * UV.y, open * 1.10 + (hill - 0.5) * 0.35 * step(0.001, open) * (1.0 - open));   // phía xa rẽ trước, bờ mây lồi lõm
-	VERTEX.x += sg * part * 25.0 * exp(-d / 55.0) ;
-	VERTEX.y += (0.5 - n) * 10.0 + part * 9.0 * exp(-d / 14.0) + 5.0;
-	seam = d;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = textureLod(noise, wp.xz * 0.0042 + TIME * 0.0009, 0.0).r;
+	VERTEX.y += (h - 0.5) * 9.0;
+	wp.y += (h - 0.5) * 9.0;
 }
 void fragment() {
-	float a = texture(noise, q * 0.8 + 0.17).r, b = texture(noise, q * 2.1 - vec2(TIME * 0.01, 0.0)).r, c = texture(noise, q * 5.0).r;
-	float n = a * 0.50 + b * 0.32 + c * 0.18;
-	float puff = smoothstep(0.34, 0.68, n);
-	vec3 col = mix(vec3(0.030, 0.038, 0.057), vec3(0.075, 0.094, 0.132), smoothstep(0.25, 0.75, a * 0.7 + b * 0.3));
-	float rim = part * exp(-seam / 15.0);
-	col += gold * rim * (0.06 + 0.42 * glow) * (0.35 + 0.65 * puff) + gold * slit * exp(-seam / 7.0) * (0.35 + 0.8 * puff);
-	float edge = mix(1.0, smoothstep(2.0, 27.0, seam - (n - 0.3) * 26.0), smoothstep(0.0, 0.22, part));
-	float al = edge * smoothstep(1.0, 0.72, UV.x) * smoothstep(0.06, 0.26, UV.y) * smoothstep(1.0, 0.80, UV.y);
-	ALBEDO = col;
-	ALPHA = al * fade * mix(0.80, 1.0, puff);
+	vec2 p = wp.xz * 0.0042;
+	float n = bank(p), k = bank(p + normalize(sun.xz) * 0.013);
+	float slope = (n - k) * 3.4;
+	vec3 c = mix(deep, mid, smoothstep(0.30, 0.62, n));
+	c = mix(c, lit, smoothstep(-0.15, 0.70, slope + (n - 0.46) * 1.9));
+	float far = distance(wp, INV_VIEW_MATRIX[3].xyz);
+	ALBEDO = mix(c, haze, 1.0 - exp(-far * 0.0040)) * dim * 1.05;
 }

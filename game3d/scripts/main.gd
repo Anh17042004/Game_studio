@@ -9,8 +9,9 @@ var duel := Match.new()
 var panel := BangChieu.new()
 var net := Mang.new()
 var room := BangPhong.new()
+var music := Nhac.new()
 const SAVE := "user://cai_dat.cfg"
-const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap"}
+const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap", KEY_F: &"thien"}
 
 
 func _ready() -> void:
@@ -58,13 +59,21 @@ func _ready() -> void:
 	hud.quality_changed.connect(func(q: int) -> void:
 		saved.set_value("hinh", "do_hoa", q)
 		saved.save(SAVE))
+	music.player = player
+	music.duel = duel
+	music.on = saved.get_value("am", "nhac", true)
+	add_child(music)
+	hud.music = music
+	hud.music_changed.connect(func(on: bool) -> void:
+		saved.set_value("am", "nhac", on)
+		saved.save(SAVE))
 	arena.quality(hud.quality)
 	arena.spells.clash.film = clampi(saved.get_value("hinh", "dau_chieu", 0), 0, 2)
 	hud.film_changed.connect(func(k: int) -> void:
 		saved.set_value("hinh", "dau_chieu", k)
 		saved.save(SAVE))
 	if not hud.touch_mode:
-		hud.note("Bấm Tab để mở bảng chọn chiêu, bấm B để đấu với 5 tu sĩ, bấm P để đấu với bạn", 5.0)
+		hud.note("Tab: chọn chiêu   B: đấu với 5 tu sĩ   P: đấu với bạn   F: xem độ kiếp", 5.0)
 
 
 ## Cửa sổ thường và toàn màn hình. Chạy lồng trong Godot thì cửa sổ thuộc về Godot, không tự phóng được.
@@ -118,6 +127,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			hud.next_quality()
 		elif e.pressed and e.keycode == KEY_F2:
 			hud.next_film()
+		elif e.pressed and e.keycode == KEY_F3:
+			hud.next_music()
 		elif e.pressed and e.keycode == KEY_F11:
 			_full_screen()
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -147,4 +158,5 @@ func _process(dt: float) -> void:
 		player.wish = k.limit_length(1.0)
 		player.sprint = k != Vector2.ZERO
 	rig.update(Vector2(player.velocity.x, player.velocity.z).length(), dt)
+	arena.part(rig.cam.global_position, player.aim(), smoothstep(0.0, 0.5, rig._gaze) if rig.film_k <= 0.0 else 0.0)
 	arena.grass_mat.set_shader_parameter("pusher", player.global_position)

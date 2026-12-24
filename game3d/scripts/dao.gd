@@ -117,6 +117,7 @@ func _screen(nodes: Array) -> ShaderMaterial:
 	var n := s._node(q, a, Vector3.ZERO)
 	n.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 	nodes.append(n)
+	arena.tien.screens.append([n, a])
 	return a
 
 
@@ -1304,7 +1305,7 @@ func _lotus_seat(by: Player) -> void:
 				if s._strike(d, by, &"lien_dai", 34.0, Vector3(o.x, 0.2, o.z).normalized(), true) and d is Player:
 					(d as Player).toss(0.5)
 		if not by.dead and Vector2(by.global_position.x - at.x, by.global_position.z - at.z).length() < R:
-			by.hp = minf(by.hp + 26.0 * dt, Player.MAX_HP)
+			by.hp = minf(by.hp + 26.0 * dt, by.top)
 			by.cleanse())
 
 

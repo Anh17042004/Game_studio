@@ -4,11 +4,8 @@ extends RefCounted
 ## Ai dồn linh lực (bấm đánh) nhanh hơn thì chiêu thắng, phần sức dư lao thẳng tới người thua; ngang nhau thì cả hai nổ tung.
 ## Chơi qua mạng thì chủ phòng phân xử, hai máy diễn cùng một kịch bản, mỗi máy tự quay phim theo phía người chơi của mình.
 
-## Chiêu nào đấu được. mau: màu của chiêu; troi: màu trời phía đó; khac: khắc chiêu nào thì được lợi một chút.
-const KINDS := {
-	&"dai_nhat": {"mau": Color(1.0, 0.46, 0.12), "troi": Color(0.145, 0.046, 0.018), "khac": &"huyet_nguyet", "doi": &"huyet_nguyet"},
-	&"huyet_nguyet": {"mau": Color(0.86, 0.07, 0.24), "troi": Color(0.020, 0.012, 0.062), "khac": &"", "doi": &"dai_nhat"},
-}
+## Tuyệt kỹ và hợp kỹ nào cũng đấu được với nhau; hình và hệ của từng chiêu xem HinhDau.
+
 const WINDOW := 1.8                # chiêu sau phải ra trong chừng này giây
 # kịch bản
 const FACE := 0.9                  # hết cảnh khởi thế, sang cảnh đối mặt
@@ -20,7 +17,7 @@ const CUT_OUT := 4.2
 const CRUSH := 5.1                 # thôi dồn sức, mọi thứ chậm lại, không khí bị nén
 const BREAK := 5.6                 # vỡ
 const LAND := 6.35                 # chiêu thắng tới người thua
-const DONE := 7.9
+const DONE := 8.5
 const HALF := 30.0                 # mỗi người đứng cách tâm bao xa
 const FLOAT := 9.0
 const HIGH := 25.0
@@ -56,6 +53,7 @@ var _me := 0
 var _n := {}                       # các hình đang dùng
 var _orb: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _big: Array[float] = [1.0, 1.0]
+var _shown: Array[bool] = [false, false]
 var _pulse: Array[float] = [0.0, 0.0]
 var _q := {}                       # việc nào đã làm rồi
 var _out := 0.0
@@ -67,6 +65,9 @@ var _cam_at := Vector3.ZERO
 var _cam_to := Vector3.ZERO
 var _shot := -1
 var white := 0.0                   # màn hình lóe trắng
+var had: Array[float] = [0.0, 0.0]     # máu lúc vừa trúng đòn kết, để hiện mất bao nhiêu
+var ghost: Array[float] = [0.0, 0.0]   # phần máu vừa mất, tụt chậm theo sau
+var _told := []                    # kết quả chủ phòng gửi tới trước khi phim máy này chạy kịp
 
 
 func setup(sp: Spells) -> void:
@@ -80,7 +81,7 @@ func setup(sp: Spells) -> void:
 
 ## Vừa có người tung chiêu. Đủ một cặp nhắm vào nhau thì bắt đầu; chơi qua mạng thì chỉ chủ phòng quyết.
 func saw(id: StringName, by: Player, to: Node3D, act: int) -> void:
-	if on or not arena.live or not KINDS.has(id):
+	if on or not arena.live or not HinhDau.has(id):
 		return
 	_seen[by.get_instance_id()] = {"id": id, "by": by, "to": to, "t": s._now, "act": act}
 	if to is Bot and by == arena.me:
@@ -114,19 +115,20 @@ func _rival(by: Player, to: Node3D) -> Player:
 
 
 func _fit(p: Player) -> bool:
-	return p.alive() and p.titan_t <= 0.0 and p.lag_t <= 0.0 and p.hero.visible
+	var giant: bool = _seen.has(p.get_instance_id()) and _seen[p.get_instance_id()]["id"] == &"phap_thien"      # vừa hóa thân cũng là đang tung chiêu
+	return p.alive() and p.kiep.is_empty() and not p.locked(&"skill3") and (p.titan_t <= 0.0 or giant) and p.lag_t <= 0.0 and p.hero.visible
 
 
 ## Bot bị nhắm mà cầm chiêu lớn thì đáp trả.
 func _ask(b: Bot, by: Player) -> void:
-	if KINDS.has(b.slots.get(&"skill3", &"")) and b.cd[&"skill3"] < 10.0 and _fit(b) and randf() < 0.85:
+	if HinhDau.has(b.slots.get(&"skill3", &"")) and b.cd[&"skill3"] < 10.0 and _fit(b) and randf() < 0.85:
 		_reply = [b, randf_range(0.35, 1.0), by]
 
 
 ## Địch vừa tung chiêu lớn vào mình và mình đang có chiêu để đấu: còn bao nhiêu phần thời gian.
 func chance() -> float:
 	var me := arena.me
-	if on or not arena.live or not KINDS.has(me.slots[&"skill3"]) or me.cd[&"skill3"] > 0.0 or not _fit(me):
+	if on or not arena.live or not HinhDau.has(me.slots[&"skill3"]) or me.cd[&"skill3"] > 0.0 or not _fit(me):
 		return 0.0
 	for k: int in _seen:
 		var x: Dictionary = _seen[k]
@@ -194,6 +196,10 @@ func begin(x: Player, y: Player, idx: StringName, idy: StringName, px: Vector3, 
 	_side = 0.0
 	_shot = -1
 	white = 0.0
+	_told = []
+	for i in 2:
+		had[i] = who[i].hp
+		ghost[i] = who[i].hp
 	_ax = Vector3(py.x - px.x, 0, py.z - px.z).normalized()
 	_c = s.ground((px + py) * 0.5)
 	var top := maxf(maxf(px.y, py.y), _c.y)
@@ -202,6 +208,10 @@ func begin(x: Player, y: Player, idx: StringName, idy: StringName, px: Vector3, 
 	for i in 2:
 		var p := who[i]
 		_from[i] = p.global_position
+		p.titan_t = 0.0
+		p.big = 1.0
+		p.hero.scale = Vector3.ONE
+		p.rig.tall = 0.0
 		p.enter_clash()
 		p.hero.bare = true
 		p.hero.play("full", ["Trieu_Tinh", 1.7])
@@ -224,7 +234,7 @@ func _home(i: int) -> Vector3:
 
 
 func _tint(i: int) -> Color:
-	return KINDS[ids[i]]["mau"]
+	return HinhDau.hue(ids[i])
 
 
 static func _v(c: Color) -> Vector3:
@@ -242,27 +252,26 @@ func _build() -> void:
 	sky.set_shader_parameter("heart", _c)
 	sky.set_shader_parameter("one", _v(_tint(0)))
 	sky.set_shader_parameter("two", _v(_tint(1)))
-	sky.set_shader_parameter("deep_one", _v(KINDS[ids[0]]["troi"]))
-	sky.set_shader_parameter("deep_two", _v(KINDS[ids[1]]["troi"]))
+	sky.set_shader_parameter("deep_one", _v(HinhDau.sky(ids[0])))
+	sky.set_shader_parameter("deep_two", _v(HinhDau.sky(ids[1])))
 	var vault := s._node(ball, sky, _c)
 	vault.sorting_offset = -900.0
 	vault.extra_cull_margin = 2000.0
 	nodes.append(vault)
-	_n = {"scr": scr, "sky": sky, "vault": vault, "orb": [], "skin": [], "halo": [], "aura": [], "ray": [], "ray2": [], "glow": []}
+	_n = {"scr": scr, "sky": sky, "vault": vault, "form": [], "ray": [], "ray2": [], "glow": []}
 	for i in 2:
-		var sun := ids[i] == &"dai_nhat"
-		var skin := th._mat("mat_troi", {"nguyet": 0.0 if sun else 1.0})
-		var aura := th._mat("quang_nhat", {"thuc": 0.0 if sun else 1.0})
-		var orb := s._node(ball, skin, _orb[i])
-		var halo := s._node(a.g["tam"], aura, _orb[i])
-		halo.sorting_offset = -20.0
-		halo.extra_cull_margin = 200.0
+		var form: Array[HinhDau] = []
+		var both := HinhDau.parts(ids[i])
+		for j in both.size():
+			form.append(HinhDau.new(s, both[j], 0.0 if both.size() == 1 else (1.0 if j == 0 else -1.0)))
+			nodes.append_array(form[j].nodes)
+		_n["form"].append(form)
 		var ray := s._node(_cone(), th._mat("cot", {"tint": _tint(i).lerp(Color.WHITE, 0.12), "speed": -1.6}), _orb[i])
 		var ray2 := s._node(_cone(), th._mat("cot", {"tint": _tint(i).lerp(Color.WHITE, 0.65), "speed": -2.6}), _orb[i])
 		var glow := s._node(a.g["tam"], th._mat("thien_the", {"kind": 2.0, "tint": _tint(i)}), _to[i])
 		glow.sorting_offset = 30.0
-		nodes.append_array([orb, halo, ray, ray2, glow])
-		for k: Array in [["glow", glow], ["orb", orb], ["skin", skin], ["halo", halo], ["aura", aura], ["ray", ray], ["ray2", ray2]]:
+		nodes.append_array([ray, ray2, glow])
+		for k: Array in [["glow", glow], ["ray", ray], ["ray2", ray2]]:
 			_n[k[0]].append(k[1])
 	var hub := th._mat("giao_phong", {"one": _v(_tint(0)), "two": _v(_tint(1))})
 	var flare := s._node(a.g["tam"], hub, _mid)
@@ -325,7 +334,9 @@ func pushing() -> bool:
 
 func lean() -> float:
 	var k: float = (taps[0] - taps[1]) / SWAY
-	k += 0.08 * (float(KINDS[ids[0]]["khac"] == ids[1]) - float(KINDS[ids[1]]["khac"] == ids[0]))
+	k += HinhDau.edge(ids[0], ids[1]) - HinhDau.edge(ids[1], ids[0])
+	if who[0].realm >= 0 and who[1].realm >= 0:
+		k += 0.06 * (who[0].realm - who[1].realm)      # cảnh giới cao thì nội lực dày hơn
 	return clampf(k, -1.0, 1.0)
 
 
@@ -338,7 +349,7 @@ func _judge(x: float) -> void:
 func hear(kind: String, x: Array) -> void:
 	match kind:
 		"dau":
-			if Mang.fit(x, "ssvvb") and KINDS.has(StringName(x[0])) and KINDS.has(StringName(x[1])) and arena.wire != null and not arena.wire.host \
+			if Mang.fit(x, "ssvvb") and HinhDau.has(StringName(x[0])) and HinhDau.has(StringName(x[1])) and arena.wire != null and not arena.wire.host \
 				and arena.wire.duel.rival != null and arena.me.alive() and (x[2] as Vector3).distance_to(x[3]) > 10.0:
 				begin(arena.wire.duel.rival, arena.me, StringName(x[0]), StringName(x[1]), x[2], x[3], x[4])
 		"day":
@@ -350,9 +361,8 @@ func hear(kind: String, x: Array) -> void:
 					taps[i] = now
 					_pulse[i] = 1.0
 		"ra":
-			if on and Mang.fit(x, "if") and not arena.wire.host and t > CRUSH - 1.0:
-				verdict = clampi(x[0], -1, 1)
-				margin = clampf(x[1], 0.0, 1.0)
+			if on and Mang.fit(x, "if") and not arena.wire.host and is_finite(x[1]):
+				_told = [clampi(x[0], -1, 1), clampf(x[1], 0.0, 1.0)]
 
 
 func update(dt: float) -> void:
@@ -377,6 +387,9 @@ func update(dt: float) -> void:
 		_judge(lean())
 		if arena.wire != null:
 			arena.wire.tell("ra", [verdict, margin])
+	if t >= CRUSH and verdict == null and not _told.is_empty():
+		verdict = _told[0]
+		margin = _told[1]
 	if t >= BREAK and verdict == null:
 		_q["late"] = _q.get("late", 0.0) + dt
 		if _q["late"] > 2.5:
@@ -389,6 +402,7 @@ func update(dt: float) -> void:
 	_orbs(dt)
 	_world(dt)
 	_moments(was)
+	_fling(dt)
 	_film(dt)
 	if t >= DONE:
 		_end()
@@ -440,8 +454,8 @@ func _people(_dt: float) -> void:
 		p.hero.sway = Vector3(1.2 * sin(t * 7.0 + i), 1.4 + sin(t * 9.0 + i), -wind + 1.6 * sin(t * 13.0 + i))
 
 
-## Hai thiên thể: dâng lên sau lưng, lao vào nhau, ghì, rồi một bên vỡ hoặc cả hai nổ.
-func _orbs(_dt: float) -> void:
+## Hai chiêu: dâng lên sau lưng, lao vào nhau, ghì, rồi một bên vỡ hoặc cả hai nổ.
+func _orbs(dt: float) -> void:
 	var up := smoothstep(0.0, FACE + 0.35, t if _long else t - FACE * 0.55)
 	var go := pow(clampf((t - RUSH) / (HIT - RUSH), 0.0, 1.0), 2.2)
 	var squeeze := smoothstep(HIT, PUSH + 0.3, t)
@@ -452,6 +466,7 @@ func _orbs(_dt: float) -> void:
 	for i in 2:
 		var mine := bal if i == 0 else -bal
 		var size := R * lerpf(0.55, 1.0, up) * (1.0 + 0.26 * mine + 0.05 * _pulse[i] + 0.10 * tense * sin(t * 40.0) * 0.4)
+		var full := size
 		var gap := size * lerpf(1.0, 0.74, squeeze)
 		var at := (_home(i) + Vector3(0, -15.0 * (1.0 - up), 0)).lerp(meet + _away(i) * gap, go)
 		var fade := smoothstep(0.0, 0.10, up)
@@ -467,20 +482,10 @@ func _orbs(_dt: float) -> void:
 				burn = smoothstep(-0.06, 0.20, after)
 		_orb[i] = at
 		_big[i] = size
-		var orb: MeshInstance3D = _n["orb"][i]
-		orb.visible = fade > 0.002 and burn < 1.0
-		orb.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), at)
-		orb.set_instance_shader_parameter("fade", fade)
-		var skin: ShaderMaterial = _n["skin"][i]
-		skin.set_shader_parameter("burn", burn)
-		var touching := t > HIT and after < 0.0
-		skin.set_shader_parameter("cut", Vector4(-_away(i).x, 0, -_away(i).z, (meet * Vector3(1, 0, 1)).dot(-_away(i))) if touching else Vector4.ZERO)
-		skin.set_shader_parameter("hot", 0.35 * _pulse[i] + 0.35 * tense + 0.10 * smoothstep(0.0, 0.2, after))
-		var halo: MeshInstance3D = _n["halo"][i]
-		halo.visible = orb.visible
-		s.nhat._halo(halo, at, size)
-		halo.set_instance_shader_parameter("fade", (1.0 - burn) * fade * (0.85 + 0.45 * _pulse[i] + 0.06 * sin(t * 13.0 + i)))
-		(_n["aura"][i] as ShaderMaterial).set_shader_parameter("hot", 0.5 * _pulse[i] + tense)
+		_shown[i] = fade > 0.002 and burn < 1.0
+		for x: HinhDau in _n["form"][i]:
+			x.pose({"tip": at - _away(i) * gap * size / maxf(full, 0.001), "f": -_away(i), "size": size, "gap": gap / maxf(full, 0.001), "fade": fade, "burn": burn, "pulse": _pulse[i], "tense": tense,
+				"go": go, "hit": t > HIT and after < 0.0, "after": smoothstep(0.0, 0.2, after), "up": up, "cam": 1.0 if i == _me else -1.0, "dt": dt * tempo})
 		# dòng linh lực từ bàn tay truyền lên chiêu
 		var flow := smoothstep(PUSH - 0.25, PUSH + 0.15, t) * (1.0 - smoothstep(BREAK - 0.05, BREAK + 0.1, t))
 		var hand: Vector3 = who[i].hero.hand() if who[i].hero.is_inside_tree() else who[i].aim()
@@ -541,12 +546,14 @@ func _world(dt: float) -> void:
 	sky.set_shader_parameter("power", 0.35 * push + 0.8 * tense + _jolt * 0.5 + 1.2 * exp(-maxf(after, 0.0) * 3.0) * float(after > 0.0))
 	_jolt = maxf(_jolt - dt * 4.0, 0.0)
 	var scr: ShaderMaterial = _n["scr"]
-	scr.set_shader_parameter("storm", 0.92 * k)
+	scr.set_shader_parameter("storm", 0.86 * k)
+	scr.set_shader_parameter("cast", Vector3(0.62, 0.69, 0.86))
+	scr.set_shader_parameter("far_tint", Vector3(0.105, 0.135, 0.20))
 	scr.set_shader_parameter("flash", _jolt * 0.8)
 	scr.set_shader_parameter("flash_tint", Vector3(0.62, 0.40, 0.46))
 	for i in 2:
 		var g := _orb[i]
-		var lit := float((_n["orb"][i] as MeshInstance3D).visible) * k * (0.85 + 0.5 * _pulse[i] + 0.7 * tense)
+		var lit := float(_shown[i]) * k * (0.85 + 0.5 * _pulse[i] + 0.7 * tense)
 		var n := "fire" if i == 0 else "fire2"
 		if after > 0.0:                    # sau khi nổ, ánh lửa ở lại chỗ nổ
 			g = _mid if verdict == 0 else _to[1 if verdict == 1 else 0]
@@ -556,7 +563,7 @@ func _world(dt: float) -> void:
 	# một nguồn sáng hắt từ chiêu của người chơi, lúc giằng co thì từ chỗ hai chiêu ghì nhau
 	var from := _orb[_me].lerp(_n["meet"], smoothstep(RUSH, HIT, t))
 	arena.dawn((from - who[_me].global_position).normalized(), k * (1.1 + 0.9 * tense + 0.6 * _jolt), _tint(_me).lerp(Color(1.0, 0.86, 0.74), 0.45 + 0.35 * push))
-	arena.gloom(0.8 if t < DONE - 0.8 else 0.0)
+	arena.gloom(0.6 if t < DONE - 0.8 else 0.0)
 	arena.blast(_c, (0.12 * show + 0.75 * push + 0.8 * tense + 1.6 * exp(-maxf(after, 0.0) * 3.0) * float(after > 0.0)) * (1.0 - gone), t)
 	# đá rời mặt đất, xoay quanh trục va chạm; lúc nổ thì văng hết ra ngoài
 	var rocks: MultiMeshInstance3D = _n["rocks"]
@@ -737,7 +744,8 @@ func _moments(was: float) -> void:
 			_ring(who[i].global_position + Vector3(0, 0.3, 0), Vector3.UP, 26.0, 0.7)
 	if _once("lao", RUSH, was):
 		_say("gio", 0.45)
-		_say("rong" if ids[_me] == &"dai_nhat" else "ma", 0.6)
+		for x in ids:
+			_say(HinhDau.voice(x), 0.6)
 		for p in who:
 			p.hero.play("stop_full", [])
 			p.hero.play("full", ["Spell_Simple_Idle", 0.42])
@@ -808,6 +816,9 @@ func _shatter() -> void:
 ## Đòn kết: chiêu thắng giáng vào người thua bằng đúng phần sức dư, hoặc cả hai cùng bị hất.
 func _blow() -> void:
 	for i in 2:
+		had[i] = who[i].hp
+		ghost[i] = who[i].hp
+	for i in 2:
 		if verdict != 0 and i == (0 if verdict == 1 else 1):
 			continue
 		var p := who[i]
@@ -821,7 +832,7 @@ func _blow() -> void:
 		if p.alive():
 			p._firm = 0.0
 			p.toss(DONE - t + 0.15)
-			p.velocity = _away(i) * 10.0 + Vector3(0, 4.0, 0)
+			p.velocity = _away(i) * (10.0 if verdict == 0 else 17.0) + Vector3(0, 4.0 if verdict == 0 else 6.0, 0)
 		if verdict != 0:
 			white = maxf(white, 0.55 if p == arena.me else 0.25)
 			arena.me.rig.shake(2.4)
@@ -838,6 +849,33 @@ func _blow() -> void:
 			s._patch(g, 9.0, s._mats["sem"], 7.0, 0.07)
 			s._dust(g, 7.0, 26)
 			s._debris(g, 6.0, 20)
+
+
+## Máu một bên đã mất vì đòn kết, chưa trúng thì 0. Đấu qua mạng thì chờ máy kia báo máu về.
+func lost(i: int) -> float:
+	return maxf(had[i] - who[i].hp, 0.0) if _q.has("trung") and is_instance_valid(who[i]) else 0.0
+
+
+## Người vừa trúng đòn bay ra khỏi quầng lửa, kéo theo khói và tàn lửa, chạm đất thì tung bụi.
+func _fling(dt: float) -> void:
+	if not _q.has("trung"):
+		return
+	for i in 2:
+		ghost[i] = move_toward(ghost[i], who[i].hp, dt * 110.0 * float(t > LAND + 0.45))
+		if verdict != 0 and i == (0 if verdict == 1 else 1):
+			continue
+		var p := who[i]
+		var low := p.global_position.y - s.ground(p.global_position).y
+		if low > 0.6:
+			for j in 2:
+				s.bit(1, p.aim() + s._ball(0.5), _away(i) * -3.0 + s._ball(0.8) + Vector3(0, 0.8, 0), randf_range(0.7, 1.1), 0.5, 2.6, Color(0.13, 0.10, 0.10, 0.55), 1.0)
+				s.bit(4, p.aim() + s._ball(0.6), s._ball(3.0), randf_range(0.4, 0.9), randf_range(0.2, 0.7), 0.05, Color(1.0, 0.58, 0.20), 1.0, 3.0)
+		elif not _q.has("rơi%d" % i):
+			_q["rơi%d" % i] = true
+			s._dust(p.global_position - _away(i) * 1.6, 2.2, 6)
+			s._debris(p.global_position, 2.0, 8)
+			arena.me.rig.shake(0.7)
+			_say("boom", 0.9)
 
 
 # ---------- máy quay ----------
@@ -862,49 +900,49 @@ func _film(dt: float) -> void:
 	if t < FACE and not only:
 		var u := t / FACE
 		var h := me.global_position
-		at = h + f * (2.5 + 0.7 * u) + n * 1.25 + up * (0.22 + 0.25 * u)
-		to = h + up * (1.75 + 0.9 * u) - f * 0.8
-		fov = 60.0
+		at = h + f * (7.5 + 2.5 * u) + n * 3.6 + up * (0.6 + 0.4 * u)
+		to = h + up * (4.6 + 2.4 * u) - f * 2.0
+		fov = 72.0
 	elif t < RUSH and not only:
 		shot = 1
 		var u := (t - FACE) / (RUSH - FACE)
-		at = flat + n * (70.0 - 5.0 * u) - up * (9.0 - 1.5 * u)
-		to = flat - up * 6.0
+		at = flat + n * (84.0 - 6.0 * u) - up * (9.0 - 1.5 * u)
+		to = flat - up * 1.5
 		fov = 53.0
 	elif t < HIT and not only:
 		shot = 2
 		var u := (t - RUSH) / (HIT - RUSH)
-		at = _orb[_me] - f * lerpf(25.0, 21.0, u) + up * 9.0 + n * lerpf(23.0, 26.0, u)
+		at = _orb[_me] - f * lerpf(34.0, 28.0, u) + up * 13.0 + n * lerpf(40.0, 46.0, u)
 		to = _orb[_me].lerp(_orb[1 - _me], lerpf(0.42, 0.5, u))
-		fov = lerpf(58.0, 74.0, u)
+		fov = lerpf(58.0, 70.0, u)
 	elif t > CUT_IN and t < CUT_OUT and not only:
 		# chen một cảnh sau lưng mình: người nhỏ, hai thiên thể ép xuống đầu
 		shot = 7
 		var u := (t - CUT_IN) / (CUT_OUT - CUT_IN)
 		var h := me.global_position
-		at = h - f * (4.4 - 0.7 * u) + n * 1.9 - up * 0.1
-		to = h + up * (3.4 + 0.5 * u) + f * 4.0
-		fov = 72.0
+		at = h - f * (13.0 - 1.5 * u) + n * 5.5 + up * 0.6
+		to = h + up * (6.5 + 0.5 * u) + f * 9.0
+		fov = 74.0
 	elif t < BREAK or only or verdict == null:
 		shot = 3 if not only else 6
 		var u := clampf((t - HIT) / (CRUSH - HIT), 0.0, 1.0)
 		var tense := smoothstep(CRUSH, BREAK, t)
 		var ang := deg_to_rad(lerpf(2.0, 24.0, smoothstep(0.0, 1.0, u)))
-		var far := lerpf(47.0, 53.0, u) if not only else 62.0
-		far = lerpf(far, far * 0.70, tense)
+		var far := lerpf(63.0, 70.0, u) if not only else 74.0
+		far = lerpf(far, far * 0.80, tense)
 		at = flat + (n * cos(ang) - f * sin(ang)) * far - up * lerpf(9.0, 5.0, u)
 		to = flat - up * (5.5 - 2.5 * tense)
-		fov = lerpf(56.0, 74.0, tense)
+		fov = lerpf(56.0, 68.0, tense)
 		if t > BREAK and verdict != null:  # bản ngắn: vẫn một máy quay, chỉ lướt theo chỗ nổ
 			var w := smoothstep(BREAK, LAND + 0.2, t)
 			var spot: Vector3 = _c + up * 17.0 if verdict == 0 else _to[1 if verdict == 1 else 0] + up * 4.0
 			to = to.lerp(spot, w)
-			fov = lerpf(74.0, 60.0, w)
+			fov = lerpf(68.0, 60.0, w)
 	elif verdict == 0:
 		shot = 4
 		# đứng xa thấy trọn đám nấm, rồi bốc dần lên cao nhìn sóng nổ quét khắp sân
 		var u := smoothstep(BREAK + 0.3, DONE - 0.3, t)
-		at = flat + n * lerpf(66.0, 76.0, u) - up * lerpf(8.0, -14.0, u) - f * 6.0
+		at = flat + n * lerpf(80.0, 92.0, u) - up * lerpf(8.0, -14.0, u) - f * 6.0
 		to = _c + up * lerpf(19.0, 17.0, u)
 		fov = 66.0
 		soft = 9.0
@@ -912,22 +950,28 @@ func _film(dt: float) -> void:
 		shot = 5
 		var spot := _to[1 - _me]
 		if t < LAND:
-			at = _orb[_me] - f * 27.0 + up * 9.0 + n * 8.0
-			to = _orb[_me].lerp(spot, 0.6)
+			# đứng chếch bên hông: thấy trọn thân chiêu lao đi, không bị bờm hay cánh che mất địch
+			at = _orb[_me].lerp(_mid, 0.35) - f * 18.0 + up * 14.0 + n * 50.0
+			to = _orb[_me].lerp(spot, 0.42)
 		else:
-			var u := smoothstep(LAND, DONE - 0.4, t)
-			at = spot - f * lerpf(31.0, 27.0, u) + up * lerpf(8.0, 5.0, u) + n * 15.0
-			to = spot.lerp(foe.global_position + up, 0.5) - up * 1.0
-			soft = 4.0
+			# cắt sang nhìn ngang: địch văng ra khỏi quầng lửa về bên phải, máy quay đuổi theo tới lúc chạm đất
+			shot = 8
+			var u := smoothstep(LAND + 0.10, LAND + 0.85, t)
+			var h := foe.global_position + up
+			at = spot.lerp(h, u) + n * lerpf(42.0, 9.0, u) + f * lerpf(-6.0, 3.0, u) + up * lerpf(1.0, 1.4, u)
+			to = spot.lerp(h, lerpf(0.55, 1.0, u)) - f * 0.8 * u
+			soft = 0.0 if _shot != 8 else 14.0
 		fov = 66.0
 	else:
 		shot = 5
 		var h := _to[_me]
 		var u := smoothstep(LAND - 0.1, LAND + 0.7, t)
-		at = h - f * lerpf(9.5, 19.0, u) + up * lerpf(0.2, 3.5, u) + n * lerpf(7.5, 21.0, u)
+		at = h - f * lerpf(16.0, 17.0, u) + up * lerpf(1.0, 3.5, u) + n * lerpf(14.0, 19.0, u)
 		to = (h + up * 1.5).lerp(_orb[1 - _me], 0.40 * (1.0 - smoothstep(BREAK + 0.35, LAND, t))) if t < LAND else (h + up).lerp(me.global_position + up, minf((t - LAND) * 2.0, 1.0))
 		fov = 70.0
 		soft = 7.0
+		if t > LAND:                       # đuổi theo mình tới chỗ rơi
+			at = at.lerp(me.global_position - f * 7.0 + n * 8.0 + up * 2.6, smoothstep(LAND + 0.55, LAND + 1.2, t))
 	at.y = maxf(at.y, arena.height(at.x, at.z) + 2.0)
 	if shot != _shot and (soft <= 0.0 or _shot < 0):
 		_cam_at = at
@@ -957,6 +1001,8 @@ func _end() -> void:
 	stop()
 	for p: Player in both:
 		p._firm = 0.6
+		if p != arena.me:
+			p.seen_t = maxf(p.seen_t, 5.0)     # hiện tên và máu đối thủ dù đứng xa
 
 
 ## Dọn sạch, trả người và trời đất về như cũ. Gọi lúc nào cũng được.

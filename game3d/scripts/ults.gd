@@ -531,7 +531,7 @@ func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
 			arena.sound("lua", spot, 0.8)
 			arena._ring(spot + Vector3(0, 0.5, 0), Vector3.UP, R * 2.4, 0.8)
 			s._lamp(spot + Vector3(0, 4, 0), Color(1.0, 0.60, 0.22), 5.0, 1.4, chim)
-			by.hp = minf(by.hp + 45.0, Player.MAX_HP)
+			by.hp = minf(by.hp + 45.0, by.top)
 			for i in 16:
 				var from := spot + s._ball(3.0) + Vector3(0, 1.5, 0)
 				s.bit(4, from, (by.aim() - from) / 0.9, 0.9, 0.34, 0.08, Color(1.0, 0.72, 0.28, 1.0), 0.0)
