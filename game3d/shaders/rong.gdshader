@@ -6,8 +6,11 @@ uniform vec3 path[32];
 uniform vec3 side[32];
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float fade = 1.0;
+uniform vec4 dye = vec4(1.0, 0.72, 0.28, 0.0);      // nhuộm màu khác cho giao long, a là độ phủ
 uniform float power = 0.0;
 uniform float girth = 2.2;
+uniform float cut = 0.0;
+uniform float day = 0.0;
 uniform vec3 moon = vec3(0.0, 0.78, 0.62);
 const float PLATE = 80.0;
 varying float along;
@@ -17,7 +20,9 @@ varying vec3 tang;
 vec3 cat(vec3 a, vec3 b, vec3 c, vec3 d, float t) {
 	return 0.5 * (2.0 * b + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t);
 }
-float thick(float v) { return girth * smoothstep(-0.12, 0.13, v) * (0.86 + 0.30 * sin(clamp(v * 1.5, 0.0, 1.0) * 3.14)) * pow(1.0 - v, 0.55); }
+float thick(float v) { return girth * mix(smoothstep(-0.12, 0.13, v), 1.0, 0.45 * day) * (0.86 + 0.30 * sin(clamp(v * 1.5, 0.0, 1.0) * 3.14)) * pow(1.0 - v, 0.55); }
+float c0(vec3 c) { return max(c.r, max(c.g, c.b)); }
+vec3 dyed(vec3 c) { float l = dot(c, vec3(0.30, 0.52, 0.18)); return mix(c, dye.rgb * l * 2.1 + dye.rgb * vec3(1.0, 0.92, 0.70) * l * l * 0.9, dye.a); }
 void vertex() {
 	float v = clamp(VERTEX.z, 0.0, 0.999);
 	float f = v * 31.0;
@@ -65,6 +70,7 @@ vec3 scale_at(vec2 g) {
 void fragment() {
 	float n = texture(noise, vec2(along * 22.0, ring.x * 0.4)).r;
 	if (n * 0.9 + 0.05 > fade) discard;
+	if (length(VERTEX) < cut * (0.55 + 0.9 * n)) discard;
 	vec3 nn = FRONT_FACING ? normalize(NORMAL) : -normalize(NORMAL);
 	vec3 aura = vec3(0.16, 0.78, 0.66);
 	// tối ở mặt dưới, viền ngọc ngược sáng dọc lưng, ánh bóng lấp lánh từng vảy
@@ -82,10 +88,11 @@ void fragment() {
 		if (hair < 0.32 + y * 0.30) discard;
 		vec3 c = mix(vec3(0.012, 0.085, 0.085), vec3(0.070, 0.300, 0.260), smoothstep(0.1, 0.8, y));
 		c = mix(c, vec3(0.50, 0.44, 0.22), smoothstep(0.55, 1.0, y) * smoothstep(0.45, 0.62, s1));
-		ALBEDO = c * (0.55 + 0.9 * hair) * mix(0.5, 1.1, up);
+		ALBEDO = (c * (0.55 + 0.9 * hair) * mix(0.5, 1.1, up)) * (1.0 + 1.5 * day * smoothstep(0.75, 0.15, max(c0(c * (0.55 + 0.9 * hair) * mix(0.5, 1.1, up)), 0.0)));
 		ROUGHNESS = 0.8; SPECULAR = 0.2;
 		NORMAL = nn;
-		EMISSION = c * 0.14 + rimc * 0.55 * y + aura * (y * y * (0.02 + 0.14 * power) + melt);
+		EMISSION = dyed(c * 0.14 + rimc * 0.55 * y + aura * (y * y * (0.02 + 0.14 * power) + melt));
+		ALBEDO = dyed(ALBEDO);
 		ALPHA = 1.0;
 	} else {
 		float a = atan(ring.y, ring.x) / TAU + 0.5;
@@ -118,13 +125,14 @@ void fragment() {
 		wn = (INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz;
 		shine = vec3(0.62, 1.0, 0.88) * (pow(max(dot(reflect(-wv, wn), moon), 0.0), 22.0) * 0.60 + pow(max(dot(reflect(-wv, wn), normalize(vec3(0.5, 0.75, 0.45))), 0.0), 34.0) * 0.32) * (0.4 + 0.9 * sc.y);
 		s *= mix(0.38, 1.12, up);
-		ALBEDO = s;
+		ALBEDO = (s) * (1.0 + 1.5 * day * smoothstep(0.75, 0.15, max(c0(s), 0.0)));
 		METALLIC = 0.08;
 		ROUGHNESS = clamp(0.50 + 0.45 * (big - 0.5) - 0.12 * edge, 0.35, 0.95);
 		SPECULAR = 0.35;
 		// linh lực chạy trong kẽ vảy từ đuôi lên đầu
 		float run = pow(0.5 + 0.5 * sin(along * 60.0 + TIME * 11.0 + big * 3.0), 5.0);
-		EMISSION = s * 0.14 + rimc * 0.60 + shine * (1.0 - 0.6 * belly) + aura * (f * (0.10 + 0.20 * power) + (gap + edge * 0.35) * run * (0.05 + 0.8 * power) * (1.0 - belly) + melt);
+		EMISSION = dyed(s * 0.14 + rimc * 0.60 + shine * (1.0 - 0.6 * belly) + aura * (f * (0.10 + 0.20 * power) + (gap + edge * 0.35) * run * (0.05 + 0.8 * power) * (1.0 - belly) + melt));
+		ALBEDO = dyed(ALBEDO);
 		ALPHA = 1.0;
 	}
 }

@@ -42,9 +42,9 @@ func _go() -> void:
 	var stuck := 0; for k in still: stuck = maxi(stuck, still[k])
 	ok(stuck < 4, "không ai kẹt lâu")
 	if p.dead:
-		m.hud.toggle_match(); await fr(20); ok(d.left() == 6 and not p.dead and p.hp == p.top and p.hero.visible, "đấu lại thì hồi sinh đủ")
+		m.hud.again(); await fr(20); ok(d.left() == 6 and not p.dead and p.hp == p.top and p.hero.visible, "đấu lại thì hồi sinh đủ")
 	d.start(); await fr(200)
 	for b in d.bots: b.hurt(999, Vector3.FORWARD, p)
 	await fr(5); ok(d.result.begins_with("Đệ nhất"), "hạ hết thì thắng: " + d.result)
-	m.hud.toggle_match(); await fr(3); m.hud.toggle_match(); await fr(10); ok(not d.running and ar.dummies[0].visible and ar.targets.size() == ar.dummies.size(), "thoát trận trả lại bãi tập")
+	m.hud.toggle_match(); await fr(10); ok(not d.running and ar.dummies[0].visible and ar.targets.size() == ar.dummies.size() + 1, "thoát trận trả lại bãi tập")
 	print("KẾT QUẢ bot %s %s: %s" % [a[0], mode, "tất cả đạt" if bad == 0 else "%d lỗi" % bad]); quit(bad)

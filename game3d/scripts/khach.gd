@@ -132,7 +132,7 @@ func leave_clash() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	for k: StringName in [&"stun_t", &"slow_t", &"pin_t", &"bound_t", &"blind_t", &"seen_t", &"rot_t", &"swift_t"]:
+	for k: StringName in [&"stun_t", &"slow_t", &"pin_t", &"bound_t", &"blind_t", &"seen_t", &"rot_t", &"swift_t", &"fury_t", &"mute_t"]:
 		set(k, maxf(get(k) - dt, 0.0))
 	if _dashing and not dead and not clash:
 		arena.trail(global_position)

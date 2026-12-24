@@ -68,7 +68,7 @@ func _go() -> void:
 			if b != q and h.at(b).distance_to(h.at(q)) < Hud.BUTTONS[b][1] + Hud.BUTTONS[q][1]: ok(false, "nút %s đè %s" % [b, q])
 	p.position = Vector3(0, 0.3, -15); r.yaw = 0.0; r.pitch = 0.02; await wait(0.4); await shot("6_cong")
 	p.position = Vector3(30, m.arena.height(30, 30) + 0.3, 30); r.yaw = 2.6; await wait(0.7); ok(p.position.y > m.arena.height(p.position.x, p.position.z) - 0.4, "không lọt xuống đất ngoài sân"); await shot("7_rung")
-	p.position = Vector3(200, 1, 0); await wait(0.3); ok(Vector2(p.position.x, p.position.z).length() <= Arena.LIMIT + 1, "không ra khỏi bản đồ")
+	p.position = Vector3(200, 1, 0); await wait(4.0); ok(m.arena.solid(p.position), "không ra khỏi bản đồ")
 	for q in 3: h.next_quality(); await wait(0.1)
 	ok(h.quality == 2, "đổi ba mức đồ họa")
 	print("KẾT QUẢ: ", "tất cả đạt" if bad == 0 else "%d lỗi" % bad); quit(bad)

@@ -78,17 +78,17 @@ Bản đầu chơi offline với bot trên Android, thêm đấu tay đôi với
 | 104 Hỗn Độn Sơ Khai | Nhất Kiếm Khai Thiên, Hoàng Tuyền Nhất Kiếm |
 | 105 Tuế Nguyệt Khô Vinh | Một phần ở Nhất Niệm Quang Âm |
 | 113 Vạn Vật Quy Khư | Cửu U Thôn Thiên |
-| 114 kiếm trận bốn góc | Tứ Tuyệt Kiếm Trận (đã duyệt, chưa dựng) |
+| 114 kiếm trận bốn góc | Tứ Tuyệt Kiếm Trận |
 
 **Chưa có, nên làm trước (khác hẳn thứ đang có):**
 
-1. 81 Thiên Khuynh Cửu Trùng: chín tầng trời rơi chồng lên nhau
-2. 87 Cửu Long Lạp Cung: chín rồng kéo thiên cung, dùng lại Thanh Long
+1. 81 Thiên Khuynh Cửu Trùng: chín tầng trời rơi chồng lên nhau. **Đã dựng ở bản 0.13**
+2. 87 Cửu Long Lạp Cung: chín rồng kéo thiên cung. **Đã dựng ở bản 0.13**
 3. 98 Càn Khôn Đảo Ngược: đảo trọng lực
-4. 106 Thương Khung Toái Kính: trời vỡ như gương
-5. 91 Chúc Long Khai Mục: rồng mở mắt thì sáng, nhắm mắt thì đêm
+4. 106 Thương Khung Toái Kính: trời vỡ như gương. **Đã dựng ở bản 0.13**
+5. 91 Chúc Long Khai Mục: rồng mở mắt thì sáng, nhắm mắt thì đêm. **Đã dựng ở bản 0.13**
 6. 109 Huyết Hải Thao Thiên: biển máu dâng
-7. 111 Cốt Sơn Huyết Táng: lồng xương cự thú
+7. 111 Cốt Sơn Huyết Táng: lồng xương cự thú. **Đã dựng ở bản 0.13**
 8. 116 Thiên Địa Đồng Quy: tự bạo Nguyên Anh
 
 **Chưa có, làm sau:** 84 Ngân Hà Đảo Quải, 93 Long Tượng Trấn Ngục, 100 Thiên Địa Đồng Bi, 101 Địa Mạch Phiên Thân, 103 Luân Hồi Ma Bàn, 107 Kính Hoa Thủy Nguyệt, 108 Hư Không Táng Địa, 112 Phệ Hồn Cổ Chung, 115 Cửu U Băng Phong.
@@ -130,8 +130,8 @@ Sau nữa: Kim Ô, Cửu Vĩ Hồ, Kỳ Lân, hóa lôi, người kiếm hợp n
 | Đợt | Nội dung | Xong khi |
 |---|---|---|
 | **1** (xong 25/12/2026, bản 0.10) | Cảnh giới, linh châu, linh mạch, thiền, độ kiếp, uy áp, nhạc nền | Trận với bot kể được câu chuyện từ yếu thành mạnh |
-| **2** | Bí cảnh rộng, tiên cảnh, kiếp khí khép dần, dị bảo xuất thế | Chạy mượt trên điện thoại |
-| **3** | Biến hình Thanh Long, rồi Bạch Hổ | Điều khiển sướng, có cách khắc chế |
+| **2** (dựng xong 25/12/2026, bản 0.13, chờ đo trên điện thoại) | Bí cảnh rộng, tiên cảnh, kiếp khí khép dần, dị bảo xuất thế | Chạy mượt trên điện thoại |
+| **3** (Thanh Long xong ở bản 0.13) | Biến hình Thanh Long, rồi Bạch Hổ | Điều khiển sướng, có cách khắc chế |
 | **4** | Bốn chiêu cấp K đầu: Thiên Khuynh, Cửu Long Lạp Cung, Đảo Ngược, Toái Kính | Người dùng duyệt ảnh từng chiêu |
 | **5** | Pháp bảo, đan, phù; các hình thái còn lại | Không tổ hợp nào áp đảo |
 | **6** | Nhất Niệm Vũ Trụ Thành, tự bạo Nguyên Anh, chiêu cấp K còn lại | – |
@@ -142,11 +142,63 @@ Chi tiết từng chiêu đang có: [NGU_HANH_VA_CHIEU_THUC.md](NGU_HANH_VA_CHIE
 ## Tiến độ Đợt 2 (25/12/2026, bản 0.11)
 
 Đã dựng: quảng trường thái cực, hai cổng bài phương, mép vực và biển mây, Tiên Sơn Phù Đảo (cung điện, thác, cầu, bậc đá nổi, linh mạch gấp năm). Phong cảnh theo lối vẽ tay kiểu hoạt hình 3D: cỏ từng ngọn, tán lá bồng, đá mảng lớn.
-Chưa dựng: Kiếm Trủng, Huyết Trì, Cổ Dược Viên, vòng Kiếp Khí, dị bảo giữa trận.
+Phần còn thiếu lúc đó (Kiếm Trủng, Huyết Trì, Cổ Dược Viên, Kiếp Khí, dị bảo) đã dựng ở bản 0.13, xem cuối tài liệu.
 
 ## Góc mẫu theo tranh Tiên Sơn (đã duyệt 25/12/2026, bản 0.12)
 
 Đích: tranh `bi_canh/2_tien_son_phu_dao.png`. Đã làm: nắng chếch từ phía tây, bóng lạnh, màu trầm, mỏm đá ngắm cảnh cuối đường bắc, vách đá ghép từ mẫu quét CC0, tùng cổ thụ, cỏ mảnh, dây leo, xích sắt. Ánh sáng, màu và cỏ đã ăn vào cả bản đồ; đá ghép và tùng cổ mới có ở mỏm đá và ba đảo Tiên Sơn.
 Bản 0.12 giảm nặng cho điện thoại, mức Thấp: góc mẫu 393 nghìn còn 267 nghìn tam giác, quảng trường 472 nghìn còn 325 nghìn (bản 0.11 là 235 và 308 nghìn). Cách làm: vách đá có khối nhẹ `*_xa` cho lúc ở xa (`tools/nuong_da_xa.gd`), cây có bản ít lá cho mức Thấp, núi xa chia cụm theo hướng.
 
-Chờ người dùng đo số hình mỗi giây trên điện thoại thật, mượt rồi mới làm tiếp: vách và đá tảng của bí cảnh chính, các đảo và núi xa, đèn trên Tiên Sơn, rồi mới dựng Kiếm Trủng.
+Người dùng đã chơi thử bản 0.12 và duyệt độ nặng ngày 25/12/2026.
+
+
+## Bản 0.13 (đêm 24 rạng 25/12/2026)
+
+**Bản đồ, chạm vào bản đồ nhỏ hoặc bấm M để xem:**
+
+| Vùng | Hướng | Có gì |
+|---|---|---|
+| Thanh Vân Kiếm Trủng | Tây | Cầu đá có xích, hai hàng cự kiếm, đàn kiếm. Đứng 5 giây thì thu phục Bổn Mệnh Phi Kiếm: đòn thường mạnh hơn một phần ba, phi kiếm tự đánh |
+| Huyết Trì | Đông | Hồ máu, tượng Ma Tôn. Tắm máu thì tu vi tăng nhanh, máu cạn dần. Tế đàn cho Huyết Phách Châu: hút 14% sát thương gây ra |
+| Cổ Dược Viên | Nam | Linh dược hồi máu, tăng tu vi, hộ thể; linh tuyền; đan lô luyện Hoàn Hồn Đan từ ba gốc, cứu mạng một lần |
+| Tiên Sơn Phù Đảo | Bắc | Hắc Diệm Hổ canh Bí Tàng. Hạ hổ, mở rương được Hổ Phách Lệnh (đòn mạnh thêm 18%) và 25 linh thạch |
+
+**Luật trong trận:** Kiếp Khí khép năm đợt; hai lần dị bảo xuất thế; Cổng Truyền Tống mở hai lần để rút lui mang linh thạch về.
+
+**Ngoài trận:** Động Phủ (phím O) đổi linh thạch lấy đan phù dùng một lần, cơ duyên lâu dài và màu áo.
+
+**Biến hình:** ở Nguyên Anh, phím V chọn rồng hay hổ, phím G để hóa.
+
+- **Thanh Long:** bay lượn, phun, húc. Điểm yếu là vảy vàng dưới cổ.
+- **Bạch Hổ:** chạy nhanh nhất game, leo vách, cào ba nhịp, vồ, hổ khiếu làm địch câm chiêu và kéo người đang bay xuống. Điểm yếu là bị đánh từ trên cao.
+
+**Chiêu:** thêm 12 chiêu thường và 15 tuyệt kỹ, hết danh sách 37 chiêu đã duyệt. Thêm năm tuyệt kỹ cấp K của tài liệu: Thiên Khuynh Cửu Trùng, Cửu Long Lạp Cung, Thương Khung Toái Kính, Chúc Long Khai Mục và Cốt Sơn Huyết Táng. Năm chiêu này hiện bấm một lần là ra bản đầy đủ, chưa có ba mức niệm 1, 3, 5 giây. Tổng cộng 27 chiêu thường, 55 tuyệt kỹ.
+
+**Khác:** đoạn bay mở màn giới thiệu các vùng, cảnh thắng trận, tiếng riêng cho từng vùng, bảng chiêu hai trang, cẩm nang trong game (phím H).
+
+**Chưa kiểm chứng:** số hình mỗi giây và thời gian nạp trên điện thoại thật; tiếng từng vùng mới chỉ đo bằng số, chưa ai nghe; cân bằng chiêu mới chỉ đo với bot. Đấu với bạn qua wifi chưa có rồng, hổ hóa hình, Kiếp Khí, báu vật, linh dược, linh thạch và hổ.
+
+## Thế giới lâu dài: Cửu Châu Bát Hoang
+
+Người dùng gửi bản GDD thứ hai cùng tài liệu đồ họa và bộ quy trình ngày 25/12/2026, đã thống nhất lấy làm định hướng. Bí cảnh hiện nay là một góc của **Đông Thổ – Thanh Vân Tiên Cảnh**, vùng khởi đầu. Các vùng sau mở dần khi vùng trước chơi ổn:
+
+| Vùng | Phong cảnh | Cảnh giới |
+|---|---|---|
+| Đông Thổ – Thanh Vân Tiên Cảnh | Tiên sơn, thác, kiếm trủng | Luyện Khí tới Trúc Cơ |
+| Nam Cương – Vạn Yêu Cổ Lâm | Rừng cổ, độc chướng | Trúc Cơ tới Kim Đan |
+| Tây Mạc – Hoàng Sa Cổ Phật | Sa mạc, tượng Phật cổ | Trúc Cơ tới Kim Đan |
+| Bắc Nguyên – Băng Phong Ma Uyên | Băng tuyết, ma đạo | Kim Đan tới Nguyên Anh |
+| Trung Châu – Cửu Tiêu Thánh Địa | Cung điện trên mây | Nguyên Anh tới Hóa Thần |
+| Vô Tận Hải, Thất Đại Cấm Địa | Biển sâu, cấm khu | Hóa Thần trở lên |
+
+**Năm chỗ làm khác tài liệu:**
+
+1. Dấu vết trên đất dùng cách của game, không dùng Decal: chế độ vẽ cho điện thoại của Godot không có Decal.
+2. Giữ nhân vật Bạch y đã duyệt, không đổi sang VRoid.
+3. Không dùng Blender hay Python; dựng hình bằng công cụ viết trong Godot và Node.
+4. Bản đồ và số bot tăng dần, mỗi bước đều đo lại độ nặng.
+5. Mỗi trận bắt đầu lại từ Luyện Khí. Chỉ chiêu, pháp bảo, linh thạch và vùng đã mở là giữ lâu dài, để người mới không thua ngay từ đầu.
+
+**Thời gian tải:** lúc hâm nóng chiêu, cây đá nhà cửa được tạm cất khỏi khung hình nên tải nhanh hơn. Trên máy dựng game (vẽ bằng phần mềm): 0.12 mất 95 giây, 0.13 trước khi sửa 168 giây, bản cuối 62 giây. Chưa đo trên điện thoại.
+
+**Nên làm tiếp:** đo trên điện thoại thật, chấm lại 32 chiêu mới và hình hóa Bạch Hổ, hợp kỹ cho 20 tuyệt kỹ mới, rồi các chiêu cấp K tiếp theo ở Đợt 4 (Càn Khôn Đảo Ngược, Huyết Hải Thao Thiên, Thiên Địa Đồng Quy).

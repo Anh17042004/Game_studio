@@ -30,7 +30,7 @@ func _go() -> void:
 	seed(3); var m: Node3D = load("res://main.tscn").instantiate(); root.add_child(m); await fr(10)
 	p = m.player; ar = m.arena; var t := ar.tien; for d in ar.dummies: d.position.y -= 0.0
 	# mép vực
-	await put(0, 70); await go(Vector3(0, 0, 90), false, 0.5, 90); ok(p.global_position.y > -2.0 and flat(p.global_position).length() <= Arena.LIMIT + 1.0, "đi bộ không trượt khỏi mép nam")
+	await put(30, 63); await go(Vector3(38.7, 0, 81), false, 0.5, 90); ok(p.global_position.y > -2.0 and flat(p.global_position).length() <= Arena.LIMIT + 1.0, "đi bộ không trượt khỏi mép nam")
 	await put(-20, -68); await go(Vector3(-30, 0, -95), false, 0.5, 90); ok(p.global_position.y > -4.0, "đi bộ không trượt khỏi mép bắc")
 	# bậc đá nổi
 	var s := t.steps; var up := 0; await put(s[0].x - 1.5, s[0].z + 4.0)
@@ -55,7 +55,7 @@ func _go() -> void:
 	# ngoài vùng trời
 	p.global_position = Vector3(300, 40, -300); await fr(3); ok(TienCanh.inside(flat(p.global_position)), "không ra khỏi vùng trời")
 	# linh mạch
-	ok(ar.tu.wells.size() == 4 and ar.tu.wells[3].y > 18.0, "linh mạch Tiên Sơn ở độ cao %.1f" % ar.tu.wells[3].y)
+	ok(ar.tu.wells.size() == 5 and ar.tu.wells[3].y > 18.0, "linh mạch Tiên Sơn ở độ cao %.1f" % ar.tu.wells[3].y)
 	m.duel.start(); await fr(200); ar.live = true
 	for b: Bot in m.duel.bots: b.set_physics_process(false)
 	p.global_position = ar.tu.wells[3] + Vector3(0, 0.1, 0); p.velocity = Vector3.ZERO; await fr(20); var was := p.tu; p.press(&"thien"); await fr(60); var fast := p.tu - was; ok(p.sit and fast > 0.0, "thiền trên Tiên Sơn")

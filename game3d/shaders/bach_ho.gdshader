@@ -5,6 +5,7 @@ render_mode cull_back, blend_mix, depth_draw_always, diffuse_burley, specular_di
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 aura : source_color = vec3(0.38, 0.74, 1.0);
 uniform vec3 moon = vec3(0.0, 0.62, 0.78);
+uniform float night = 0.0;              // 1 là hắc hổ: lông đen, vằn lửa
 instance uniform float fade = 1.0;
 instance uniform float power = 0.0;
 varying vec3 q;
@@ -93,6 +94,8 @@ void fragment() {
 	c = mix(c, vec3(0.085, 0.075, 0.090), fur * smoothstep(0.040, 0.022, q.y));
 	c = mix(c, vec3(0.03, 0.035, 0.05), socket * fur);
 	c *= mix(1.0, mix(0.70, 1.08, lay), fur);
+	vec3 coal = vec3(0.030, 0.026, 0.034) * (0.6 + 0.9 * strand) + vec3(0.035, 0.018, 0.012) * lock;
+	if (night > 0.5 && fur > 0.5) c = mix(coal * (1.0 + 1.1 * smoothstep(0.55, 0.15, COLOR.a)), vec3(0.16, 0.045, 0.012), stripe);
 	// tối dưới bụng, sáng ngược viền bạc, ánh lụa chạy theo chiều lông
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, wv = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float up = clamp(wn.y * 0.5 + 0.5, 0.0, 1.0), ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
@@ -120,6 +123,10 @@ void fragment() {
 	vec3 em = c * mix(0.62, 0.58, smoothstep(-0.2, 0.9, dot(wn, moon))) + vec3(0.66, 0.84, 1.0) * ((back * (0.85 + 0.35 * power) + ridge * 1.15) * (1.0 - 0.85 * stripe) * mix(1.0, ao, 0.7) + silk * 0.07 * fur * (1.0 - head) * (1.0 - 0.6 * stripe));
 	em += aura * (edge * (0.03 + 0.28 * power) + stripe * power * 0.03 + king * head * 1.4 * power);
 	em += aura * smoothstep(0.16, 0.0, gone) * 2.0 * step(fade, 0.995);
+	if (night > 0.5) {                    // vằn như than hồng cháy âm ỉ, gầm lên thì rực
+		float ember = texture(noise, q.zy * 1.3 + vec2(q.x, -TIME * 0.16)).r;
+		em = em * vec3(0.62, 0.50, 0.52) + fur * stripe * vec3(1.0, 0.30, 0.045) * (0.10 + 0.9 * smoothstep(0.35, 0.75, ember)) * (0.55 + 1.7 * power);
+	}
 	// mắt băng nhiều lớp có con ngươi dọc; vuốt thì sáng ở ngọn
 	if (glow > 0.5) {
 		if (head > 0.5) {
@@ -131,6 +138,7 @@ void fragment() {
 			em *= smoothstep(0.001, 0.007, abs(g.x) - 0.010 * smoothstep(0.045, 0.0, abs(g.y)));
 			em += vec3(1.0) * smoothstep(0.009, 0.004, length(g - vec2(-0.016, 0.014)));
 		} else em = COLOR.rgb * (0.65 + 1.3 * power) + vec3(0.8, 0.95, 1.0) * back;
+		if (night > 0.5) em = em.bgr * vec3(1.15, 0.62, 0.35);
 		c = vec3(0.02);
 	}
 	ALBEDO = c;

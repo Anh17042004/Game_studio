@@ -14,12 +14,17 @@ const BUTTONS := {
 	&"skill3": [Vector2(65, 305), 50.0, "R"],
 	&"swap": [Vector2(404, 192), 34.0, "X"],
 	&"thien": [Vector2(512, 150), 34.0, "F"],
+	&"long": [Vector2(404, 300), 40.0, "G"],
+	&"form": [Vector2(494, 300), 27.0, "V"],
 }
 const ICONS := {
 	&"attack": preload("res://ui/slash.svg"), &"dash": preload("res://ui/dash.svg"), &"jump": preload("res://ui/jump.svg"),
-	&"skill1": preload("res://ui/hoa.svg"), &"skill2": preload("res://ui/kim.svg"), &"skill3": preload("res://ui/cu_chuong.svg"), &"swap": preload("res://ui/doi_bo.svg"), &"thien": preload("res://ui/thien.svg"),
+	&"skill1": preload("res://ui/hoa.svg"), &"skill2": preload("res://ui/kim.svg"), &"skill3": preload("res://ui/cu_chuong.svg"), &"swap": preload("res://ui/doi_bo.svg"), &"thien": preload("res://ui/thien.svg"), &"long": preload("res://ui/thanh_long.svg"), &"form": preload("res://ui/bach_ho.svg"),
 }
 const TITAN := {&"attack": "Nện", &"dash": "Húc", &"jump": "Giậm trời"}
+const LOI := preload("res://ui/loi_kiep.svg")
+const DRAGON := {&"attack": "Long tức", &"dash": "Lao húc", &"skill3": "Vạn lôi", &"jump": "Bay lên", &"long": "Thu hình"}
+const TIGER := {&"attack": "Cào", &"dash": "Vồ", &"skill3": "Hổ khiếu", &"jump": "Nhảy", &"long": "Thu hình"}
 const BRUSH := preload("res://fonts/Charm-Bold.ttf")
 const QUALITY := ["Thấp", "Vừa", "Cao"]
 
@@ -32,6 +37,10 @@ var player: Player
 var duel: Match
 var panel: BangChieu
 var room: BangPhong
+var map: BanDo
+var cinema: CanhPhim
+var cave: BangDongPhu
+var guide: CamNang
 var net: Mang
 var music: Nhac
 var _hurt := 0.0
@@ -69,6 +78,15 @@ func _thien() -> bool:
 	return not duel.solo and player.realm < 3 and player.kiep.is_empty() and not player.dead
 
 
+## Nút nào không dùng được lúc này thì giấu đi cho gọn.
+func _hidden(b: StringName) -> bool:
+	if player.long != null:
+		return not DRAGON.has(b)
+	if player.ho != null:
+		return not TIGER.has(b)
+	return (b == &"thien" and not _thien()) or (b in [&"long", &"form"] and not player.can_long())
+
+
 func _quality_rect() -> Rect2:
 	return Rect2(size.x - 176, 18, 158, 40)
 
@@ -91,6 +109,14 @@ func _film_rect() -> Rect2:
 
 func _music_rect() -> Rect2:
 	return Rect2(size.x - 176, 258, 158, 40)
+
+
+func _guide_rect() -> Rect2:
+	return Rect2(22, 212, 148, 38)
+
+
+func _cave_rect() -> Rect2:
+	return Rect2(size.x - 176, 306, 158, 40)
 
 
 func next_music() -> void:
@@ -116,10 +142,18 @@ func again() -> void:
 			duel.stop()
 	else:
 		duel.start()
+		_curtain(false)
+
+
+## Kéo màn mở đầu trận.
+func _curtain(whole: bool) -> void:
+	if cinema != null and DisplayServer.get_name() != "headless":       # chạy thử không màn hình thì vào thẳng trận
+		cinema.stop()
+		cinema.open(whole)
 
 
 func toggle_match() -> void:
-	if duel.solo and duel.result != "":
+	if duel.result != "":
 		duel.stop()
 		note("Đã về bãi tập" + (", hai bạn vẫn ở chung phòng" if net.linked() else ""))
 	elif duel.running and duel.result == "":
@@ -127,10 +161,17 @@ func toggle_match() -> void:
 		note("Đã thoát trận, về bãi tập")
 	else:
 		duel.start()
+		_curtain(true)
 
 
 func fire(b: StringName) -> void:
 	_flash[b] = 1.0
+	if b == &"form":
+		if not _hidden(b):
+			player.form = &"ho" if player.form == &"long" else &"long"
+			player.arena.sound("ngoc", player.aim(), 1.1)
+			note("Bấm nút Hóa hình để thành %s" % ("Bạch Hổ" if player.form == &"ho" else "Thanh Long"))
+		return
 	if b == &"swap":
 		if player.swap_set():
 			player.arena.sound("ngoc", player.aim(), 1.2)
@@ -159,7 +200,7 @@ func next_quality() -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if (panel != null and panel.visible) or (room != null and room.visible):
+	if (panel != null and panel.visible) or (room != null and room.visible) or (cave != null and cave.visible) or (guide != null and guide.visible):
 		if e is InputEventScreenTouch and not e.pressed:
 			_up(e.index)                 # nhấc ngón lúc bảng đang mở: vẫn phải thả cần và nút
 		return
@@ -177,10 +218,16 @@ func _down(id: int, p: Vector2) -> void:
 	if player.clash:
 		player.press(&"attack")         # đang đấu chiêu: chạm chỗ nào cũng là dồn sức
 		return
+	if map != null and map.hit(p):
+		map.toggle()
+		return
+	if cinema != null and cinema.on:
+		cinema.skip()
+		return
 	if _quality_rect().has_point(p):
 		next_quality()
 		return
-	if duel.result != "" and Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60).has_point(p):
+	if duel.result != "" and _again_rect().has_point(p):
 		again()
 		return
 	if _match_rect().has_point(p):
@@ -196,12 +243,20 @@ func _down(id: int, p: Vector2) -> void:
 	if _music_rect().has_point(p) and not duel.running:
 		next_music()
 		return
+	if cave != null and _cave_rect().has_point(p) and not duel.running:
+		cave.toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if guide != null and _guide_rect().has_point(p) and not duel.running:
+		guide.toggle()
+		get_viewport().set_input_as_handled()
+		return
 	if _panel_rect().has_point(p):
 		panel.toggle()
 		get_viewport().set_input_as_handled()       # đừng để chính cú chạm này đóng bảng lại
 		return
 	for b: StringName in BUTTONS:
-		if b == &"thien" and not _thien():
+		if _hidden(b):
 			continue
 		if p.distance_to(at(b)) < BUTTONS[b][1] * 1.12:
 			_held[id] = b
@@ -266,6 +321,18 @@ func _process(dt: float) -> void:
 		queue_redraw()
 
 
+## Linh lực giữ hình rồng và độ lành của vảy ngược.
+func _draw_dragon(x: HoaLong) -> void:
+	var o := Vector2(size.x / 2 - 150, size.y - 126)
+	_text(o + Vector2(150, -8), "Linh lực giữ hình rồng", 17, HoaLong.JADE)
+	draw_rect(Rect2(o, Vector2(300, 9)), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(o, Vector2(300.0 * x.qi / HoaLong.QI, 9)), HoaLong.JADE if x.qi > 25.0 or fmod(x.now, 0.5) < 0.3 else Color(1, 0.5, 0.4))
+	if x.scale_hp < HoaLong.SCALE - 1.0:
+		draw_rect(Rect2(o + Vector2(0, 13), Vector2(300, 5)), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(o + Vector2(0, 13), Vector2(300.0 * maxf(x.scale_hp, 0.0) / HoaLong.SCALE, 5)), GOLD)
+		_text(o + Vector2(150, 34), "Vảy ngược bị đánh trúng, bay cao lên!", 15, GOLD)
+
+
 ## Chỉ hiện tên người đang thực sự nhìn thấy, không lộ qua tường.
 func _look_for_bots() -> void:
 	_see.clear()
@@ -287,8 +354,17 @@ func _draw() -> void:
 	if fight.on:
 		_draw_clash(fight)
 		return
+	if cinema != null and cinema.on and cinema.rig.film_k >= 1.0:
+		_draw_curtain()
+		return
+	if duel.result != "":
+		_draw_result()
+		var g := _match_rect()
+		draw_style_box(_box(), g)
+		_text(g.get_center() + Vector2(0, 6), "Về bãi tập" + ("" if touch_mode else "  (B)"), 16, Color(1, 0.90, 0.68, 0.95))
+		return
 	for b: StringName in BUTTONS:
-		if b == &"thien" and not _thien():
+		if _hidden(b):
 			continue
 		var p := at(b)
 		var r: float = BUTTONS[b][1]
@@ -301,7 +377,20 @@ func _draw() -> void:
 		var k := r * (0.98 - 0.08 * f)
 		var icon: Texture2D = ICONS[b]
 		var hue := Color.WHITE
-		if player.slots.has(b):
+		if b == &"long":
+			var tiger: bool = player.ho != null or (player.long == null and player.form == &"ho")
+			var glow: Color = HoaHo.ICE if tiger else HoaLong.JADE
+			icon = ICONS[&"form"] if tiger else ICONS[b]
+			hue = glow.lerp(Color.WHITE, 0.25)
+			if player.cd[b] <= 0.0 and not player.beast():
+				draw_arc(p, r + 4.0, 0, TAU, 48, Color(glow, 0.40 + 0.30 * sin(Time.get_ticks_msec() * 0.005)), 5.0, true)
+		if b == &"form":
+			icon = ICONS[&"long"] if player.form == &"ho" else ICONS[b]
+			hue = Color(1, 1, 1, 0.8)
+		if player.beast() and b == &"skill3":
+			icon = LOI if player.long != null else ICONS[&"form"]
+			hue = Color(0.72, 0.95, 1.0)
+		elif player.slots.has(b):
 			icon = Spells.LIST[player.slots[b]]["icon"]
 			hue = (Spells.LIST[player.slots[b]]["color"] as Color).lerp(Color.WHITE, 0.25)
 			if near != &"" and player.can_learn(b, near):
@@ -318,7 +407,7 @@ func _draw() -> void:
 				draw_arc(p, r + 6.0 + 4.0 * glow, 0, TAU, 48, Color(c, 0.95 - 0.4 * glow), 4.0, true)
 			_text(p + Vector2(0, r + 18), ("Xem độ kiếp" if player.realm < 0 else ("Độ kiếp" if ripe else ("Đứng dậy" if player.sit else "Thiền"))) + ("" if touch_mode else "  F"), 14, Color(1, 1, 1, 0.9 if ripe else 0.75))
 			continue
-		if player.locked(b):
+		if not player.beast() and player.locked(b):
 			draw_circle(p, r, Color(0.03, 0.04, 0.06, 0.55), true, -1.0, true)
 			_text(p + Vector2(0, 6), "Kim Đan", 15, Color(1.0, 0.82, 0.50, 0.95))
 			continue
@@ -330,6 +419,14 @@ func _draw() -> void:
 		if left > 0.0 and full > 1.0:
 			draw_arc(p, r - 5, -PI / 2, -PI / 2 + TAU * left / full, 40, Color(0, 0, 0, 0.5), 9.0, true)
 			_text(p + Vector2(0, 9), "%.1f" % left, 24, Color.WHITE)
+		elif player.long != null:
+			_text(p + Vector2(0, r + 18), DRAGON[b], 15, HoaLong.JADE)
+		elif player.ho != null:
+			_text(p + Vector2(0, r + 18), TIGER[b], 15, HoaHo.ICE)
+		elif b == &"form":
+			_text(p + Vector2(0, r + 18), "Đổi hình" + ("" if touch_mode else "  V"), 13, Color(1, 1, 1, 0.75))
+		elif b == &"long":
+			_text(p + Vector2(0, r + 18), ("Hóa hổ" if player.form == &"ho" else "Hóa rồng") + ("" if touch_mode else "  G"), 14, HoaHo.ICE if player.form == &"ho" else HoaLong.JADE)
 		elif player.titan_t > 0.0 and TITAN.has(b):
 			_text(p + Vector2(0, r + 18), TITAN[b], 15, GOLD)
 		elif not touch_mode and BUTTONS[b][2] != "":
@@ -349,7 +446,7 @@ func _draw() -> void:
 	_text(Vector2(20, 34), "%d hình/giây" % Engine.get_frames_per_second(), 16, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 	var g := _match_rect()
 	draw_style_box(_box(), g)
-	_text(g.get_center() + Vector2(0, 6), ("Thoát trận" if duel.running and duel.result == "" else ("Về bãi tập" if duel.solo else "Đấu với bot")) + ("" if touch_mode else "  (B)"), 16, Color(1, 0.90, 0.68, 0.95))
+	_text(g.get_center() + Vector2(0, 6), ("Thoát trận" if duel.running and duel.result == "" else ("Về bãi tập" if duel.solo or duel.result != "" else "Đấu với bot")) + ("" if touch_mode else "  (B)"), 16, Color(1, 0.90, 0.68, 0.95))
 	var w := _panel_rect()
 	draw_style_box(_box(), w)
 	_text(w.get_center() + Vector2(0, 6), "Chọn chiêu" + ("" if touch_mode else "  (Tab)"), 16, Color(1, 0.90, 0.68, 0.95))
@@ -364,11 +461,41 @@ func _draw() -> void:
 		var mu := _music_rect()
 		draw_style_box(_box(), mu)
 		_text(mu.get_center() + Vector2(0, 6), "Nhạc nền: " + ("Bật" if music.on else "Tắt"), 14, Color(1, 1, 1, 0.9))
+	if cave != null and not duel.running:
+		var ca := _cave_rect()
+		draw_style_box(_box(), ca)
+		_text(ca.get_center() + Vector2(0, 6), "Động Phủ  ·  %d" % cave.home.stones + ("" if touch_mode else "  (O)"), 15, Color(0.62, 1.0, 0.88))
+	if guide != null and not duel.running:
+		draw_style_box(_box(), _guide_rect())
+		_text(_guide_rect().get_center() + Vector2(0, 6), "Cẩm nang" + ("" if touch_mode else "  (H)"), 15, Color(1, 0.90, 0.68, 0.95))
 	if fight.white > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.97, 0.92, minf(fight.white, 1.0)))
 	_draw_chance(fight.chance())
 	if _note_t > 0.0 and duel.wait <= 0.0 and player.arena.shout.is_empty():
 		_text(Vector2(size.x / 2, 130), _note, 24, Color(1, 0.92, 0.75, minf(_note_t * 2.0, 1.0)))
+
+
+## Đoạn mở màn: hai dải đen, tên từng vùng.
+func _draw_curtain() -> void:
+	var band := size.y * 0.10
+	draw_rect(Rect2(0, 0, size.x, band), Color.BLACK)
+	draw_rect(Rect2(0, size.y - band, size.x, band), Color.BLACK)
+	var t := cinema.title()
+	if not t.is_empty():
+		var a := smoothstep(0.08, 0.30, t[1]) * (1.0 - smoothstep(0.86, 1.0, t[1]))
+		var o := Vector2(size.x * 0.06 + 14.0 * float(t[1]), size.y * 0.82)
+		draw_string_outline(BRUSH, o, t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 64, 12, Color(0.05, 0.03, 0.02, 0.6 * a))
+		draw_string(BRUSH, o, t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(1.0, 0.93, 0.76, a))
+		_text(Vector2(size.x - 110, size.y - band * 0.38), "Chạm để bỏ qua", 15, Color(1, 1, 1, 0.55))
+	else:
+		var a := 1.0 - smoothstep(0.55, 1.0, (cinema.t - cinema.long() + CanhPhim.DROP) / (CanhPhim.DROP * 0.62))
+		var w := BRUSH.get_string_size("Bí cảnh khai mở", HORIZONTAL_ALIGNMENT_LEFT, -1, 78).x
+		var o := Vector2(size.x / 2 - w / 2, size.y * 0.30)
+		draw_string_outline(BRUSH, o, "Bí cảnh khai mở", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, 14, Color(0.05, 0.03, 0.02, 0.6 * a))
+		draw_string(BRUSH, o, "Bí cảnh khai mở", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, Color(1.0, 0.90, 0.66, a))
+	var k := cinema.dark()
+	if k > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, minf(k, 1.0)))
 
 
 ## Màn đấu chiêu: hai dải đen như phim, tên hai chiêu, thanh giằng co và nút dồn sức.
@@ -533,6 +660,14 @@ func _draw_match() -> void:
 		_text(o + Vector2(110, -8), "Pháp thân còn %.0f giây" % ceilf(player.titan_t), 17, GOLD)
 		draw_rect(Rect2(o, Vector2(220, 6)), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(o, Vector2(220.0 * minf(player.titan_t / ThanThong.TITAN_LIFE, 1.0), 6)), GOLD)
+	if player.long != null:
+		_draw_dragon(player.long)
+	if player.ho != null:
+		var o := Vector2(size.x / 2 - 150, size.y - 126)
+		_text(o + Vector2(150, -8), "Linh lực giữ hình hổ", 17, HoaHo.ICE)
+		draw_rect(Rect2(o, Vector2(300, 9)), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(o, Vector2(300.0 * player.ho.qi / HoaHo.QI, 9)), HoaHo.ICE if player.ho.qi > 25.0 or fmod(player.ho.now, 0.5) < 0.3 else Color(1, 0.5, 0.4))
+	_draw_beast()
 	_draw_lock()
 	_draw_tally()
 	var bad := "Bị hất tung" if player.stun_t > 0.0 else ("Bị trói" if player.bound_t > 0.0 else ("Thời gian ngưng đọng" if player.lag_t > 0.0 else ("Bị khóa mục tiêu" if player.pin_t > 0.0 else ("Bị che mắt" if player.blind_t > 0.0 else ("Bị làm chậm" if player.slow_t > 0.0 else "")))))
@@ -572,23 +707,107 @@ func _draw_match() -> void:
 		var weak := net.quiet > 0.8
 		_text(Vector2(size.x / 2, 76), "Mạng đang chập chờn" if weak else "Trễ %d ms" % net.ping, 14, Color(1.0, 0.66, 0.50) if weak else Color(1, 1, 1, 0.55))
 	else:
-		_text(Vector2(size.x / 2, 40), "Còn %d người   ·   Hạ %d" % [duel.left(), duel.kills], 20, Color(1, 0.94, 0.80))
+		_text(Vector2(size.x / 2, 40), "Còn %d người   ·   Hạ %d" % [duel.left(), duel.kills] + ("   ·   Linh thạch %d" % player.stones if player.arena.lt.on else ""), 20, Color(1, 0.94, 0.80))
+		_draw_realm_events()
 	for i in duel.feed.size():
 		var f: Array = duel.feed[i]
-		_text(Vector2(20, 66 + i * 24), f[0], 16, Color(1, 1, 1, minf(f[1], 1.0) * 0.9), HORIZONTAL_ALIGNMENT_LEFT)
-	if duel.wait > 0.0:
+		_text(Vector2(20, 230 + i * 24), f[0], 16, Color(1, 1, 1, minf(f[1], 1.0) * 0.9), HORIZONTAL_ALIGNMENT_LEFT)
+	if duel.wait > 0.0 and duel.wait <= 3.0:
 		_text(Vector2(size.x / 2, size.y * 0.40), str(ceili(duel.wait)), 90, GOLD)
 		_text(Vector2(size.x / 2, size.y * 0.40 + 44), "Hạ đối thủ trước thì thắng" if duel.solo else "Ai trụ lại cuối cùng thì thắng", 22, Color.WHITE)
-	if duel.result != "":
-		draw_rect(Rect2(0, size.y * 0.30, size.x, size.y * 0.32), Color(0.03, 0.04, 0.06, 0.62))
-		_text(Vector2(size.x / 2, size.y * 0.42), "Hòa" if duel.solo and duel.outcome == 0 else ("Thắng trận" if duel.won() else "Bại trận"), 58, GOLD if duel.won() else Color(0.85, 0.80, 0.78))
-		_text(Vector2(size.x / 2, size.y * 0.42 + 38), duel.result, 22, Color.WHITE)
-		var again_box := Rect2(size.x / 2 - 130, size.y * 0.5, 260, 60)
-		draw_style_box(_box(), again_box)
-		var t := "Đấu lại" + ("" if touch_mode else "  (Enter)")
-		if duel.solo:
-			t = "Về bãi tập" if not net.linked() else ("Chờ đối thủ..." if net.ready_me else ("Đấu lại (họ đã sẵn sàng)" if net.ready_you else t))
-		_text(again_box.get_center() + Vector2(0, 8), t, 24 if t.length() < 20 else 18, GOLD)
+
+
+func _again_rect() -> Rect2:
+	return Rect2(size.x * 0.26 - 140, size.y * 0.64, 280, 58)
+
+
+## Bảng kết quả nằm bên trái, bên phải để trống cho cảnh quay nhân vật.
+func _draw_result() -> void:
+	var c := size.x * 0.26
+	var box := Rect2(c - 250, size.y * 0.17, 500, size.y * 0.60)
+	draw_rect(box, Color(0.03, 0.04, 0.06, 0.66))
+	for e: float in [0.0, 6.0]:
+		draw_rect(box.grow(-6.0 - e), Color(GOLD, 0.75 - e * 0.08), false, 2.0 - e * 0.15)
+	var good := duel.won()
+	var head := "Hòa" if duel.solo and duel.outcome == 0 else ("Rời bí cảnh" if duel.escaped else "Thắng trận" if good else "Bại trận")
+	var w := BRUSH.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 82).x
+	var o := Vector2(c - w / 2, size.y * 0.17 + 104)
+	draw_string_outline(BRUSH, o, head, HORIZONTAL_ALIGNMENT_LEFT, -1, 82, 12, Color(0, 0, 0, 0.6))
+	draw_string(BRUSH, o, head, HORIZONTAL_ALIGNMENT_LEFT, -1, 82, Color(1.0, 0.86, 0.52) if good else Color(0.85, 0.80, 0.76))
+	var lines := duel.result.split("\n")
+	var y := size.y * 0.17 + 152
+	_text(Vector2(c, y), lines[0], 22, Color.WHITE)
+	if not duel.solo:
+		_text(Vector2(c, y + 40), "Trụ được %d:%02d" % [int(duel.time) / 60, int(duel.time) % 60] + ("  ·  tu tới " + TuLuyen.NAMES[player.realm] if player.realm >= 0 else ""), 17, Color(1, 1, 1, 0.85))
+		var got: Array[String] = []
+		for g: Array in [[player.blade, "Phi Kiếm"], [player.leech, "Huyết Phách Châu"], [player.fierce, "Hổ Phách Lệnh"]]:
+			if g[0]:
+				got.append(g[1])
+		if not got.is_empty():
+			_text(Vector2(c, y + 70), "Bảo vật: " + ", ".join(got), 16, Color(1.0, 0.84, 0.52))
+	if lines.size() > 1:
+		_text(Vector2(c, y + 108), lines[1], 18, Color(0.62, 1.0, 0.88))
+	var r := _again_rect()
+	draw_style_box(_box(), r)
+	var t := "Đấu lại" + ("" if touch_mode else "  (Enter)")
+	if duel.solo:
+		t = "Về bãi tập" if not net.linked() else ("Chờ đối thủ..." if net.ready_me else ("Đấu lại (họ đã sẵn sàng)" if net.ready_you else t))
+	_text(r.get_center() + Vector2(0, 8), t, 24 if t.length() < 20 else 18, GOLD)
+
+
+## Giờ Kiếp Khí khép, dấu chỉ đường tới Phi Kiếm, dị bảo và vùng an toàn.
+func _draw_realm_events() -> void:
+	var su := player.arena.su
+	if not su.on or duel.wait > 0.0 or duel.result != "":
+		return
+	var hot := su.closing or player.storm
+	_text(Vector2(size.x / 2, 66), su.word(), 17, Color(0.86, 0.74, 1.0) if hot else Color(1, 1, 1, 0.75))
+	var gap := su.room(player.global_position)
+	if player.storm:
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.010)
+		_text(Vector2(size.x / 2, 92), "Kiếp Khí đang ăn mòn thân thể, chạy vào trong %d m" % ceili(-gap), 20, Color(1.0, 0.50, 0.46, 0.7 + 0.3 * beat))
+	elif su.closing and gap < 16.0:
+		_text(Vector2(size.x / 2, 92), "Kiếp Khí cách %d m" % ceili(gap), 17, Color(0.86, 0.74, 1.0))
+	var gear: Array[String] = []           # những thứ đang mang trong trận
+	if player.blade:
+		gear.append("Phi Kiếm")
+	if player.leech:
+		gear.append("Huyết Phách Châu")
+	if player.fierce:
+		gear.append("Hổ Phách Lệnh")
+	if player.elixir:
+		gear.append("Hoàn Hồn Đan")
+	elif player.herbs > 0:
+		gear.append("Linh thảo %d/%d" % [player.herbs, LinhDuoc.NEED])
+	if not gear.is_empty() and not player.sit and player.kiep.is_empty():
+		_text(Vector2(size.x / 2, size.y - 86), "  ·  ".join(gear), 15, Color(1.0, 0.92, 0.70, 0.9))
+	var zoom := size / get_viewport_rect().size
+	for m: Array in su.marks():
+		var at: Vector3 = m[0]
+		var far := at.distance_to(player.global_position)
+		if far < 9.0:
+			continue
+		var p := rig.cam.unproject_position(at) * zoom
+		if rig.cam.is_position_behind(at):
+			p = Vector2(size.x - p.x, size.y * 0.5)
+			p.x = 70.0 if p.x < size.x / 2 else size.x - 70.0
+		p = p.clamp(Vector2(70, 172), Vector2(size.x - 70, size.y * (0.62 if p.x < size.x - 330 else 0.40)))      # đừng đè lên nút chiêu
+		var hue: Color = m[2]
+		var q := PackedVector2Array([p + Vector2(0, -9), p + Vector2(7, 0), p + Vector2(0, 9), p + Vector2(-7, 0)])
+		draw_colored_polygon(q, hue)
+		draw_polyline(PackedVector2Array([q[0], q[1], q[2], q[3], q[0]]), Color(0, 0, 0, 0.55), 1.5, true)
+		_text(p + Vector2(0, -16), m[1], 14, hue)
+		_text(p + Vector2(0, 26), "%d m" % roundi(far), 13, Color(1, 1, 1, 0.8))
+
+
+## Thanh máu của yêu thú khi đang đối mặt với nó.
+func _draw_beast() -> void:
+	var y := player.arena.bt.beast
+	if not player.arena.bt.here or not y.awake() or y.global_position.distance_to(player.global_position) > 34.0:
+		return
+	var o := Vector2(size.x / 2, 156.0)
+	_text(o, YeuThu.TITLE, 20, Color(1.0, 0.72, 0.40))
+	_bar(Rect2(o.x - 190, o.y + 8, 380, 11), y.hp / YeuThu.HP, y.hp / YeuThu.HP, Color(0.95, 0.42, 0.16))
 
 
 ## Thanh tu vi dưới thanh máu, bên trái ghi cảnh giới.

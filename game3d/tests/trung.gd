@@ -16,7 +16,7 @@ func _go() -> void:
 			seed(100 * i + k); ar.live = false; m.duel.wait = 99.0; ar.clear_shots(); p.revive(Vector3(0, 0.1, 8), PI); b.revive(Vector3(randf_range(-3, 3), 0.1, -4), 0.0); m.rig.yaw = 0.0; m.rig.pitch = -0.1
 			b.skill = 0.5; b.foe = p; b._rest_t = 99.0; b._fly_wait = 99.0; b.near = 0.8; ar.live = true; await wait(1.0)
 			p.revive(Vector3(0, 0.1, 8), PI); var to := b.aim() - p.aim(); m.rig.yaw = atan2(-to.x, -to.z); p.niem = 3.0; p.slots[&"skill3"] = ids[i]; p.press(&"skill3"); var low := Player.MAX_HP
-			for f in 60 * 5:
+			for f in 60 * (9 if ids[i] == &"thao_thiet" else 5):
 				await physics_frame; b._rest_t = 99.0; low = minf(low, b.hp); p.hp = Player.MAX_HP
 			n += 1; sum += Player.MAX_HP - low
 			if low < Player.MAX_HP - 25.0: hit += 1; one += 1

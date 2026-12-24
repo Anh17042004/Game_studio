@@ -8,6 +8,7 @@ const CELL := 2.0
 const LIMIT := 74.0
 const NANG := 1.75                         # độ mạnh của nắng, của bóng râm và của sương xa
 const SHADE := 0.46
+const SKYLIGHT := Color(0.44, 0.56, 0.86)  # bóng đổ ngả xanh lạnh
 const MIST := 1.15
 const PLAZA := 21.0                      # bán kính quảng trường lát đá
 
@@ -28,6 +29,11 @@ var grass_mat: ShaderMaterial
 var rig: CameraRig
 var spells := Spells.new()
 var tu := TuLuyen.new()
+var lt := LinhThach.new()              # linh thạch và Cổng Truyền Tống
+var bt := BiTang.new()                 # Bí Tàng và Hắc Diệm Hổ ở Tiên Sơn
+var ld := LinhDuoc.new()               # linh dược và đan lô ở Cổ Dược Viên
+var home: DongPhu                      # của để dành, để biết có Linh Nhãn không
+var su := BiCanh.new()                 # Kiếp Khí, Phi Kiếm, dị bảo
 var jades: Array[Jade] = []
 var _shots: Array[Dictionary] = []
 var _fx: Array[Dictionary] = []
@@ -43,6 +49,9 @@ var _ring_mat := ShaderMaterial.new()
 var _ring_cool: ShaderMaterial
 var tien: TienCanh
 var veg: CayCo
+var trung: KiemTrung
+var chi: HuyetTri
+var duoc: DuocVien
 
 
 func _ready() -> void:
@@ -51,11 +60,20 @@ func _ready() -> void:
 	noise.frequency = 0.018
 	noise.fractal_octaves = 4
 	tien = TienCanh.new(self)
+	trung = KiemTrung.new(self)
+	trung.plan()
+	chi = HuyetTri.new(self)
+	chi.plan()
+	duoc = DuocVien.new(self)
+	duoc.plan()
 	_light()
 	_effects()
 	spells.arena = self
 	add_child(spells)
 	add_child(tien)
+	add_child(trung)
+	add_child(chi)
+	add_child(duoc)
 	veg = CayCo.new(self)
 	_terrain()
 	_props()
@@ -67,6 +85,14 @@ func _ready() -> void:
 	tien.build()
 	spells.add_child(tu)
 	tu.setup(spells)
+	add_child(su)
+	su.setup(spells)
+	add_child(lt)
+	lt.setup(spells)
+	add_child(ld)
+	ld.setup(spells)
+	add_child(bt)
+	bt.setup(spells)
 	_jades()
 
 
@@ -99,7 +125,7 @@ func _light() -> void:
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color(0.44, 0.56, 0.86)          # bóng đổ ngả xanh lạnh
+	env.ambient_light_color = SKYLIGHT
 	env.ambient_light_sky_contribution = 0.35
 	env.ambient_light_energy = SHADE
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
@@ -140,15 +166,120 @@ func height(x: float, z: float) -> float:
 		var o := tien.over(x, z)
 		if o > -100.0:
 			return o
+	if x < KiemTrung.FROM:
+		var w := trung.over(x, z)
+		if w > -100.0:
+			return w
+	elif x > HuyetTri.FROM:
+		var w := chi.over(x, z)
+		if w > -100.0:
+			return w
+	if z > DuocVien.FROM:
+		var w := duoc.over(x, z)
+		if w > -100.0:
+			return w
+	return land(x, z)
+
+
+## Mặt đất của riêng bí cảnh chính.
+func land(x: float, z: float) -> float:
+	var r := Vector2(x, z).length()
 	var n := noise.get_noise_2d(x, z)
 	var h := (n * 5.0 + 0.6) * smoothstep(PLAZA + 1.5, 44.0, r)
 	h *= lerpf(0.12, 1.0, smoothstep(3.0, 11.0, minf(absf(x), absf(z))))      # bốn con đường lát đá thoai thoải
+	if absf(z) < 3.6 and absf(x) > 76.05:      # chỗ đầu cầu gối lên: đất thụt xuống, khỏi đội lên mặt cầu
+		h -= 0.9 * smoothstep(76.05, 76.6, absf(x))
+	if absf(x) < 3.6 and z > 76.05:
+		h -= 0.9 * smoothstep(76.05, 76.6, z)
 	return h - smoothstep(73.0, 82.0, r) * 0.9 + TienCanh.crag(x, z)
+
+
+## Đi bộ từ a tới b mà khác bờ thì trả về chỗ phải tới trước: ra khỏi vùng đang đứng đã, rồi mới vào vùng kia. INF: đi thẳng được.
+func way(a: Vector3, b: Vector3) -> Vector3:
+	var lands := [trung, chi, duoc]
+	var here: Node3D = trung if a.x < KiemTrung.FROM + 1.0 else chi if a.x > HuyetTri.FROM - 1.0 else duoc if a.z > DuocVien.FROM - 1.0 else null
+	if here != null:
+		var o: Vector3 = here.via(a, b)
+		if o != Vector3.INF:
+			return o
+	for l: Node3D in lands:
+		if l != here:
+			var o: Vector3 = l.via(a, b)
+			if o != Vector3.INF:
+				return o
+	return Vector3.INF
 
 
 ## Dưới chân có đất đá, không phải vực mây.
 func solid(p: Vector3) -> bool:
-	return Vector2(p.x, p.z).length() < LIMIT + 1.0 or tien.over(p.x, p.z) > -100.0
+	return Vector2(p.x, p.z).length() < LIMIT + 1.0 or outer(p.x, p.z)
+
+
+## Có đất của Tiên Sơn, Kiếm Trủng hay cầu ở đây không.
+func outer(x: float, z: float) -> bool:
+	return tien.over(x, z) > -100.0 or trung.over(x, z) > -100.0 or chi.over(x, z) > -100.0 or duoc.over(x, z) > -100.0 or (z > LIMIT - 6.0 and z < DuocVien.FROM + 1.0 and absf(x) < DuocVien.HALF) or (absf(x) > LIMIT - 6.0 and x > KiemTrung.FROM - 1.0 and x < HuyetTri.FROM + 1.0 and absf(z) < KiemTrung.HALF)
+
+
+## Vào Kiếm Trủng thì nắng tắt bớt, sương lạnh dày lên. k: 0 ngoài trời quang, 1 giữa thung lũng.
+func mood(k: float) -> void:
+	_valley = k
+	_tone()
+
+
+## Đứng trong Kiếp Khí thì trời đất tối sầm, ngả tím.
+func storm(k: float) -> void:
+	_storm = k
+	_tone()
+
+
+var _valley := 0.0
+var _blood := 0.0
+
+## Vào Huyết Trì thì trời đỏ sẫm, trăng máu hiện lên phía đông.
+func bleed(k: float) -> void:
+	_blood = k
+	tien.base = Vector4(0.44, 0.22, 0.29, 0.92 * k)
+	_tone()
+
+var _bloom := 0.0
+
+## Vào Cổ Dược Viên thì nắng dịu lại, không khí xanh ngọc, bóng râm trong hơn.
+func bloom(k: float) -> void:
+	_bloom = k
+	tien.base = Vector4(0.46, 0.66, 0.60, 0.45 * k)
+	_tone()
+
+var _storm := 0.0
+func _tone() -> void:
+	var k := _valley
+	var d := _storm
+	env.fog_density = lerpf(lerpf(0.0016, 0.0085, k), 0.017, d)
+	env.fog_light_color = Color(0.70, 0.78, 0.86).lerp(Color(0.60, 0.66, 0.72), k).lerp(Color(0.24, 0.20, 0.36), d)
+	env.fog_sky_affect = lerpf(lerpf(0.35, 0.62, k), 0.80, d)
+	env.adjustment_saturation = lerpf(lerpf(1.10, 0.90, k), 0.72, d)
+	env.ambient_light_energy = lerpf(SHADE, SHADE * 1.15, k) * lerpf(1.0, 0.72, d)
+	sun.light_energy = lerpf(NANG, NANG * 0.66, k) * lerpf(1.0, 0.45, d)
+	sun.light_color = Color(1.0, 0.82, 0.58).lerp(Color(0.93, 0.90, 0.84), k).lerp(Color(0.66, 0.60, 0.90), d)
+	var b := _blood * (1.0 - 0.7 * d)
+	env.fog_density = lerpf(env.fog_density, 0.0085, b)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.215, 0.125, 0.175), b)
+	env.fog_sky_affect = lerpf(env.fog_sky_affect, 0.25, b)
+	env.adjustment_saturation = lerpf(env.adjustment_saturation, 0.86, b)
+	env.ambient_light_color = SKYLIGHT.lerp(Color(0.52, 0.47, 0.72), b)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, SHADE * 1.5, b)
+	sun.light_energy = lerpf(sun.light_energy, NANG * 0.80, b)
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.66, 0.52), b)
+	var g := _bloom * (1.0 - 0.7 * d)
+	env.fog_density = lerpf(env.fog_density, 0.0075, g)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.36, 0.56, 0.50), g)
+	env.fog_sky_affect = lerpf(env.fog_sky_affect, 0.55, g)
+	env.adjustment_saturation = lerpf(env.adjustment_saturation, 1.14, g)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.42, 0.66, 0.70), g)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, SHADE * 1.15, g)
+	sun.light_energy = lerpf(sun.light_energy, NANG * 0.78, g)
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.88, 0.62), g)
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("murk", maxf(maxf(k, d), 0.25 * g))
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("blood", _blood * (1.0 - d))
 
 
 ## Trần ngự kiếm: cao dần về phía Tiên Sơn để bay lên đảo được.
@@ -187,8 +318,8 @@ func _terrain() -> void:
 					if out[-1]:                    # mép vực: kéo điểm ngoài về đúng mép
 						x = sin(ang) * edge
 						z = cos(ang) * edge
-					v.append(Vector3(x, height(x, z), z))
-					nr.append(Vector3(height(x - 0.8, z) - height(x + 0.8, z), 1.6, height(x, z - 0.8) - height(x, z + 0.8)).normalized())
+					v.append(Vector3(x, land(x, z), z))
+					nr.append(Vector3(land(x - 0.8, z) - land(x + 0.8, z), 1.6, land(x, z - 0.8) - land(x, z + 0.8)).normalized())
 			for j in m:
 				for i in m:
 					var a := j * (m + 1) + i
@@ -226,7 +357,7 @@ func _mesh(v: PackedVector3Array, n: PackedVector3Array, idx: PackedInt32Array, 
 
 ## Đá tảng rải rác: khối đẽo mảng lớn, rêu phủ mặt trên.
 func _rocks() -> void:
-	var kinds := [veg.boulder(1), veg.boulder(2), veg.boulder(3), veg.boulder(4)]
+	var kinds := ["tang_1", "tang_2", "tang_4", "tang_5", "tang_6"].map(func(n: String) -> Mesh: return veg.stones[n][0])
 	var hulls := kinds.map(func(m: ArrayMesh) -> Shape3D: return m.create_convex_shape())
 	for i in 34:
 		var a := rng.randf() * TAU
@@ -234,17 +365,20 @@ func _rocks() -> void:
 		var s := rng.randf_range(0.6, 1.4) * (1.0 + smoothstep(35.0, 66.0, r) * 1.5)
 		var x := sin(a) * r
 		var z := cos(a) * r
-		if minf(absf(x), absf(z)) < 6.5 or tien.lane(x, z):
+		if minf(absf(x), absf(z)) < 6.5 or tien.lane(x, z) or trung.lane(x, z) or trung.grove(x, z) or chi.lane(x, z) or chi.grove(x, z):
+			continue
+		if duoc.lane(x, z) or duoc.grove(x, z):
+			rng.randf()
 			continue
 		var b := StaticBody3D.new()
 		b.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, height(x, z) - 0.25 * s, z))
 		var mi := MeshInstance3D.new()
-		mi.mesh = kinds[i % 4]
-		mi.material_override = veg.rock
+		mi.mesh = kinds[i % 5]
+		mi.material_override = veg.stones["tang_1"][1]
 		mi.visibility_range_end = 95.0
 		_stones.append(mi)
 		var c := CollisionShape3D.new()
-		c.shape = hulls[i % 4]
+		c.shape = hulls[i % 5]
 		b.add_child(mi)
 		b.add_child(c)
 		add_child(b)
@@ -292,6 +426,10 @@ func _pines() -> void:
 		if absf(height(x + 1, z) - y) + absf(height(x, z + 1) - y) > 1.5:
 			continue
 		var s := rng.randf_range(0.75, 1.25)
+		if trung.grove(x, z) or trung.lane(x, z) or chi.grove(x, z) or chi.lane(x, z) or duoc.grove(x, z) or duoc.lane(x, z):      # chỗ của rừng trúc, rừng phong
+			rng.randf()
+			count += 1
+			continue
 		spots[[0, 1, 0, 2, 1, 0, 1, 3][count % 8] + (4 if r > 42.0 else 0)].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, y, z)))
 		if r < LIMIT:
 			var c := CollisionShape3D.new()
@@ -855,10 +993,18 @@ func _process(dt: float) -> void:
 
 func _hit(d: Node3D, s: Dictionary) -> bool:
 	var dmg: float = s["dmg"] * (s["by"] as Player).power * (s["by"] as Player).rank * ((s["by"] as Player).might() if s["kind"] != &"phap_thien" else 1.0)
+	if (s["by"] as Player).blade and s["kind"] in [&"slash", &"wave", &"attack", &"palm"]:
+		dmg *= 1.35                        # có Bổn Mệnh Phi Kiếm trợ lực
+	if (s["by"] as Player).fury_t > 0.0:
+		dmg *= 1.25
+	if (s["by"] as Player).fierce:
+		dmg *= BiTang.MIGHT
 	if not d.hurt(dmg, s["dir"], s["by"], s.get("pierce", 0.0)):
 		return false
 	if d is Player:
 		tu.gain(s["by"], dmg * 0.12)
+		if (s["by"] as Player).leech and (s["by"] as Player).alive():
+			su.drink(s["by"], d, dmg)
 	var at: Vector3 = d.aim() - (s["dir"] as Vector3) * 0.3
 	if not s.has("tint"):
 		_burst(at, s)
@@ -930,8 +1076,14 @@ func keep_inside(b: CharacterBody3D) -> void:
 	var p := Vector2(b.position.x, b.position.z)
 	var q := TienCanh.clamp_in(p)
 	var r := q.length()
-	if r > LIMIT and b.position.y > -4.0 and (b is Bot or r < LIMIT + 1.5) and not b.flying and tien.over(q.x, q.y) < -100.0 and not _on_path(b, q):
-		q = q.limit_length(LIMIT)          # đi bộ thì không trượt chân khỏi mép
+	if r <= LIMIT or outer(q.x, q.y):
+		if b.is_on_floor():
+			b.foot = b.position
+	elif b.position.y > -4.0 and (b is Bot or r < LIMIT + 1.5) and not b.flying and not _on_path(b, q):
+		if b is Bot and maxf(absf(b.foot.x), b.foot.z) > LIMIT:      # đang ở cầu hay Kiếm Trủng: đứng lại chỗ vừa rồi, đừng bị kéo về bí cảnh chính
+			q = Vector2(b.foot.x, b.foot.z)
+		else:
+			q = q.limit_length(LIMIT)      # đi bộ thì không trượt chân khỏi mép
 	if q != p:
 		b.position.x = q.x
 		b.position.z = q.y
@@ -947,6 +1099,18 @@ func _on_path(b: CharacterBody3D, q: Vector2) -> bool:
 ## Rơi xuống biển mây: mây nâng trở lại mép bí cảnh, mất một phần máu nhưng không chết.
 func _fished(b: CharacterBody3D) -> void:
 	var q := Vector2(b.position.x, b.position.z).limit_length(LIMIT - 4.0)
+	if b.foot.x < KiemTrung.FROM:          # rơi từ Kiếm Trủng thì về lại Kiếm Trủng
+		q = KiemTrung.C + (Vector2(b.foot.x, b.foot.z) - KiemTrung.C).limit_length(KiemTrung.R * 0.62)
+		if b.foot.x > trung.to:
+			q = Vector2(trung.to - 3.0, 0.0)
+	elif b.foot.x > HuyetTri.FROM:
+		q = HuyetTri.C + (Vector2(b.foot.x, b.foot.z) - HuyetTri.C).limit_length(HuyetTri.R * 0.62)
+		if b.foot.x < chi.to:
+			q = Vector2(chi.to + 3.0, 0.0)
+	elif b.foot.z > DuocVien.FROM:
+		q = DuocVien.C + (Vector2(b.foot.x, b.foot.z) - DuocVien.C).limit_length(DuocVien.R * 0.62)
+		if b.foot.z < duoc.to:
+			q = Vector2(0.0, duoc.to + 3.0)
 	puff(b.position, 10)
 	b.position = Vector3(q.x, height(q.x, q.y) + 0.3, q.y)
 	b.velocity = Vector3.ZERO
@@ -1021,4 +1185,7 @@ func quality(q: int) -> void:
 	for g in grass:
 		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.27, 0.62, 1.0][q])
 		g.visibility_range_end = [27.0, 42.0, 56.0][q]
+	for g in duoc.herbs:                   # linh thảo là linh hồn của khu vườn, bớt ít hơn cỏ
+		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.52, 0.8, 1.0][q])
+		g.visibility_range_end = [34.0, 46.0, 56.0][q]
 	grass_mat.set_shader_parameter("reach", [19.0, 31.0, 44.0][q])

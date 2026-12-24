@@ -17,3 +17,10 @@ assets/env/da/ (vách đá, đá tảng): nướng bằng tools/nuong_da.gd từ
   namaqualand_cliff_01, mountainside, rock_moss_set_01  (https://polyhaven.com/models)
   vach_*_xa.res, vach_*_xa.jpg: bản nhẹ rút từ chính các khối trên bằng tools/nuong_da_xa.gd
 assets/env/tex/co_ve.png (khóm cỏ): tự vẽ bằng tools/ve_la.js
+
+Các vùng Kiếm Trủng, Huyết Trì, Cổ Dược Viên, Hóa Thanh Long, Hóa Bạch Hổ, 12 chiêu trong phap_b.gd và 20 tuyệt kỹ trong tuyet_b.gd, tuyet_c.gd, tuyet_d.gd, tuyet_e.gd: hình dựng bằng mã tự viết, 25/12/2026
+assets/skill/rong_dau_nhe.res, rong_ham_nhe.res: bản nhẹ rút từ chính đầu rồng của game bằng tools/rong_nhe.gd
+Hắc Diệm Hổ: dùng lại khối Bạch Hổ tự dựng
+assets/env/tex/bi_ngan.png, thao_ve.png, truc_ve.png: tự vẽ bằng tools/ve_la.js
+ui/ban_do.png: vẽ từ chính bản đồ trong game bằng tools/ve_ban_do.gd
+Tiếng từng vùng: tự tổng hợp bằng tools/tieng_vung.js

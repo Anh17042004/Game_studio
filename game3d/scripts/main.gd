@@ -6,12 +6,18 @@ var player := Player.new()
 var rig := CameraRig.new()
 var hud := Hud.new()
 var duel := Match.new()
+var map := BanDo.new()
 var panel := BangChieu.new()
 var net := Mang.new()
 var room := BangPhong.new()
+var cave := BangDongPhu.new()
+var guide := CamNang.new()
+var home := DongPhu.new()
 var music := Nhac.new()
+var cinema := CanhPhim.new()
+var sounds := TiengVung.new()
 const SAVE := "user://cai_dat.cfg"
-const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap", KEY_F: &"thien"}
+const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap", KEY_F: &"thien", KEY_G: &"long", KEY_V: &"form"}
 
 
 func _ready() -> void:
@@ -40,6 +46,10 @@ func _ready() -> void:
 	arena.hint.connect(func(t: String) -> void: hud.note(t, 4.0))
 	var layer := CanvasLayer.new()
 	layer.add_child(hud)
+	map.player = player
+	map.duel = duel
+	hud.map = map
+	layer.add_child(map)
 	panel.player = player
 	panel.hud = hud
 	hud.panel = panel
@@ -50,6 +60,20 @@ func _ready() -> void:
 	hud.room = room
 	hud.net = net
 	layer.add_child(room)
+	home.fetch()
+	arena.home = home
+	duel.home = home
+	cave.home = home
+	cave.hud = hud
+	cave.player = player
+	hud.cave = cave
+	guide.hud = hud
+	guide.player = player
+	hud.guide = guide
+	layer.add_child(cave)
+	layer.add_child(guide)
+	player.robe = DongPhu.ROBES[home.robe][2]
+	player.hero.dye(player.robe)
 	add_child(layer)
 	if OS.has_feature("mobile"):
 		hud.quality = 0
@@ -67,13 +91,22 @@ func _ready() -> void:
 	hud.music_changed.connect(func(on: bool) -> void:
 		saved.set_value("am", "nhac", on)
 		saved.save(SAVE))
+	cinema.arena = arena
+	cinema.player = player
+	cinema.duel = duel
+	cinema.rig = rig
+	add_child(cinema)
+	hud.cinema = cinema
+	arena.bt.stage(true, false)
+	sounds.player = player
+	add_child(sounds)
 	arena.quality(hud.quality)
 	arena.spells.clash.film = clampi(saved.get_value("hinh", "dau_chieu", 0), 0, 2)
 	hud.film_changed.connect(func(k: int) -> void:
 		saved.set_value("hinh", "dau_chieu", k)
 		saved.save(SAVE))
 	if not hud.touch_mode:
-		hud.note("Tab: chọn chiêu   B: đấu với 5 tu sĩ   P: đấu với bạn   F: xem độ kiếp", 5.0)
+		hud.note("H: cẩm nang   Tab: chiêu   B: đấu bot   P: đấu bạn   O: Động Phủ   F: độ kiếp   G: hóa hình   M: bản đồ", 5.0)
 
 
 ## Cửa sổ thường và toàn màn hình. Chạy lồng trong Godot thì cửa sổ thuộc về Godot, không tự phóng được.
@@ -88,21 +121,43 @@ func _full_screen() -> void:
 ## Nút quay lại của điện thoại: đóng bảng chiêu, không thoát game giữa trận.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if panel.visible:
+		if map.big:
+			map.toggle()
+		elif panel.visible:
 			panel.toggle()
 		elif room.visible:
 			room.toggle()
+		elif cave.visible:
+			cave.toggle()
+		elif guide.visible:
+			guide.toggle()
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if cinema.on and e.is_pressed() and (e is InputEventKey or e is InputEventMouseButton):
+		cinema.skip()
 	if e is InputEventKey and not e.echo:
 		if not e.pressed and e.keycode == KEY_SPACE:
 			player.release_jump()
 		if not e.pressed and KEYS.has(e.keycode):
 			player.release(KEYS[e.keycode])
-		if room.visible:
+		if guide.visible:
+			if e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_H):
+				guide.toggle()
+			elif e.pressed and (e.keycode == KEY_LEFT or e.keycode == KEY_RIGHT):
+				guide.turn(guide.page + (1 if e.keycode == KEY_RIGHT else -1))
+		elif room.visible:
 			if e.pressed:
 				room.key(e)
+		elif cave.visible:
+			if e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_O):
+				cave.toggle()
+		elif e.pressed and e.keycode == KEY_H and not duel.running and not panel.visible:
+			guide.toggle()
+		elif e.pressed and e.keycode == KEY_O and not duel.running:
+			cave.toggle()
+		elif e.pressed and (e.keycode == KEY_M or (map.big and e.keycode == KEY_ESCAPE)) and not player.clash:
+			map.toggle()
 		elif e.pressed and e.keycode == KEY_TAB:
 			panel.toggle()
 		elif panel.visible:

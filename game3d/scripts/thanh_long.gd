@@ -19,6 +19,7 @@ var pts := PackedVector3Array()
 var sides := PackedVector3Array()
 var eyes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var maw := Vector3.ZERO
+var size := 1.0                    # nhỏ lại khi người chơi tự hóa rồng
 
 
 static func warm() -> void:
@@ -58,6 +59,44 @@ func _put(m: MeshInstance3D, mesh: Mesh, a: Material) -> void:
 	add_child(m)
 
 
+## Đổi cỡ cả con.
+func resize(k: float) -> void:
+	size = k
+	skin.set_shader_parameter("girth", GIRTH * k)
+
+
+## Thân ít khúc hơn, cho lúc cả đàn rồng cùng bay.
+func light() -> void:
+	if not _g.has("than_nhe"):
+		_body_mesh("than_nhe", 130, 10, 110)
+	body.mesh = _g["than_nhe"]
+	if not _g.has("dau_nhe"):
+		_g["dau_nhe"] = load("res://assets/skill/rong_dau_nhe.res")
+		_g["ham_nhe"] = load("res://assets/skill/rong_ham_nhe.res")
+	head.mesh = _g["dau_nhe"]
+	jaw.mesh = _g["ham_nhe"]
+	for n: MeshInstance3D in [body, head, jaw] + legs:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Khúc nào sát máy quay thì tan ra cho khỏi che mắt.
+func near_cut(far: float) -> void:
+	for a: ShaderMaterial in [skin, mat]:
+		a.set_shader_parameter("cut", far)
+
+
+## Bay giữa trời quang thì vảy sáng màu ngọc, không để tối như trong mây giông.
+func day(k: float) -> void:
+	for a: ShaderMaterial in [skin, mat]:
+		a.set_shader_parameter("day", k)
+
+
+## Nhuộm sang màu khác, dùng cho giao long vàng.
+func dye(c: Color) -> void:
+	for a: ShaderMaterial in [skin, mat]:
+		a.set_shader_parameter("dye", Vector4(c.r, c.g, c.b, 1.0))
+
+
 ## Hướng ánh sáng ngược từ khe mây.
 func moon(d: Vector3) -> void:
 	for a: ShaderMaterial in [skin, mat]:
@@ -87,8 +126,8 @@ func lay(first: Vector3, look: Vector3, open: float, now: float) -> void:
 	x = (x + sides[0] * 0.25).normalized()
 	x = (x - look * x.dot(look)).normalized()
 	var b := Basis(x, x.cross(look), -look)
-	var at := pts[0] + look * 0.72 * HEAD
-	head.transform = Transform3D(b.scaled(Vector3.ONE * HEAD), at)
+	var at := pts[0] + look * 0.72 * HEAD * size
+	head.transform = Transform3D(b.scaled(Vector3.ONE * HEAD * size), at)
 	# hàm trên hất lên một ít, hàm dưới mở nhiều
 	jaw.transform = head.transform * Transform3D(Basis(Vector3.RIGHT, -open * 0.72), Vector3(0, -0.10, 0.12))
 	head.transform = head.transform * Transform3D(Basis(Vector3.RIGHT, open * 0.16), Vector3.ZERO)
@@ -101,14 +140,12 @@ func lay(first: Vector3, look: Vector3, open: float, now: float) -> void:
 		var y := sides[k].cross(f)
 		var swing := sin(now * 4.0 + i * 1.9) * 0.30
 		var bb := Basis(sides[k] * s, y, -f) * Basis(Vector3.RIGHT, swing - 0.15) * Basis(Vector3.BACK, sin(now * 3.1 + i) * 0.12)
-		legs[i].transform = Transform3D(bb.scaled(Vector3.ONE * GIRTH * 1.75), pts[k] + sides[k] * s * GIRTH * 0.55 - y * GIRTH * 0.30)
+		legs[i].transform = Transform3D(bb.scaled(Vector3.ONE * GIRTH * size * 1.75), pts[k] + sides[k] * s * GIRTH * size * 0.55 - y * GIRTH * size * 0.30)
 
 
 # ---------- dựng khối ----------
 
-static func _body_mesh() -> void:
-	const RINGS := 480
-	const K := 22
+static func _body_mesh(name_ := "than", RINGS := 480, K := 22, FIN := 420) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(Color(0, 0, 0))
@@ -124,7 +161,6 @@ static func _body_mesh() -> void:
 				st.add_index(j)
 	var base := (RINGS + 1) * (K + 1)
 	# bờm lưng: năm dải lông xòe nhẹ, mỗi dải bốn nấc cao. COLOR: r = 1, g = nấc, b = độ xòe
-	const FIN := 420
 	for lane in 5:
 		for i in FIN + 1:
 			for y in 4:
@@ -137,7 +173,7 @@ static func _body_mesh() -> void:
 				for j: int in [o, o + 1, o + 5, o, o + 5, o + 4]:
 					st.add_index(j)
 		base += (FIN + 1) * 4
-	_g["than"] = st.commit()
+	_g[name_] = st.commit()
 
 
 # COLOR.a: 1 da vảy, 0.8 lông, 0.6 sừng răng, 0.4 trong miệng, 0 phát sáng

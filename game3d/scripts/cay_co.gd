@@ -3,14 +3,19 @@ extends RefCounted
 ## Cây, bụi, cỏ, hoa dại và đá tảng dựng bằng mã theo lối vẽ tay. Lá lấy từ assets/env/tex/la_ve.png (tools/ve_la.js).
 
 const INK := {
+	"truc": [Color(0.055, 0.125, 0.065), Color(0.20, 0.325, 0.115), Color(0.50, 0.56, 0.22)],
 	"thong": [Color(0.055, 0.10, 0.075), Color(0.20, 0.285, 0.13), Color(0.52, 0.53, 0.24)],
 	"leo": [Color(0.05, 0.11, 0.06), Color(0.14, 0.20, 0.085), Color(0.30, 0.33, 0.14)],
+	"than": [Color(0.022, 0.105, 0.095), Color(0.085, 0.275, 0.185), Color(0.46, 0.60, 0.27)],
+	"co_thu": [Color(0.035, 0.105, 0.070), Color(0.130, 0.265, 0.120), Color(0.42, 0.50, 0.19)],
 	"la": [Color(0.08, 0.18, 0.10), Color(0.23, 0.33, 0.125), Color(0.50, 0.52, 0.22)],
+	"phong": [Color(0.13, 0.022, 0.035), Color(0.47, 0.070, 0.050), Color(0.88, 0.29, 0.12)],
 	"hoa": [Color(0.46, 0.27, 0.35), Color(0.74, 0.48, 0.52), Color(0.95, 0.78, 0.76)]}
 
 var ar: Arena
 var rock: ShaderMaterial               # đá tảng
 var bark: ShaderMaterial
+var cane: ShaderMaterial               # thân trúc
 var far := {}
 var light := {}                        # cây -> bản ít lá hơn cho đồ họa thấp
 var stones := {}                       # đá quét thật đã nướng: tên -> [khối, chất liệu]
@@ -29,11 +34,13 @@ func _init(a: Arena) -> void:
 		if skin == n:                      # vách có thêm bản nhẹ cho lúc ở xa
 			far[n] = [load("res://assets/env/da/%s_xa.res" % n), _mat("da", {"mau": load("res://assets/env/da/%s_xa.jpg" % n), "xa": true, "soft": 0.4})]
 	ar._barks.append(bark)
+	cane = _mat("than_truc")
+	ar._barks.append(cane)
 	grass_mat = _mat("co", {"tex": load("res://assets/env/tex/co_ve.png")})
 	ar._leaves.append(grass_mat)
 	for k: String in INK:
 		var c: Array = INK[k]
-		_ink[k] = _mat("leaf", {"tex": load("res://assets/env/tex/la_ve.png"), "low": c[0], "mid": c[1], "high": c[2], "gust": 0.07 if k == "thong" else 0.11})
+		_ink[k] = _mat("leaf", {"tex": load("res://assets/env/tex/%s_ve.png" % ("truc" if k == "truc" else "la")), "low": c[0], "mid": c[1], "high": c[2], "gust": {"thong": 0.07, "truc": 0.20, "than": 0.22, "co_thu": 0.16}.get(k, 0.11)})
 		ar._leaves.append(_ink[k])
 
 
@@ -190,7 +197,7 @@ func _pads(g: RandomNumberGenerator, wood: TienCanh.Khoi, leaf: TienCanh.Khoi, p
 func tree(sd: int, ink: String) -> ArrayMesh:
 	var g := RandomNumberGenerator.new()
 	g.seed = sd
-	var h := 4.6 if ink == "la" else 3.9
+	var h := 4.6 if ink != "hoa" else 3.9
 	var bend := Vector3(g.randf_range(-0.7, 0.7), 0, g.randf_range(-0.7, 0.7))
 	var wood := TienCanh.Khoi.new()
 	var pts := PackedVector3Array()
@@ -223,8 +230,39 @@ func tree(sd: int, ink: String) -> ArrayMesh:
 			var f := sqrt(maxf(1.0 - y * y, 0.0))
 			var d := Vector3(sin(w) * f, y, cos(w) * f)
 			var ao := clampf(0.50 + 0.36 * d.y + 0.24 * out.y + 0.12 * d.dot(out), 0.0, 1.0)
-			_card(leaf, g, c + d * r * 0.78, (d * 0.9 + out * 0.9 + Vector3(0, 0.15, 0)).normalized(), g.randf_range(1.35, 1.75), 0 if ink == "la" else 2, ao, 0.55, g.randf() * TAU)
+			_card(leaf, g, c + d * r * 0.78, (d * 0.9 + out * 0.9 + Vector3(0, 0.15, 0)).normalized(), g.randf_range(1.35, 1.75), 0 if ink != "hoa" else 2, ao, 0.55, g.randf() * TAU)
 	return _join(wood, leaf, ink)
+
+
+## Khóm trúc: chừng sáu thân cao vút, ngọn cong rủ, lá mọc từ lưng chừng trở lên.
+func bamboo(sd: int) -> ArrayMesh:
+	var g := RandomNumberGenerator.new()
+	g.seed = sd
+	var wood := TienCanh.Khoi.new()
+	var leaf := TienCanh.Khoi.new()
+	for s in 6:
+		var a := s * 2.39996 + g.randf_range(-0.3, 0.3)
+		var out := Vector3(sin(a), 0, cos(a))
+		var foot := out * (0.25 + 0.62 * sqrt(s / 6.0))
+		var h := g.randf_range(8.0, 12.5)
+		var arch := g.randf_range(1.0, 2.6)
+		var way := func(t: float) -> Vector3: return foot + out * arch * pow(t, 3.0) + Vector3(0, h * (t - 0.10 * pow(t, 5.0)), 0)
+		var pts := PackedVector3Array()
+		for i in 9:
+			pts.append(way.call(i / 8.0) - Vector3(0, 0.4 if i == 0 else 0.0, 0))
+		wood.tube(pts, g.randf_range(0.085, 0.12), 0.018, 5, Color(g.randf(), 1, 1))
+		for q in 15:
+			var t := lerpf(0.34, 1.0, pow(q / 14.0, 0.8))
+			var w := q * 2.39996 + s
+			var d := Vector3(sin(w), 0, cos(w))
+			var reach := lerpf(1.15, 0.25, t) * g.randf_range(0.6, 1.2)
+			var at: Vector3 = way.call(t) + d * reach - Vector3(0, reach * 0.12, 0)
+			_card(leaf, g, at, (d * 0.8 + out * 0.4 + Vector3(0, 0.7, 0)).normalized(), g.randf_range(1.15, 1.7), q % 3, clampf(0.12 + 0.72 * t + g.randf_range(-0.12, 0.12), 0.0, 1.0), 0.35 + 0.65 * t, g.randf_range(-0.5, 0.5))
+	var m := ArrayMesh.new()
+	m = _join(wood, leaf, "truc")
+	m.surface_set_material(0, cane)
+	light[m].surface_set_material(0, cane)
+	return m
 
 
 ## Dây leo rủ: hai ba sợi lá nhỏ buông theo vách.

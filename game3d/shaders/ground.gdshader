@@ -49,12 +49,61 @@ void fragment() {
 	vec2 px2 = fwidth(g);
 	// mỏm đá ngắm Tiên Sơn: nền đá tự nhiên nứt nẻ, đất rêu len trong khe
 	float ledge = smoothstep(8.2, 6.2, distance(wp.xz, vec2(-1.0, -73.0)) + (macro2 - 0.5) * 5.0);
+	// Kiếm Trủng: đường nứt nẻ và sân quanh đàn kiếm, cỏ úa xám
+	bool tomb = g.x < -92.0;
+	if (tomb) {
+		c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.55) * vec3(0.86, 0.93, 0.95);
+		float rd = g.x > -141.0 ? abs(g.y) - 4.2 : 99.0;
+		ledge = smoothstep(1.6, -0.6, min(rd, distance(g, vec2(-141.0, 0.0)) - 12.5) + (macro2 - 0.5) * 4.5);
+	}
+	// Huyết Trì: tro đen, khe nứt âm ỉ đỏ, đường và đê lát đá sẫm, càng gần hồ càng sũng máu
+	bool blood = g.x > 92.0;
+	vec3 glow = vec3(0.0);
+	if (blood) {
+		vec2 lq = bend(noise, g);
+		float l = distance(g, vec2(141.0, 0.0));
+		float big = min(texture(cells, lq * 0.040).r, 0.4), fine = min(texture(cells, lq * 0.15 + 0.3).r, 0.4);
+		float tn = texture(noise, g * 0.12).r * 0.6 + texture(noise, g * 0.53).r * 0.4;
+		float wide = texture(noise, g * 0.022 + 0.7).r;
+		c = mix(vec3(0.105, 0.085, 0.090), vec3(0.215, 0.170, 0.165), smoothstep(0.34, 0.66, wide * 0.65 + tn * 0.35));
+		c *= (0.72 + 0.28 * smoothstep(0.0, 0.10, fine)) * (0.60 + 0.40 * smoothstep(0.02, 0.09, big));
+		float way = max(smoothstep(3.4, 2.5, abs(g.y) + (macro2 - 0.5) * 1.6) * step(g.x, 141.0), smoothstep(7.6, 6.8, l));
+		if (way > 0.0) {
+			vec2 sq2 = vec2(g.x / 1.9 + 0.5 * mod(floor(g.y / 1.25), 2.0), g.y / 1.25);
+			float seam = min(min(fract(sq2.x), 1.0 - fract(sq2.x)) * 1.9, min(fract(sq2.y), 1.0 - fract(sq2.y)) * 1.25);
+			vec3 pv = mix(vec3(0.17, 0.145, 0.155), vec3(0.33, 0.275, 0.265), hash(floor(sq2) + 3.0) * 0.6 + tn * 0.4) * (0.45 + 0.55 * smoothstep(0.02, 0.09, seam));
+			c = mix(c, pv, way);
+		}
+		float crk = smoothstep(0.050, 0.006, big) * smoothstep(0.44, 0.60, texture(noise, g * 0.017 + 0.1).r) * (1.0 - way);
+		glow = vec3(1.0, 0.15, 0.035) * crk * (0.55 + 0.25 * sin(TIME * 0.9 + g.x * 0.3));
+		float soaked = smoothstep(1.15, 0.45, wp.y + (macro2 - 0.5) * 0.7);
+		c = mix(c, vec3(0.15, 0.008, 0.012), soaked * 0.88);
+		c = mix(c, vec3(0.16, 0.05, 0.05), smoothstep(0.56, 0.70, macro2) * 0.35);
+	} else if (g.x > 34.0 && abs(g.y) < 22.0) {
+		// đường sang phía đông: đất ngả nâu đỏ, lá phong rụng
+		float k = smoothstep(34.0, 52.0, g.x) * smoothstep(22.0, 13.0, abs(g.y));
+		float lf = smoothstep(0.52, 0.66, texture(noise, g * 0.9).r) * smoothstep(0.42, 0.58, texture(noise, g * 0.07).r);
+		c = mix(c, mix(dot(c, vec3(0.3, 0.55, 0.15)) * vec3(1.05, 0.72, 0.52), vec3(0.42, 0.075, 0.045), lf), k * 0.85);
+	}
+	// Cổ Dược Viên: rêu nhung xanh lam đậm, đường và sân lát đá rêu phong
+	bool herb = g.y > 92.0 && abs(g.x) < 70.0;
+	if (herb || (g.y > 34.0 && abs(g.x) < 22.0 && !high)) {
+		float k = herb ? 1.0 : smoothstep(34.0, 52.0, g.y) * smoothstep(22.0, 13.0, abs(g.x)) * 0.85;
+		float mo = texture(noise, g * 0.065).r * 0.6 + texture(noise, g * 0.31).r * 0.4;
+		vec3 m_ = mix(vec3(0.045, 0.115, 0.085), vec3(0.155, 0.250, 0.115), smoothstep(0.34, 0.64, mo));
+		m_ = mix(m_, vec3(0.10, 0.27, 0.22), smoothstep(0.56, 0.72, texture(noise, g * 0.021 + 0.4).r) * 0.6);
+		m_ = mix(m_, vec3(0.13, 0.095, 0.065), bare * 0.7);
+		c = mix(c, m_, k * (1.0 - steep * 0.8));
+		if (herb) ledge = smoothstep(1.2, -0.5, min(g.y < 141.0 ? abs(g.x) - 2.7 : 99.0, distance(g, vec2(0.0, 141.0)) - 7.6) + (macro2 - 0.5) * 3.6);
+	}
 	if (ledge > 0.0) {
 		vec2 lq = bend(noise, g);
 		float crack = min(texture(cells, lq * 0.058).r, 0.4), fine = min(texture(cells, lq * 0.17 + 0.3).r, 0.4);
 		vec3 ls = mix(vec3(0.25, 0.24, 0.235), vec3(0.50, 0.455, 0.395), smoothstep(0.3, 0.72, texture(noise, g * 0.12).r * 0.6 + texture(noise, g * 0.53).r * 0.4));
 		ls *= 0.82 + 0.18 * smoothstep(0.0, 0.10, fine);
 		ls = mix(mix(vec3(0.085, 0.075, 0.07), c * 0.75, smoothstep(0.45, 0.6, macro2)), ls, smoothstep(0.015, 0.075, crack));
+		if (herb) ls = mix(ls * vec3(0.82, 0.90, 0.80), c, smoothstep(0.44, 0.62, texture(noise, g * 0.19 + 0.2).r) * 0.75);
+		if (tomb) ls = mix(vec3(dot(ls, vec3(0.3, 0.55, 0.15))), ls, 0.35) * vec3(0.84, 0.90, 0.98);
 		c = mix(c, ls, ledge);
 	}
 	if (high) g -= vec2(0.0, -122.0);
@@ -62,7 +111,7 @@ void fragment() {
 	float road = min(abs(g.x), abs(g.y));
 	float lane = (1.0 - smoothstep(3.0, 3.25, road + (macro2 - 0.5) * 0.5)) * (1.0 - smoothstep(69.0, 73.0, r)) * (high ? step(abs(g.x), 3.3) * step(g.y, 13.0) * step(-15.6, g.y) : step(r, 90.0));
 	float yard = 1.0 - smoothstep(yard_r - 0.05, yard_r + 0.10, r);
-	float pl = max(yard, lane) * (1.0 - steep) * (1.0 - ledge);
+	float pl = max(yard, lane) * (1.0 - steep) * (1.0 - ledge) * (blood ? 0.0 : 1.0);
 	float tone = 0.5, gap = 1.0;
 	vec3 cs = vec3(0.0);
 	if (pl > 0.0) {
@@ -120,6 +169,7 @@ void fragment() {
 	}
 	ROUGHNESS = mix(1.0, 0.82, pl);
 	SPECULAR = 0.12 * pl;
+	EMISSION = glow;
 	if (wet > 0.0) {
 		float pool = smoothstep(0.54, 0.44, texture(grass, g * 0.047 + 0.3).g + (texture(slab, g * 0.22).g - 0.4) * 0.35) * (1.0 - steep);
 		float soak = wet * mix(0.45, 1.0, pl) * (1.0 - steep * 0.5);
@@ -147,6 +197,6 @@ void fragment() {
 			float along = dot(q, d), off = q.x * d.y - q.y * d.x + wob * clamp(along * 0.10, 0.1, 1.0);
 			refl += mix(vec3(0.45, 0.66, 0.82), vec3(0.66, 0.82, 1.0), float(i == 0)) * cols[i].w * exp(-off * off / (cols[i].z * cols[i].z)) * smoothstep(-0.5, 1.0, along) / (1.0 + along * 0.05);
 		}
-		EMISSION = (vec3(0.30, 0.37, 0.48) * fr * grain * mix(0.22, 1.15, pool) + vec3(0.55, 0.68, 1.0) * (0.05 + fr * 0.40) * flash * grain + refl * (0.25 + 0.75 * sqrt(fr)) * mix(0.42, 1.0, pool)) * soak;
+		EMISSION = glow + (vec3(0.30, 0.37, 0.48) * fr * grain * mix(0.22, 1.15, pool) + vec3(0.55, 0.68, 1.0) * (0.05 + fr * 0.40) * flash * grain + refl * (0.25 + 0.75 * sqrt(fr)) * mix(0.42, 1.0, pool)) * soak;
 	}
 }

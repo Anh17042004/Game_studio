@@ -2,7 +2,7 @@ shader_type spatial;
 // Nhân vật dựng từ tranh: một tấm màu duy nhất, áo và tóc bay theo đà chạy.
 // COLOR.r = độ bay, COLOR.g = da, COLOR.b = lệch pha
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
-uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float gain = 0.74;
 instance uniform vec3 sway = vec3(0.0);
 instance uniform vec3 robe = vec3(1.0);   // màu áo

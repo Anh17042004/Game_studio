@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always, diffuse_burley, specular_disabled, fog_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 moon = vec3(0.0, 0.62, 0.78);
+uniform float night = 0.0;
 instance uniform float fade = 1.0;
 instance uniform float power = 0.0;
 varying vec3 q;
@@ -29,5 +30,9 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	EMISSION = c * 0.26 + vec3(0.72, 0.86, 1.0) * back * (0.15 + 0.35 * tip) + vec3(0.35, 0.72, 1.0) * tip * tip * power * (0.10 + 0.35 * lum);
+	if (night > 0.5) {
+		ALBEDO = c * vec3(0.075, 0.062, 0.075);
+		EMISSION = vec3(1.0, 0.34, 0.06) * tip * tip * (0.10 + 0.75 * power) * (0.4 + hair) + vec3(0.40, 0.34, 0.40) * back * 0.18;
+	}
 	ALPHA = 1.0;
 }

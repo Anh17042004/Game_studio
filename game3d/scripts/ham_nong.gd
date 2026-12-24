@@ -3,8 +3,8 @@ extends RefCounted
 ## Hâm nóng trước khi chơi: tung thử mọi chiêu phía sau màn che để máy dịch sẵn từng hiệu ứng, nạp sẵn âm thanh.
 ## Không có bước này thì lần đầu dùng mỗi chiêu game khựng lại, có chiêu tới hai giây trên máy tính và lâu hơn trên điện thoại.
 
-const TOGETHER := 5                # mỗi lượt tung mấy chiêu cùng lúc
-const STEP := 0.06                 # mỗi bước tính bao nhiêu giây trong game
+const TOGETHER := 8                # mỗi lượt tung mấy chiêu cùng lúc
+const STEP := 0.08                 # mỗi bước tính bao nhiêu giây trong game
 const LONGEST := 7.5
 
 var game: Node3D
@@ -13,6 +13,7 @@ var sp: Spells
 var frames := 0                    # đã phải vẽ bao nhiêu khung, để đo
 var _seen := {}
 var _lamp := OmniLight3D.new()
+var _hidden: Array[GeometryInstance3D] = []
 
 
 ## share(0..1) được gọi đều để thanh tiến trình chạy.
@@ -66,12 +67,15 @@ func run(main: Node3D, share: Callable) -> void:
 	arena.dawn(Vector3.UP, 0.0)
 	await _draw(tree)
 	me.hero.board.visible = false
+	_scenery(false)
 	var ids := Spells.ORDER.duplicate()
 	for k: StringName in HopKy.PAIRS:
 		ids.append(k)
 	var i := 0
 	while i < ids.size():
 		sp.clear()
+		me.global_position = Vector3(0, 0.1, 5)          # có chiêu đổi chỗ hoặc lướt đi, mỗi lượt đứng lại từ đầu
+		foe.global_position = Vector3(0, 0.1, -4)
 		for k in ids.slice(i, i + TOGETHER):
 			me.niem = 1.0
 			me.hp = Player.MAX_HP
@@ -135,7 +139,58 @@ func run(main: Node3D, share: Callable) -> void:
 			if is_instance_valid(n):
 				(n as Node).queue_free()
 		await tree.process_frame
+	# hóa rồng: thân rồng, long tức, vạn lôi
+	sp.clear()
+	me.realm = 3
+	me.cd[&"long"] = 0.0
+	me.press(&"long")
+	if me.long != null:
+		var r: HoaLong = me.long
+		r.now = 9.0
+		r._puff = 1.0
+		r.breath = 9.0
+		cam.global_transform = Transform3D(Basis.looking_at(Vector3(-1, -0.1, 0)), Vector3(40, 8, 5))
+		for j in 3:
+			r._process(STEP)
+			if _fresh():
+				await _draw(tree)
+		r._storm()
+		r._thunder(5.0)
+		if _fresh():
+			await _draw(tree)
+		r.leave(false, true)
+		r.queue_free()
+	me.cd[&"long"] = 0.0
+	me.form = &"ho"
+	me.press(&"long")
+	if me.ho != null:
+		var t: HoaHo = me.ho
+		t.now = 5.0
+		t._process(STEP)
+		cam.global_transform = Transform3D(Basis.looking_at(t.ho.global_position + Vector3(0, 2, 0) - (t.ho.global_position + Vector3(0, 5, 14))), t.ho.global_position + Vector3(0, 5, 14))
+		if _fresh():
+			await _draw(tree)
+		t._swipe()
+		t._roar()
+		if _fresh():
+			await _draw(tree)
+		t.leave(true)
+		t.queue_free()
+	me.form = &"long"
 	main.rig.film_k = 0.0
+	_scenery(true)
+	arena.su.warm(cam.global_position + Vector3(-12, -3, 0))
+	arena.lt.warm(cam.global_position + Vector3(-14, -3, 5))
+	arena.bt.beast.position = cam.global_position + Vector3(-12, -3, -3)
+	arena.bt._beam.position = cam.global_position + Vector3(-14, -3, -4)
+	arena.bt._beam.visible = true
+	arena.ld.warm(cam.global_position + Vector3(-13, -3, 2))
+	await _draw(tree)
+	arena.su.close()
+	arena.lt.close()
+	arena.ld.unwarm()
+	arena.bt._beam.position = arena.bt.spot
+	arena.bt._reset()
 	# trả mọi thứ về như lúc vừa mở
 	sp.clear()
 	sp.tinh.glass.clear()
@@ -167,6 +222,24 @@ func run(main: Node3D, share: Callable) -> void:
 	await tree.process_frame
 	if loud:
 		AudioServer.set_bus_mute(bus, false)
+
+
+## Cảnh vật đã vẽ một lần là đủ: tạm cất cây, đá, nhà khỏi khung hình để các lượt sau vẽ nhanh.
+## Chỉ báo cho máy vẽ, không đụng tới "visible" của từng khối, nên phần khác của game không hay biết.
+func _scenery(on: bool) -> void:
+	if not on:
+		_hidden.clear()
+		var all: Array[Node] = [arena]
+		while not all.is_empty():
+			var n: Node = all.pop_back()
+			if n == sp or n is Player:
+				continue
+			all.append_array(n.get_children())
+			if n is MultiMeshInstance3D or (n is MeshInstance3D and n.skin == null and n.mesh is ArrayMesh and n.mesh.get_surface_count() > 0 and n.mesh.surface_get_array_len(0) > 300):
+				_hidden.append(n)
+	for g in _hidden:
+		if is_instance_valid(g):
+			RenderingServer.instance_set_visible(g.get_instance(), on and g.is_visible_in_tree())
 
 
 ## Vẽ hai khung, một khung có thêm đèn: hiệu ứng ăn sáng thì mỗi kiểu đèn là một bản dịch riêng.

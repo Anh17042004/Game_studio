@@ -58,7 +58,7 @@ func _rong(place: Callable, p: Player, _m: Node3D, _ar: Arena, sp: Spells, bots:
 	for k in Spells.WINDUP.size():
 		if k % all != part: continue
 		var id: StringName = Spells.WINDUP.keys()[k]
-		if id == &"vinh_da": continue            # đêm đen lấy người ra chiêu làm tâm
+		if id == &"vinh_da" or id == &"tam_dau": continue            # hai chiêu này lấy người ra chiêu làm tâm
 		await place.call([Vector3(0, 0.1, -3), Vector3(5, 0.1, -3), Vector3(-6, 0.1, -4), Vector3(1, 0.1, 5), Vector3(2, 0.1, -11)]); await wait(0.1); p.niem = 1.0; sp.cast(id, p, Vector3(0, 0, -1), bots[0]); var out := []; var low := [300.0, 300.0, 300.0, 300.0, 300.0]
 		var gap := 7.5
 		for f in int(60 * gap):

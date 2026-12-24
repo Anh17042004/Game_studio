@@ -10,6 +10,10 @@ const TURN := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
 
 ## chiêu -> [hệ, sắc độ, độ đậm, tiếng lúc lao vào]
 const KIND := {
+	&"than_ngoai": ["khong", 0.55, 0.45, "sword"], &"kim_dau": ["duong", 0.10, 0.76, "chuong"], &"tam_dau": ["duong", 0.11, 0.80, "gam"], &"kiem_ti": ["kim", 0.56, 0.60, "kiem_tran"], &"tuy_tien": ["hoa", 0.075, 0.82, "lua"],
+	&"cot_son": ["am", 0.99, 0.84, "gam"], &"chuc_long": ["duong", 0.03, 0.86, "rong"], &"toai_kinh": ["khong", 0.54, 0.40, "kiem_tran"], &"cuu_trung": ["khong", 0.58, 0.60, "giang"], &"cuu_long": ["duong", 0.115, 0.80, "rong"],
+	&"kim_giao": ["kim", 0.115, 0.78, "rong"], &"hoang_ha": ["thuy", 0.10, 0.72, "nuoc"], &"that_tien": ["am", 0.99, 0.86, "ma"], &"tat_dau": ["tho", 0.12, 0.72, "chuong"], &"nguyen_tu": ["khong", 0.71, 0.50, "giang"],
+	&"diet_chi": ["am", 0.77, 0.70, "giang"], &"ngu_chi": ["tho", 0.105, 0.78, "giang"], &"tu_tuyet": ["kim", 0.99, 0.70, "kiem_tran"], &"am_duong": ["khong", 0.13, 0.30, "chuong"], &"bich_hai": ["thuy", 0.52, 0.65, "nuoc"],
 	&"cu_chuong": ["tho", 0.10, 0.80, "palm"], &"thien_kiem": ["kim", 0.12, 0.72, "sword"], &"thanh_long": ["moc", 0.46, 0.75, "rong"],
 	&"phuong_hoang": ["hoa", 0.045, 0.92, "lua"], &"cuu_u": ["am", 0.76, 0.80, "ma"], &"kim_than": ["duong", 0.115, 0.85, "chuong"],
 	&"bao_thap": ["kim", 0.09, 0.85, "chuong"], &"bach_ho": ["kim", 0.56, 0.45, "gam"], &"huyen_vu": ["thuy", 0.47, 0.80, "nuoc"],
@@ -113,6 +117,8 @@ func _init(sp: Spells, x: StringName, lean := 0.0) -> void:
 		&"dai_nhat": _do = _ball(0.0)
 		&"huyet_nguyet": _do = _ball(1.0)
 		&"thanh_long": _do = _dragon()
+		&"chuc_long": _do = _dragon(true)
+		&"cot_son": _do = _skull()
 		&"bach_ho": _do = _tiger()
 		&"phuong_hoang": _do = _phoenix()
 		&"huyen_vu": _do = _turtle()
@@ -122,7 +128,7 @@ func _init(sp: Spells, x: StringName, lean := 0.0) -> void:
 		&"thien_kiem", &"hoang_tuyen", &"kiem_loi", &"khai_thien": _do = _blade()
 		&"van_kiem": _do = _swarm()
 		&"cu_chuong", &"vinh_da", &"luan_hoi": _do = _hand()
-		&"kim_than", &"phap_thien", &"tam_ton", &"tam_the": _do = _giants()
+		&"kim_than", &"phap_thien", &"tam_ton", &"tam_the", &"tat_dau", &"than_ngoai", &"tam_dau": _do = _giants()
 		&"van_quy": _do = _ghosts()
 		&"bao_thap", &"phien_thien", &"lo_dinh": _do = _relic()
 		&"son_ha": _do = _peaks()
@@ -133,6 +139,21 @@ func _init(sp: Spells, x: StringName, lean := 0.0) -> void:
 		&"loi_kiep": _do = _bolts()
 		&"ho_phong": _do = _tornado()
 		&"tu_ly": _do = _sleeve()
+		&"diet_chi": _do = _finger()
+		&"ngu_chi": _do = _mountain_hand()
+		&"tu_tuyet": _do = _four()
+		&"am_duong": _do = _taiji()
+		&"bich_hai": _do = _sea()
+		&"kim_giao": _do = _shears()
+		&"hoang_ha": _do = _yellow_river()
+		&"that_tien": _do = _arrows()
+		&"nguyen_tu": _do = _ore()
+		&"cuu_long": _do = _palace()
+		&"cuu_trung": _do = _nine_skies()
+		&"toai_kinh": _do = _mirror()
+		&"kim_dau": _do = _gold_bowl()
+		&"kiem_ti": _do = _web()
+		&"tuy_tien": _do = _wine()
 
 
 func _part(mesh: Mesh, mat: Material, x: Transform3D, order := 0.0) -> MeshInstance3D:
@@ -254,10 +275,17 @@ func _hole() -> Callable:
 
 # ---------- thần thú ----------
 
-func _dragon() -> Callable:
+func _dragon(torch := false) -> Callable:
 	var rong := ThanhLong.new(s._noise)
 	root.add_child(rong)
 	rong.scale = Vector3.ONE * 1.5
+	var suns: Array[MeshInstance3D] = []
+	if torch:                                  # Chúc Long: thân đỏ, hai mắt là hai mặt trời
+		s.tuyet_e.build()
+		rong.dye(Color(0.60, 0.105, 0.055))
+		rong.day(0.18)
+		for i in 2:
+			suns.append(_part(a.g["tam"], s.tuyet_e.m["mat"], Transform3D()))
 	return func(x: Dictionary) -> void:
 		# đầu ở mũi, thân cuộn thành lò xo rộng dần về sau, càng ghì càng siết chặt
 		var o := Vector3(0, 0.8, 9.0 - 0.7 * x["pulse"])
@@ -272,6 +300,8 @@ func _dragon() -> Callable:
 		rong.lay(Vector3.RIGHT, look, clampf(0.40 + 0.45 * x["go"] - 0.45 * x["pulse"] + 0.06 * sin(now * 40.0), 0.0, 1.0), now)
 		rong.moon(Vector3(0, 0.8, 0.4))
 		rong.fade(x["k"], 0.55 + x["hot"])
+		for i in suns.size():
+			suns[i].transform = Transform3D(Basis.from_scale(Vector3.ONE * (9.0 + sin(now * 23.0 + i)) * maxf(x["k"], 0.001)), rong.transform * rong.eyes[i])
 
 
 func _tiger() -> Callable:
@@ -474,15 +504,15 @@ func _giants() -> Callable:
 	var gods: Array[PhapThan] = []
 	var blades: Array[MeshInstance3D] = []
 	var halos: Array[MeshInstance3D] = []
-	var many := id == &"tam_ton" or id == &"tam_the"
-	var armed := id == &"kim_than" or id == &"tam_the"
+	var many := id == &"tam_ton" or id == &"tam_the" or id == &"tat_dau" or id == &"than_ngoai" or id == &"tam_dau"
+	var armed := id == &"kim_than" or id == &"tam_the" or id == &"tat_dau" or id == &"than_ngoai" or id == &"tam_dau"
 	var tall := 11.0 if many else 14.0
 	for i in (3 if many else 1):
 		var p := PhapThan.make([PhapThan.PHAT, PhapThan.TIEN, PhapThan.MA][i] if id == &"tam_ton" else PhapThan.TIEN, s._noise, s._cells)
 		root.add_child(p)
 		p.play("Dam", 1.0, 0.0)
 		p.ap.speed_scale = 0.0
-		if id == &"kim_than":
+		if id == &"kim_than" or id == &"tat_dau" or id == &"tam_dau":
 			for m in p.parts:
 				if m.material_override is ShaderMaterial:
 					m.material_override = s.ults._m["tuong"]
@@ -773,3 +803,283 @@ func _sleeve() -> Callable:
 		_face_eye(sky, Vector3(0, 0, 3.0), 6.5 + 1.5 * x["pulse"])
 		sky.set_instance_shader_parameter("fade", x["k"] * x["go"])
 		sky.set_instance_shader_parameter("power", 0.7)
+
+
+## Ngón tay diệt thế chỉ thẳng vào địch.
+func _finger() -> Callable:
+	var n := _part(s.tuyet_b.g["ngon"], s.tuyet_b.m["ngon"], Transform3D())
+	return func(x: Dictionary) -> void:
+		var b := BACK * Basis(Vector3.UP, PI * 0.5 + 0.15 * sin(now * 1.3)) * _big(33.0)
+		n.transform = Transform3D(b, Vector3(0, 0, -1.0 * x["pulse"]) + s._ball(0.25 * x["tense"]))
+		n.set_instance_shader_parameter("fade", x["k"])
+		n.set_instance_shader_parameter("hot", 0.35 + x["hot"])
+
+
+## Năm ngọn núi khum như bàn tay chụp tới.
+func _mountain_hand() -> Callable:
+	var all: Array[MeshInstance3D] = []
+	for i in 5:
+		all.append(_part(s.tuyet_b.g["nui"], s.tuyet_b.m["nui"], Transform3D()))
+	return func(x: Dictionary) -> void:
+		for i in 5:
+			var r := TAU * i / 5.0 + 0.3 + 0.08 * sin(now * 0.9)
+			var o := Vector3(cos(r), sin(r), 0)
+			var tall: float = [22.0, 27.0, 29.0, 27.0, 24.0][i]
+			# trục Y của núi chỉ vào địch, mặt gập (-Z) quay về trục giữa
+			var z := o
+			var y := Vector3(0, 0, -1)
+			var b := Basis(y.cross(z), y, z)
+			all[i].transform = Transform3D(b * Basis.from_scale(Vector3(tall * 1.35, tall, tall * 1.35)), o * 8.5 + Vector3(0, 0, 26.0 - 1.2 * x["pulse"]) + s._ball(0.18 * x["tense"]))
+			all[i].set_instance_shader_parameter("curl", 0.75 + 0.30 * x["tense"] + 0.2 * x["go"])
+			all[i].set_instance_shader_parameter("hot", 0.4 + 0.8 * x["hot"])
+			all[i].set_instance_shader_parameter("fade", x["k"])
+
+
+## Bốn thanh cự kiếm xếp vuông, xoay quanh trục như mũi khoan.
+func _four() -> Callable:
+	var all: Array[MeshInstance3D] = []
+	for i in 4:
+		var n := _part(Sword.mesh(), s._steel(), Transform3D())
+		n.material_overlay = s.tuyet_b.m["kiem%d" % i]
+		all.append(n)
+	return func(x: Dictionary) -> void:
+		for i in 4:
+			var r: float = TAU * i / 4.0 + now * (0.8 + 1.6 * x["go"])
+			var w: float = 5.6 - 1.6 * x["tense"]
+			var lean := Basis(Vector3(-sin(r), cos(r), 0), 0.13)
+			all[i].transform = Transform3D(lean * AHEAD * Basis(Vector3.UP, r) * Basis.from_scale(Vector3(68.0, 27.0, 68.0) * (0.001 + smoothstep(0.0, 0.4, x["k"]))), Vector3(cos(r) * w, sin(r) * w, 24.0 - 1.4 * x["pulse"] + 0.3 * sin(now * 41.0 + i) * x["tense"]))
+			all[i].set_instance_shader_parameter("fade", x["k"] * (1.0 + x["hot"]))
+
+
+## Đồ âm dương dựng đứng như tấm khiên khổng lồ, hai lớp sau quay ngược nhau.
+func _taiji() -> Callable:
+	var all: Array[MeshInstance3D] = []
+	for i in 3:
+		all.append(_part(s.tuyet_b.g["dia"], s.tuyet_b.m["am_duong"], Transform3D(), 3.0 - i))
+		all[i].set_instance_shader_parameter("age", 1.1)
+	return func(x: Dictionary) -> void:
+		for i in 3:
+			var turn := Basis(Vector3.UP, -0.55 * x["cam"])
+			all[i].transform = Transform3D(turn * BACK * _big([14.0, 10.0, 18.0][i]), Vector3(0, 0, [2.0, 8.0, 13.0][i] - 0.8 * x["pulse"]))
+			all[i].set_instance_shader_parameter("spin", now * [1.1, -1.6, 0.6][i] * (1.0 + x["go"]))
+			all[i].set_instance_shader_parameter("hot", x["hot"])
+			all[i].set_instance_shader_parameter("fade", x["k"] * [1.0, 0.75, 0.5][i])
+
+
+## Vầng trăng ngọc cưỡi trên những lớp sóng đuổi nhau.
+func _sea() -> Callable:
+	var moon := _part(s.nhat.ball, th._mat("trang_ngoc"), Transform3D(), -4.0)
+	var rows: Array[MeshInstance3D] = []
+	for i in 6:
+		rows.append(_part(s.tuyet_b.g["song"], s.tuyet_b.m["song"], Transform3D(), 1.0 - i * 0.2))
+	return func(x: Dictionary) -> void:
+		moon.transform = Transform3D(Basis(Vector3.UP, now * 0.2) * _big(9.0 + 0.4 * x["pulse"]), Vector3(0, 6.0, 15.0))
+		moon.set_instance_shader_parameter("fade", x["k"])
+		for i in 6:
+			var v := fposmod(i / 6.0 - now * (0.35 + 0.5 * x["go"]), 1.0)
+			var tall := (12.0 - 4.0 * v) * smoothstep(0.0, 0.25, 1.0 - v) * (0.75 + 0.25 * sin(now * 3.0 + i))
+			rows[i].transform = Transform3D(Basis.from_scale(Vector3(26.0 - 4.0 * v, maxf(tall, 0.01), 13.0)), Vector3(1.5 * sin(i * 2.0), -10.0 + 1.5 * v, 2.0 + 26.0 * v))
+			rows[i].set_instance_shader_parameter("fade", x["k"] * smoothstep(0.0, 0.10, v) * smoothstep(1.0, 0.8, v))
+
+
+## Hai giao long vàng xoắn đôi quanh trục, hai hàm cùng ngoạm vào chiêu địch.
+func _shears() -> Callable:
+	var two: Array[ThanhLong] = []
+	for i in 2:
+		var d := ThanhLong.new(s._noise)
+		root.add_child(d)
+		d.scale = Vector3.ONE * 1.15
+		d.dye([Color(1.0, 0.58, 0.13), Color(1.0, 0.72, 0.22)][i])
+		d.day(0.9)
+		two.append(d)
+	return func(x: Dictionary) -> void:
+		var shut: float = 1.0 - 0.35 * x["tense"] - 0.20 * x["pulse"]
+		for q in 2:
+			var d := two[q]
+			for i in ThanhLong.N:
+				var r := i * 0.40 - now * 2.4 + PI * q
+				var w := (3.6 + 4.2 * smoothstep(0.0, 12.0, i)) * shut
+				d.pts[i] = Vector3(sin(r) * w, cos(r) * w * 0.85, 6.5 + i * 0.95 - 0.8 * x["pulse"])
+			var look := Vector3(-d.pts[0].x * 0.07, -d.pts[0].y * 0.07, -1.0).normalized()
+			d.lay(Vector3.RIGHT, look, clampf(0.35 + 0.5 * x["go"] - 0.45 * x["pulse"], 0.0, 1.0), now + q)
+			d.moon(Vector3(0, 0.8, 0.4))
+			d.fade(x["k"], 0.5 + x["hot"])
+
+
+func _yellow_river() -> Callable:
+	var n := _part(s.tuyet_c.g["khoan"], s.tuyet_c.m["song"], Transform3D())
+	var core := _part(s.tuyet_c.g["khoan"], s.tuyet_c.m["song"], Transform3D())
+	return func(x: Dictionary) -> void:
+		for i in 2:
+			var b: MeshInstance3D = [n, core][i]
+			var k: float = (1.0 if i == 0 else 0.55) * (1.0 - 0.12 * x["pulse"])
+			b.transform = Transform3D(Basis(Vector3.BACK, now * (3.2 if i == 0 else -4.4)) * Basis.from_scale(Vector3(k, k, 1.0)), Vector3(0, 0, 0.4 - 0.6 * x["pulse"]))
+			b.set_instance_shader_parameter("grow", 400.0)
+			b.set_instance_shader_parameter("swell", 1.0 + 0.5 * x["hot"])
+			b.set_instance_shader_parameter("hot", 0.25 + x["hot"])
+			b.set_instance_shader_parameter("fade", x["k"])
+
+
+func _arrows() -> Callable:
+	var all: Array[MeshInstance3D] = []
+	for i in 7:
+		all.append(_part(s.tuyet_c.g["ten"], s.tuyet_c.m["ten"], Transform3D()))
+	return func(x: Dictionary) -> void:
+		for i in 7:
+			var big := i == 0
+			var w := TAU * i / 6.0 + now * 1.6
+			var off: Vector3 = Vector3.ZERO if big else Vector3(sin(w), cos(w), 0) * 5.4 * (1.0 - 0.25 * x["tense"])
+			var beat: float = 1.6 * maxf(0.0, sin(now * 9.0 + i * 2.1)) * x["go"]
+			var lean := Basis.looking_at(Vector3(-off.x * 0.035, -off.y * 0.035, -1.0).normalized())
+			all[i].transform = Transform3D(lean * BACK * Basis(Vector3.UP, now * 5.0) * Basis.from_scale(Vector3(2.0, 1.0, 2.0) * (25.0 if big else 19.0)), off + Vector3(0, 0, (0.0 if big else 2.5) + beat))
+			all[i].set_instance_shader_parameter("fade", x["k"])
+			all[i].set_instance_shader_parameter("hot", 0.5 + x["hot"])
+
+
+func _ore() -> Callable:
+	var hill := _part(s.tuyet_c.g["nui"], s.tuyet_c.m["nui"], Transform3D())
+	var rocks := _many(s._meshes["da"], s._stone, 26)
+	return func(x: Dictionary) -> void:
+		hill.transform = Transform3D(BACK * Basis(Vector3.UP, now * 0.9) * Basis.from_scale(Vector3(21.0, 23.0, 21.0)), Vector3(0, 0, -0.4 - 0.7 * x["pulse"]))
+		hill.set_instance_shader_parameter("fade", x["k"])
+		hill.set_instance_shader_parameter("hot", 0.4 + x["hot"])
+		for i in 26:
+			var v := fposmod(i * 0.137 + now * 0.10, 1.0)
+			var w := i * 2.4 + now * (1.2 + 0.05 * i)
+			var r := 7.0 + 5.5 * v
+			rocks.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i, now + i, i * 2.0)).scaled(Vector3.ONE * (0.4 + 0.03 * i) * maxf(x["k"], 0.001)), Vector3(sin(w) * r, cos(w) * r, 3.0 + 22.0 * v)))
+
+
+## Sọ cổ thú há hàm húc tới, xương sườn xòe hai bên như móng vuốt.
+func _skull() -> Callable:
+	s.tuyet_e.build()
+	var head := _part(ThanhLong._g["dau"], s.tuyet_e.m["so"], Transform3D())
+	var jaw := _part(ThanhLong._g["ham"], s.tuyet_e.m["so"], Transform3D())
+	var ribs := _many(s.tuyet_e.g["suon"], s.tuyet_e.m["xuong"], 12)
+	return func(x: Dictionary) -> void:
+		var open: float = clampf(0.25 + 0.7 * float(x["go"]) - 0.4 * float(x["pulse"]), 0.0, 1.0)
+		var h := Transform3D(Basis.from_scale(Vector3.ONE * 6.6), Vector3(0, 0.5, 8.0 - 0.8 * x["pulse"]))
+		head.transform = h * Transform3D(Basis(Vector3.RIGHT, open * 0.16), Vector3.ZERO)
+		jaw.transform = h * Transform3D(Basis(Vector3.RIGHT, -open * 0.72), Vector3(0, -0.10, 0.12))
+		for n in [head, jaw]:
+			n.set_instance_shader_parameter("fade", x["k"])
+			n.set_instance_shader_parameter("hot", 0.5 + x["hot"])
+		for i in 12:
+			var w := TAU * (i % 6) / 6.0 + 0.52
+			var o := Vector3(cos(w), sin(w), 0)
+			var b := Basis(o, Vector3(0, 0, -1), o.cross(Vector3(0, 0, -1))) * Basis(Vector3.BACK, -0.25 + 0.30 * x["pulse"])
+			ribs.multimesh.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.85 if i < 6 else 0.62) * maxf(x["k"], 0.001)), o * 6.4 + Vector3(0, 0, 13.0 if i < 6 else 19.0)))
+		ribs.set_instance_shader_parameter("fade", x["k"])
+		ribs.set_instance_shader_parameter("hot", 0.4 + x["hot"])
+
+
+## Mũi kính lớn chĩa vào địch, sau lưng là cả tấm trời nứt.
+func _mirror() -> Callable:
+	s.tuyet_e.build()
+	var pane := _part(s.tuyet_e.g["guong"], s.tuyet_e.m["guong"], Transform3D())
+	pane.set_instance_shader_parameter("age", -1.0)
+	var tips: Array[MeshInstance3D] = []
+	for i in 7:
+		var n := _part(s.tuyet_e.g["mui"], s.tuyet_e.m["guong"], Transform3D())
+		n.set_instance_shader_parameter("solid", 1.0)
+		tips.append(n)
+	return func(x: Dictionary) -> void:
+		pane.transform = Transform3D(AHEAD * Basis(Vector3.UP, now * 0.25) * Basis.from_scale(Vector3(0.52, 1.0, 0.52)), Vector3(0, 0, 11.0))
+		pane.set_instance_shader_parameter("crack", 30.0 * x["go"] + 8.0)
+		pane.set_instance_shader_parameter("fade", x["k"])
+		for i in 7:
+			var w := TAU * i / 6.0 + now * 1.6
+			var r: float = 0.0 if i == 6 else 6.2 - 1.0 * float(x["pulse"])
+			tips[i].transform = Transform3D(BACK * Basis(Vector3.UP, now * (2.0 if i == 6 else 3.0) + i) * Basis.from_scale(Vector3.ONE * (1.25 if i == 6 else 0.62)), Vector3(sin(w) * r, cos(w) * r, (6.5 if i == 6 else 7.0) - 0.8 * x["pulse"]))
+			tips[i].set_instance_shader_parameter("fade", x["k"])
+
+
+## Chín tầng trời xếp thành mũi khoan đá, tầng nọ xoay ngược tầng kia.
+func _nine_skies() -> Callable:
+	s.tuyet_e.build()
+	var all: Array[MeshInstance3D] = []
+	for i in 9:
+		var n := _part(s.tuyet_e.g["tang"], s.tuyet_e.m["tang"], Transform3D())
+		n.set_instance_shader_parameter("id", float(i))
+		all.append(n)
+	return func(x: Dictionary) -> void:
+		for i in 9:
+			var r := 3.4 + 1.05 * i
+			all[i].transform = Transform3D(AHEAD * Basis(Vector3.UP, now * (1.5 if i % 2 == 0 else -1.5) + i * 0.4) * Basis.from_scale(Vector3(r, 1.7, r)), Vector3(0, 0, -2.0 + (2.3 - 0.5 * x["pulse"]) * i))
+			all[i].set_instance_shader_parameter("fade", x["k"])
+			all[i].set_instance_shader_parameter("hot", 0.3 + x["hot"])
+
+
+## Cung điện trời húc tới, ba rồng ôm quanh mở đường.
+func _palace() -> Callable:
+	s.tuyet_e.build()
+	var both: Array[MeshInstance3D] = []
+	for k: String in ["cung", "ngoi"]:
+		both.append(_part(s.tuyet_e.g[k], s.tuyet_e.m[k], Transform3D()))
+	var three: Array[ThanhLong] = []
+	for i in 3:
+		var d := ThanhLong.new(s._noise)
+		root.add_child(d)
+		d.light()
+		d.dye([Color(1.0, 0.66, 0.20), Color(0.30, 0.85, 0.62), Color(0.95, 0.30, 0.18)][i])
+		d.day(0.8)
+		d.moon(Vector3(0, 0.8, 0.4))
+		d.resize(0.55)
+		three.append(d)
+	return func(x: Dictionary) -> void:
+		for n in both:
+			n.transform = Transform3D(TURN * Basis(Vector3.RIGHT, -0.16 - 0.10 * x["pulse"]) * Basis.from_scale(Vector3.ONE * 0.52), Vector3(0, -7.0 + 0.5 * sin(now * 2.0), 6.5 - 0.8 * x["pulse"]))
+			n.set_instance_shader_parameter("fade", x["k"])
+		for q in 3:
+			var d := three[q]
+			for i in ThanhLong.N:
+				var r := i * 0.21 - now * 1.3 + TAU * q / 3.0
+				var w := 6.0 + 6.0 * smoothstep(0.0, 14.0, i)
+				d.pts[i] = Vector3(sin(r) * w, cos(r) * w * 0.8 + 1.0, -4.0 + i * 0.85 - 0.8 * x["pulse"])
+			d.lay(Vector3.RIGHT, Vector3(-d.pts[0].x * 0.05, -d.pts[0].y * 0.05, -1.0).normalized(), clampf(0.3 + 0.5 * x["go"], 0.0, 1.0), now + q)
+			d.fade(x["k"], 0.5 + x["hot"])
+
+
+## Chậu vàng quay miệng về phía địch, lòng chậu xoáy hút chiêu bên kia.
+func _gold_bowl() -> Callable:
+	var pot := _part(s.tuyet_d.g["dau"], s.tuyet_d.m["dau"], Transform3D())
+	return func(x: Dictionary) -> void:
+		pot.transform = Transform3D(AHEAD * Basis(Vector3.UP, now * 1.6) * Basis.from_scale(Vector3(10.0, 15.0, 10.0)), Vector3(0, 0, 11.6 - 0.8 * x["pulse"]))
+		pot.set_instance_shader_parameter("fade", x["k"])
+		pot.set_instance_shader_parameter("hot", 0.3 + x["hot"])
+
+
+## Mười hai phi kiếm xếp vành, cùng chĩa mũi vào một điểm.
+func _web() -> Callable:
+	var steel := th._mat("than_kiem", {"qi": Vector3(0.62, 0.88, 1.0)})
+	var all: Array[MeshInstance3D] = []
+	for i in 13:
+		all.append(_part(s.hop_a.sword, steel, Transform3D()))
+		all[i].set_instance_shader_parameter("show", 9.0)
+	return func(x: Dictionary) -> void:
+		for i in 13:
+			var w := TAU * i / 12.0 + now * 1.4
+			var mid := i == 12
+			var r: float = 0.0 if mid else 6.6 * (1.0 - 0.3 * x["tense"])
+			var off := Vector3(sin(w) * r, cos(w) * r, 0)
+			var way := Vector3(-off.x * 0.09, -off.y * 0.09, -1.0).normalized()
+			var b := 6.2 if mid else 3.9
+			all[i].transform = Transform3D(Basis.looking_at(way) * AHEAD * Basis.from_scale(Vector3(b * 1.6, b, b * 1.6)), off + Vector3(0, 0, (5.6 if mid else 5.0) + 1.0 * sin(now * 8.0 + i) * x["go"]))
+			all[i].set_instance_shader_parameter("fade", x["k"])
+			all[i].set_instance_shader_parameter("hot", 0.3 + x["hot"])
+
+
+## Hồ lô khổng lồ phun lửa rượu.
+func _wine() -> Callable:
+	var pot := _part(s._meshes["ho_lo"], s.tuyet_d.m["ho_lo"], Transform3D())
+	var cord := _part(s._meshes["day"], s._red(), Transform3D())
+	var fires: Array[MeshInstance3D] = []
+	for i in 2:
+		fires.append(_part(a.g["gio_xoay"], th._mat("cot_lua", {"tint": Color(1.0, 0.92, 0.70)}), Transform3D(), 2.0 + i))
+	return func(x: Dictionary) -> void:
+		var b := AHEAD * Basis(Vector3.UP, 0.3 * sin(now * 3.0)) * _big(19.0 * maxf(x["k"], 0.01))
+		pot.transform = Transform3D(b, Vector3(0, 0, 25.5 + 0.8 * x["pulse"]))
+		cord.transform = pot.transform
+		for i in 2:
+			fires[i].transform = Transform3D(AHEAD * Basis(Vector3.UP, now * (3.0 + i)) * Basis.from_scale(Vector3(5.5 - 2.0 * i, 9.5, 5.5 - 2.0 * i)), Vector3(0, 0, 8.4))
+			(fires[i].material_override as ShaderMaterial).set_shader_parameter("fade", x["k"] * (0.6 + 0.4 * x["go"]))

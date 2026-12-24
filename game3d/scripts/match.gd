@@ -21,6 +21,9 @@ var wait := 0.0
 var result := ""
 var kills := 0
 var time := 0.0
+var home: DongPhu                  # linh thạch để dành
+var escaped := false               # đã rời bí cảnh qua Cổng Truyền Tống
+var brought := 0                   # linh thạch mang về được sau trận này
 var path := true                   # trận có cảnh giới và độ kiếp
 var solo := false                  # đấu tay đôi với người thật ở máy khác
 var rival: Khach
@@ -36,6 +39,8 @@ func start() -> void:
 	wait = 3.0
 	kills = 0
 	time = 0.0
+	escaped = false
+	brought = 0
 	arena.training(false)
 	player.revive(Vector3(0, arena.height(0, RING) + 0.1, RING), PI)
 	player.rig.yaw = 0.0
@@ -69,7 +74,66 @@ func start() -> void:
 		bots.append(b)
 	if path:
 		arena.tu.open(arena.targets)
+		arena.su.open()
+		arena.lt.open(arena.targets)
+		arena.ld.open(arena.targets)
+		arena.bt.stage(true, true)
+		_equip()
+		var keen: Array = bots.duplicate()
+		keen.shuffle()
+		keen[1 % keen.size()].thirst = true      # và một kẻ khác sang Huyết Trì tìm huyết châu
+		keen[3 % keen.size()].hunter = true      # kẻ thứ tư lên Tiên Sơn săn Hắc Diệm Hổ
+		keen[2 % keen.size()].alchemy = true    # kẻ thứ ba sang Cổ Dược Viên luyện đan
+		keen[0].quest = true               # mỗi trận có một tu sĩ rủ nhau sang Kiếm Trủng tìm Phi Kiếm
 	changed.emit()
+
+
+## Đan phù mang theo từ Động Phủ có tác dụng ngay khi vào trận.
+func _equip() -> void:
+	player.pill = false
+	if home == null:
+		return
+	var had := home.unpack()
+	player.pill = had.has(&"hoi_xuan")
+	if had.has(&"ho_than"):
+		player.shield = 90.0
+		player.shield_t = 63.0
+	if had.has(&"tu_khi"):
+		player.tu = TuLuyen.NEED[0] * 0.55
+	if had.has(&"than_hanh"):
+		player.swift_t = 48.0
+
+
+## Tính linh thạch mang về khi trận của người chơi kết thúc.
+func _harvest(how: int) -> String:
+	if home == null or not path:
+		return ""
+	brought = home.bank(player.stones, how)
+	return "\nMang về Động Phủ %d linh thạch" % brought + (" trong %d nhặt được" % player.stones if how == 0 and player.stones > 0 else " (thưởng 25)" if how == 1 else "")
+
+
+## Có người đi qua Cổng Truyền Tống.
+func _gone(p: Player) -> void:
+	if not running or solo or result != "":
+		return
+	feed.append(["%s đã rời bí cảnh qua cổng" % p.title, 5.0])
+	if p == player:
+		escaped = true
+		result = "An toàn rời bí cảnh  ·  hạ %d người" % kills + _harvest(2)
+		arena.live = false
+	else:
+		p.dead = true
+		p._calm_down()
+		p.collision_layer = 0
+		p.hero.visible = false
+		_last()
+	changed.emit()
+
+
+func _last() -> void:
+	if left() == 1 and not player.dead:
+		result = "Đệ nhất bí cảnh  ·  hạ %d người" % kills + _harvest(1)
+		arena.live = false
 
 
 ## Vào trận tay đôi. Hai máy cùng gọi, chủ phòng đứng phía nam, khách đứng phía bắc.
@@ -174,10 +238,15 @@ func stop() -> void:
 	feed.clear()
 	arena.clear_shots()
 	arena.tu.close()
+	arena.su.close()
+	arena.lt.close()
+	arena.ld.close()
+	player.pill = false
 	for b in bots:
 		b.queue_free()
 	bots.clear()
 	arena.training(true)
+	arena.bt.stage(true, false)
 	if player.dead or player.hp < player.top:
 		player.revive(player.global_position, player.face)
 	changed.emit()
@@ -192,6 +261,7 @@ func left() -> int:
 
 func _ready() -> void:
 	player.fallen.connect(_fallen)
+	arena.lt.left_.connect(_gone)
 	var tell := func(p: Player, t: String) -> void:
 		if running:
 			feed.append([t % p.title, 5.0])
@@ -228,6 +298,7 @@ func _fallen(who: Player, by: Node3D) -> void:
 	if by == player:
 		kills += 1
 	arena.tu.slain(who, by)
+	arena.lt.spill(who)
 	if solo:
 		if running and result == "":
 			if who == player:
@@ -240,9 +311,8 @@ func _fallen(who: Player, by: Node3D) -> void:
 	if not running or result != "":
 		return
 	if who == player:
-		result = "Hạng %d  ·  hạ %d người" % [left() + 1, kills]
+		result = "Hạng %d  ·  hạ %d người" % [left() + 1, kills] + _harvest(0)
 		arena.sound("fail", player.global_position)
-	elif left() == 1 and not player.dead:
-		result = "Đệ nhất bí cảnh  ·  hạ %d người" % kills
-		arena.live = false
+	else:
+		_last()
 	changed.emit()

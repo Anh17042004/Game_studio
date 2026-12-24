@@ -9,6 +9,7 @@ var pitch := -0.16
 var zoom := 4.4
 var far := 1.0                     # lùi xa thêm khi ngự kiếm
 var tall := 0.0                    # 0..1: đang là thân khổng lồ, camera cao và xa hơn
+var long := 0.0                    # 0..1: đang hóa rồng, camera lùi thật xa, nhìn dọc lưng rồng
 var _gaze_t := 0.0                 # đang ngước nhìn tuyệt kỹ
 var _gaze := 0.0
 var _back := 0.85
@@ -88,10 +89,10 @@ func update(speed: float, dt: float) -> void:
 	_lean = lerpf(_lean, _tilt, ease_)
 	_high = lerpf(_high, _lift, ease_)
 	_sway = lerpf(_sway, _side * up, 1.0 - exp(-7.0 * dt))
-	_zoom = lerpf(_zoom, zoom * far * (1.0 + _back * up * (1.0 - tall)) * (1.0 + 3.5 * tall), 1.0 - exp(-(10.0 if is_equal_approx(far, 1.0) else 4.0) * dt))
+	_zoom = lerpf(_zoom, zoom * far * (1.0 + _back * up * (1.0 - tall) * (1.0 - long)) * (1.0 + 3.5 * tall) * (1.0 + 5.2 * long), 1.0 - exp(-(10.0 if is_equal_approx(far, 1.0) else 4.0) * dt))
 	var late := up * up if _side != 0.0 else up          # lùi máy trước rồi mới ngẩng, khỏi cắt mất chân nhân vật
 	var b := Basis.from_euler(Vector3(minf(pitch + (clampf(pitch, 0.02, 0.12) + _lean - pitch) * late + 0.30 * tall, 1.2), yaw + _sway * 0.032, 0))
-	var from := _pos + Vector3(0, EYE + 3.2 * tall, 0)
+	var from := _pos + Vector3(0, EYE + 3.2 * tall + 6.5 * long, 0)
 	var to := from + b * Vector3(0.42 + _sway, 0.12, _zoom) + Vector3(0, (2.6 + _high) * up, 0)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _ball
@@ -106,7 +107,7 @@ func update(speed: float, dt: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var s := Vector3(sin(t * 61.0), sin(t * 73.0 + 1.0), 0) * _shake * 0.09
 	cam.global_transform = Transform3D(b, from.lerp(to, k) + b * s)
-	_fov = lerpf(_fov, 62.0 + _wide * up + 7.0 * smoothstep(5.5, 9.0, speed) + 9.0 * smoothstep(12.0, 22.0, speed), 1.0 - exp(-6.0 * dt))
+	_fov = lerpf(_fov, 62.0 + 5.0 * long + _wide * up + 7.0 * smoothstep(5.5, 9.0, speed) + 9.0 * smoothstep(12.0, 22.0, speed), 1.0 - exp(-6.0 * dt))
 	cam.fov = _fov
 	if film_k > 0.0:
 		var shot := film

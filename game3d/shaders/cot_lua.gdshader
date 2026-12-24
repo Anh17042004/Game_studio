@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float fade = 0.0;
+uniform vec3 tint = vec3(1.0);
 instance uniform float turn = 0.0;
 void fragment() {
 	vec2 u = vec2(UV.x * 2.0 + turn, UV.y);
@@ -14,6 +15,6 @@ void fragment() {
 	k *= smoothstep(0.02, 0.45, ndv) * fade;
 	vec3 c = mix(vec3(0.42, 0.018, 0.008), vec3(1.0, 0.26, 0.03), smoothstep(0.05, 0.45, k));
 	c = mix(c, vec3(1.0, 0.74, 0.30), smoothstep(0.50, 0.95, k * (1.15 - 0.5 * v)));
-	ALBEDO = c * k * 0.95;
+	ALBEDO = c * tint * k * 0.95;
 	ALPHA = k * 0.55;
 }

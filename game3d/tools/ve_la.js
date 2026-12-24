@@ -1,5 +1,5 @@
 // Vẽ chùm lá kiểu tranh tay: trái là lá tròn, giữa là lá thông, phải là hoa. R: sáng tối từng lá, G: gốc tới ngọn lá, A: hình lá.
-// node tools/ve_la.js -> assets/env/tex/la_ve.png, co_ve.png (cỏ: ba khóm)
+// node tools/ve_la.js -> assets/env/tex/la_ve.png, co_ve.png (cỏ: ba khóm), truc_ve.png (lá trúc: ba kiểu cành)
 const zlib = require('zlib'), fs = require('fs'), path = require('path');
 const S = 512, W = S * 3, SS = 3;
 let sd = 7; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296 };
@@ -55,3 +55,26 @@ fs.writeFileSync(path.join(__dirname, '../assets/env/tex/' + file), Buffer.conca
 };
 PNG('la_ve.png', [sheet(leaves, leaf), sheet(needles, needle), sheet(bloom, petal)]);
 PNG('co_ve.png', [sheet(blades(30, .86, .8), blade), sheet(blades(22, .98, 1.1), blade), sheet(blades(40, .62, .9), blade)]);
+// lá trúc: vài nhánh nhỏ, mỗi nhánh xòe ba tới năm lá dài nhọn hơi rủ
+const bamboo = (n, open) => { const L = []; for (let i = 0; i < n; i++) { const k = i / n, h = rnd() * 6.283, d = .30 * Math.sqrt(rnd()) * (1 - .2 * k), x = Math.cos(h) * d * open, y = Math.sin(h) * d + .07, m = 3 + (rnd() * 2.4 | 0), a0 = -Math.PI / 2 + x * 3.2 + (rnd() - .5) * 1.5; for (let j = 0; j < m; j++) L.push(mk(x, y, a0 + (j - (m - 1) / 2) * (.34 + rnd() * .14), .15 + rnd() * .09, .40 + .46 * k + rnd() * .14, { w: .058 + rnd() * .024 })) } return L };
+const lance = (t, w, l) => { if (t < 0 || t > 1) return null; const h = l.w * Math.pow(Math.sin(Math.pow(t, .55) * Math.PI), .75); return Math.abs(w) > h ? null : (Math.abs(w) < .012 ? .84 : (w > 0 ? 1 : .88)) };
+PNG('truc_ve.png', [sheet(bamboo(46, 1), lance), sheet(bamboo(34, 1.15), lance), sheet(bamboo(24, .8), lance)]);
+// bỉ ngạn hoa: cuống thẳng, cánh mảnh cuộn ngược, nhị dài vươn cong lên. Nửa trên ảnh là hoa, nửa dưới là cuống
+const lily = (n, big) => { const L = [], cx = (rnd() - .5) * .06, cy = .17; L.push(mk(cx * .3, -.5, Math.PI / 2 - cx * .5, .68, .62, { w: .012, b2: 0, stem: 1 }));
+	for (let i = 0; i < n; i++) { const a = Math.PI * (-.12 + 1.24 * (i + .5) / n) + (rnd() - .5) * .16, side = Math.cos(a) > 0 ? 1 : -1; for (let j = 0; j < 2; j++) L.push(mk(cx, cy, a + (rnd() - .5) * .2, big * (.17 + rnd() * .05), .62 + .3 * rnd(), { w: .085, b2: side * (.45 + rnd() * .4) })) }
+	for (let i = 0; i < n + 3; i++) { const a = Math.PI * (.02 + .96 * (i + .5) / (n + 3)) + (rnd() - .5) * .1, side = Math.cos(a) > 0 ? -1 : 1; L.push(mk(cx, cy, a, big * (.25 + rnd() * .05), .95, { w: .012, b2: side * (-.28 - rnd() * .2), tip: 1 })) } return L };
+const lilyShape = (t, w, l) => { if (t < 0 || t > 1) return null; const d = Math.abs(w - l.b2 * t * t); if (l.stem) return d > l.w ? null : .9; if (l.tip) return d > (t > .93 ? .035 : l.w) ? null : 1; return d > l.w * Math.pow(Math.sin(Math.pow(t, .8) * Math.PI), .6) ? null : (d < .015 ? 1 : .86) };
+PNG('bi_ngan.png', [sheet(lily(7, 1), lilyShape), sheet(lily(6, .86), lilyShape), sheet(lily(8, 1.08), lilyShape)]);
+// linh thảo Cổ Dược Viên: dương xỉ ngọn cuộn, hoa chuông rủ, hoa sao mọc chùm. G trên 0.5 là chỗ phát sáng
+const fern = () => { const L = []; for (let f of [0, 4, 1, 3, 2]) { const a = Math.PI / 2 + (f - 2) * .30, big = .92 - Math.abs(f - 2) * .15, b2 = (f - 2) * .17; L.push(mk(0, -.5, a, big, .60, { w: .008, b2, k: 0 }));
+	for (let i = 3; i < 17; i++) { const t = i / 17, x = t * big, y = b2 * t * t * big, px_ = x * Math.cos(a) - y * Math.sin(a), py = -.5 + x * Math.sin(a) + y * Math.cos(a), dir = a + Math.atan(2 * b2 * t); for (const s of [-1, 1]) L.push(mk(px_, py, dir + s * 1.02, .098 * Math.sin(Math.pow(1 - t, .7) * Math.PI * .86 + .12) + .012, .55 + .4 * t, { w: .17, b2: 0, k: 1, hot: t > .70 ? 1 : 0 })) }
+	} return L };
+const bell = () => { const L = []; for (let f = 0; f < 4; f++) { const a = Math.PI / 2 + (f - 1.5) * .17, big = .78 + .12 * (f % 2), b2 = (f < 2 ? 1 : -1) * -.12; L.push(mk(0, -.5, a, big, .55, { w: .008, b2, k: 0 }));
+	for (let i = 0; i < 5; i++) { const t = .50 + i * .115, x = t * big, y = b2 * t * t * big, X = x * Math.cos(a) - y * Math.sin(a) + (i % 2 ? .035 : -.035), Y = -.5 + x * Math.sin(a) + y * Math.cos(a) - .01; for (let p = -1; p < 2; p++) L.push(mk(X, Y, -Math.PI / 2 + p * .34, .125 - i * .012, .72 + .26 * (p === 0), { w: .26, b2: p * .5, k: 1, hot: 1 })) } }
+	for (let i = 0; i < 9; i++) L.push(mk((rnd() - .5) * .1, -.5, Math.PI / 2 + (rnd() - .5) * 1.5, .26 + rnd() * .14, .5 + rnd() * .3, { w: .13, b2: (rnd() - .5) * .5, k: 1, hot: 0 })); return L };
+const star = () => { const L = []; for (let i = 0; i < 14; i++) L.push(mk((rnd() - .5) * .16, -.5, Math.PI / 2 + (rnd() - .5) * 1.7, .34 + rnd() * .22, .5 + rnd() * .3, { w: .11, b2: (rnd() - .5) * .5, k: 1, hot: 0 }));
+	for (let f = 0; f < 6; f++) { const x = (f - 2.5) * .145, y = .10 + (f * 37 % 5) * .062, a = Math.atan2(y + .5, x); L.push(mk(0, -.5, a, Math.hypot(x, y + .5), .55, { w: .007, b2: 0, k: 0 })); for (let p = 0; p < 6; p++) L.push(mk(x, y, p * 1.0472 + f, .092, .80 + .18 * (p % 2), { w: .27, b2: 0, k: 1, hot: 1 })); for (let p = 0; p < 6; p++) L.push(mk(x, y, p * 1.0472 + f + .5, .030, 1, { w: .5, b2: 0, k: 1, hot: 1 })) } return L };
+const herb = (t, w, l) => { if (t < 0 || t > 1) return null; const d = Math.abs(w - l.b2 * t * t); return d > (l.k ? l.w * Math.pow(Math.sin(Math.pow(t, .8) * Math.PI), .7) : l.w / l.l * (1.2 - t * .7)) ? null : (d < .02 ? .84 : 1) };
+// kênh G ở đây không phải dọc lá mà là chỗ phát sáng
+const lit = list => { const hot = sheet(list.map(l => ({ ...l, b: l.hot ? 1 : 0 })), (t, w, l) => herb(t, w, l) === null ? null : 1), base = sheet(list, herb); for (let i = 0; i < base.length; i += 4) base[i + 1] = hot[i]; return base };
+if (!process.argv[2] || process.argv[2] === 'thao') PNG('thao_ve.png', [lit(fern()), lit(bell()), lit(star())]);

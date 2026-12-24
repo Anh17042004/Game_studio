@@ -9,7 +9,7 @@ const RIM := 80.0                          # mép bí cảnh chính
 ## Các đảo đứng được: tâm, bán kính, độ cao, dày bao nhiêu mét.
 const ISLES := [[Vector2(0, -147), 41.0, 20.0, 46.0], [Vector2(57, -114), 13.0, 14.5, 30.0], [Vector2(-54, -112), 14.0, 25.0, 34.0]]
 ## Đảo ở xa chỉ để ngắm: tâm, bán kính, độ cao, độ dày, có tháp hay không.
-const FAR := [[Vector3(-118, 40, -205), 17.0, 40.0, true], [Vector3(112, 58, -215), 14.0, 38.0, false], [Vector3(150, 22, -95), 16.0, 34.0, true], [Vector3(-150, 30, -60), 15.0, 34.0, false], [Vector3(-96, 14, 150), 18.0, 36.0, true], [Vector3(128, 34, 128), 15.0, 34.0, false]]
+const FAR := [[Vector3(-118, 40, -205), 17.0, 40.0, true], [Vector3(112, 58, -215), 14.0, 38.0, false], [Vector3(150, 22, -95), 16.0, 34.0, true], [Vector3(-128, 34, -112), 15.0, 34.0, false], [Vector3(-104, 14, 158), 18.0, 36.0, true], [Vector3(128, 34, 128), 15.0, 34.0, false]]
 const HALL := Vector2(0, -156)             # tâm nền cung điện
 const DECK := Vector2(27, 13)              # nửa cạnh nền đá trắng
 const UP := 2.4                            # nền cao hơn mặt đảo
@@ -144,7 +144,7 @@ func lane(x: float, z: float) -> bool:
 
 ## Vùng trời bay được: trên bí cảnh chính và khoảng không quanh Tiên Sơn.
 static func inside(p: Vector2) -> bool:
-	return p.length() <= Arena.LIMIT or (p.y < -52.0 and p.y > -192.0 and absf(p.x) < 76.0)
+	return p.length() <= Arena.LIMIT or KiemTrung.inside(p) or HuyetTri.inside(p) or DuocVien.inside(p) or (p.y < -52.0 and p.y > -192.0 and absf(p.x) < 76.0)
 
 
 static func clamp_in(p: Vector2) -> Vector2:
@@ -152,7 +152,11 @@ static func clamp_in(p: Vector2) -> Vector2:
 		return p
 	var a := p.limit_length(Arena.LIMIT)
 	var b := Vector2(clampf(p.x, -75.9, 75.9), clampf(p.y, -191.9, -52.1))
-	return a if a.distance_squared_to(p) < b.distance_squared_to(p) else b
+	var c := KiemTrung.hold(p) if p.x < 0.0 else HuyetTri.hold(p)
+	var best := a if a.distance_squared_to(p) < b.distance_squared_to(p) else b
+	best = best if best.distance_squared_to(p) < c.distance_squared_to(p) else c
+	c = DuocVien.hold(p)
+	return best if best.distance_squared_to(p) < c.distance_squared_to(p) else c
 
 
 # ---------- dựng ----------
@@ -169,7 +173,11 @@ func build() -> void:
 	var wet: Array = [[Vector2(0, 6.5), Vector2(-0.52, 4.0), Vector2(0.66, 4.3)] as Array[Vector2], [Vector2(-0.55, 2.6)] as Array[Vector2], [Vector2(0.75, 2.8)] as Array[Vector2]]      # chỗ có thác: hướng, nửa bề rộng
 	for i in ISLES.size():
 		_dress(Vector3(ISLES[i][0].x, 0, ISLES[i][0].y), ISLES[i][3], func(a: float) -> float: return _edge(i, a), func(a: float) -> float: return _top(i, ISLES[i][0].x + sin(a) * (_edge(i, a) - 1.0), ISLES[i][0].y + cos(a) * (_edge(i, a) - 1.0)), wet[i])
+	_dress(Vector3.ZERO, 26.0, func(a: float) -> float: return rim(a, ar.noise), func(a: float) -> float: return ar.land(sin(a) * (rim(a, ar.noise) - 1.0), cos(a) * (rim(a, ar.noise) - 1.0)), [Vector2(-PI / 2, 5.0), Vector2(PI / 2, 5.0), Vector2(0.0, 5.0)] as Array[Vector2])
 	_outcrop()
+	ar.trung.build()
+	ar.chi.build()
+	ar.duoc.build()
 	_lay()
 	_bridge()
 	_palace()
@@ -363,6 +371,10 @@ func _clouds() -> void:
 		var a := TAU * _g.randf()
 		var d := _g.randf_range(118.0, 270.0)
 		var s := _g.randf_range(36.0, 84.0)
+		if minf(Vector2(sin(a) * d, cos(a) * d).distance_to(KiemTrung.C), Vector2(sin(a) * d, cos(a) * d).distance_to(HuyetTri.C)) < KiemTrung.R + 6.0 + s * 0.5:      # đừng trùm lên Kiếm Trủng, Huyết Trì
+			continue
+		if Vector2(sin(a) * d, cos(a) * d).distance_to(DuocVien.C) < DuocVien.R + 6.0 + s * 0.5:
+			continue
 		far.append([Vector3(sin(a) * d, SEA + s * 0.16, cos(a) * d), s, 0.92, 0.10])
 	_cloud_mesh(far, AABB(Vector3(-520, -60, -520), Vector3(1040, 260, 1040)))
 	var close := []
@@ -371,13 +383,28 @@ func _clouds() -> void:
 		var s := _g.randf_range(16.0, 30.0)
 		var d := RIM + 7.0 + s * 0.3 + _g.randf_range(0.0, 12.0)
 		close.append([Vector3(sin(a) * d, SEA + 2.0 + s * 0.12, cos(a) * d), s, 0.88, 0.18])
+	for i in 16:                       # mây quanh chân Kiếm Trủng
+		var a := TAU * (i + _g.randf()) / 16.0
+		var s := _g.randf_range(18.0, 30.0)
+		var d := KiemTrung.R * 0.86 + s * 0.4
+		close.append([Vector3(KiemTrung.C.x + sin(a) * d, SEA + 1.0 + s * 0.12, KiemTrung.C.y + cos(a) * d), s, 0.88, 0.18])
+	for i in 16:                       # mây quanh chân Huyết Trì
+		var a := TAU * (i + 0.5 * (i % 3)) / 16.0
+		var s := 18.0 + 3.0 * (i * 7 % 5)
+		var d := HuyetTri.R * 0.86 + s * 0.4
+		close.append([Vector3(HuyetTri.C.x + sin(a) * d, SEA + 1.0 + s * 0.12, HuyetTri.C.y + cos(a) * d), s, 0.88, 0.18])
+	for i in 16:                       # mây quanh chân Cổ Dược Viên
+		var a := TAU * (i + 0.5 * (i % 3)) / 16.0
+		var s := 18.0 + 3.0 * (i * 7 % 5)
+		var d := DuocVien.R * 0.86 + s * 0.4
+		close.append([Vector3(DuocVien.C.x + sin(a) * d, SEA + 1.0 + s * 0.12, DuocVien.C.y + cos(a) * d), s, 0.88, 0.18])
 	for i in ISLES.size():             # sương quanh đáy đảo
 		for j in 5 if i > 0 else 9:
 			var a := TAU * _g.randf()
 			var d: float = ISLES[i][1] * _g.randf_range(0.2, 0.9)
 			var s := _g.randf_range(20.0, 34.0)
 			close.append([Vector3(ISLES[i][0].x + sin(a) * d, SEA + 3.0 + s * 0.14, ISLES[i][0].y + cos(a) * d), s, 0.85, 0.2])
-	_cloud_mesh(close, AABB(Vector3(-130, -50, -230), Vector3(260, 100, 360)))
+	_cloud_mesh(close, AABB(Vector3(-210, -50, -230), Vector3(430, 100, 450)))
 
 
 # ---------- đá ----------
@@ -546,6 +573,8 @@ func _turn() -> void:
 	for b: Array in _backs:
 		var way: Vector2 = eye - b[1]
 		var seen := way.length() < 16.0 or way.normalized().dot(b[2]) > -0.30
+		if b[1] == Vector2.ZERO:           # vách bí cảnh chính: đứng trên mặt đất phía ấy thì không thấy
+			seen = way.dot(b[2]) > 56.0
 		var thin: MultiMeshInstance3D = b[3]
 		var off: bool = thin != null and way.length() > [0.0, 62.0, 90.0][ar.fine]        # xa quá mức này thì dùng khối nhẹ
 		(b[0] as Node3D).visible = seen and not off
@@ -557,7 +586,7 @@ func _shore() -> void:
 	var k := Khoi.new()
 	_cliff(k, Vector3.ZERO, 260, 12, 34.0, func(a: float) -> float: return rim(a, ar.noise), func(a: float) -> float:
 		var r := rim(a, ar.noise) - 1.0
-		return ar.height(sin(a) * r, cos(a) * r), false, 0.0)
+		return ar.land(sin(a) * r, cos(a) * r), false, 0.0)
 	_show(k.mesh(), cliff)
 
 
@@ -571,6 +600,10 @@ func _peaks() -> void:
 			k = Khoi.new()
 		var a := TAU * n / 19.0 + _g.randf_range(-0.13, 0.13)
 		var d := _g.randf_range(140.0, 300.0)
+		if sin(a) < -0.72:                 # phía tây để trống cho Kiếm Trủng và Thiên Kiếm Phong
+			d = _g.randf_range(330.0, 380.0)
+		if sin(a) > 0.80:                  # phía đông là Huyết Trì
+			d = 300.0 + d * 0.2
 		if cos(a) < -0.70:                 # phía bắc để trống cho Tiên Sơn
 			d = _g.randf_range(275.0, 350.0)
 		for twin in _g.randi_range(1, 3):
@@ -579,6 +612,8 @@ func _peaks() -> void:
 			var w := _g.randf_range(12.0, 20.0) * (0.6 + d / 380.0) * (1.0 if twin == 0 else 0.70)
 			if Vector2(c.x, c.z).length() < 112.0:
 				continue
+			if cos(a) > 0.78:              # phía nam là Cổ Dược Viên
+				c += Vector3(sin(a), 0, cos(a)) * (300.0 - d * 0.8)
 			var lean := Vector3(_g.randf_range(-0.10, 0.10), 0, _g.randf_range(-0.10, 0.10))
 			var P := PackedVector3Array()
 			var C := PackedColorArray()
@@ -766,7 +801,10 @@ func _green() -> void:
 	for j in 3200:
 		var a := _g.randf() * TAU
 		var r := rim(a, ar.noise) - pow(_g.randf(), 1.6) * 12.0
+		if absf(cos(a) * r) < 4.0:         # chừa chỗ đầu cầu sang Kiếm Trủng, Huyết Trì
+			continue
 		edge.append(_tuft(sin(a) * r, ar.height(sin(a) * r, cos(a) * r), cos(a) * r, a, 1.0 - (rim(a, ar.noise) - r) / 30.0))
+	edge = edge.filter(func(t: Transform3D) -> bool: return absf(t.origin.x) > 4.0 or t.origin.z < 0.0)      # đầu cầu sang Cổ Dược Viên
 	for q in 6:
 		_grass(blade, edge.filter(func(t: Transform3D) -> bool: return int(fposmod(atan2(t.origin.x, t.origin.z), TAU) / TAU * 5.999) == q))
 
@@ -1022,8 +1060,16 @@ func _palace() -> void:
 		# đỉnh hương và trụ đèn đá trước thềm
 		var c := Transform3D(Basis.IDENTITY, Vector3(s * 7.4, y0, HALL.y + DECK.y + STAIR + 1.5))
 		k.cyl(c, 1.0, 0.8, 0.5, 8, WHITE)
-		k.cyl(c * Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), 0.45, 0.95, 1.1, 12, GOLD)
-		k.cyl(c * Transform3D(Basis.IDENTITY, Vector3(0, 1.6, 0)), 1.05, 0.12, 0.8, 12, GOLD)
+		k.cyl(c * Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), 0.8, 0.02, 0.02, 8, WHITE)
+		for leg in 3:
+			var la := TAU * leg / 3.0 + 0.5
+			var lo := Vector3(sin(la), 0, cos(la))
+			k.tube([c * (lo * 0.72 + Vector3(0, 0.45, 0)), c * (lo * 0.60 + Vector3(0, 0.85, 0)), c * (lo * 0.66 + Vector3(0, 1.25, 0))], 0.13, 0.17, 7, GOLD)
+		var ring := [[1.05, 0.30], [1.12, 0.62], [1.30, 0.84], [1.55, 0.95], [1.80, 0.93], [1.98, 0.82], [2.06, 0.80], [2.08, 0.98], [2.20, 0.98], [2.21, 0.78], [2.36, 0.66], [2.50, 0.40], [2.56, 0.12], [2.62, 0.17], [2.74, 0.17], [2.84, 0.02]]
+		for i in ring.size() - 1:          # thân tròn, miệng loe, nắp vòm có núm
+			k.cyl(c * Transform3D(Basis.IDENTITY, Vector3(0, ring[i][0], 0)), ring[i][1], ring[i + 1][1], maxf(ring[i + 1][0] - ring[i][0], 0.01), 18, GOLD)
+		for e: float in [-1.0, 1.0]:
+			k.tube([c * Vector3(e * 0.80, 2.05, 0.22), c * Vector3(e * 1.06, 2.50, 0.22), c * Vector3(e * 1.06, 2.50, -0.22), c * Vector3(e * 0.80, 2.05, -0.22)], 0.07, 0.07, 6, GOLD)
 		_box(Vector3(1.8, 2.4, 1.8), c * Vector3(0, 1.2, 0))
 	_finish(k, r, false)
 
@@ -1191,12 +1237,17 @@ func _falls() -> void:
 	_fall = _mat("thac")
 	mats.append(_fall)
 	_show(k.mesh(), _fall)
-	_mist(mist)
+	_haze = _mat("suong")
+	mats.append(_haze)
+	veils.append(_haze)
+	_quads(mist, _haze).sorting_offset = 6.0
 	_cloud_mesh(spray, AABB(Vector3(-80, -40, -200), Vector3(160, 80, 120)))
 
 
 var _haze: ShaderMaterial
-func _mist(list: Array) -> void:
+var veils: Array[ShaderMaterial] = []
+## Tấm sương phẳng: [tâm, nửa bề ngang và nửa bề cao].
+func _quads(list: Array, mat: ShaderMaterial) -> MeshInstance3D:
 	var k := Khoi.new()
 	for m: Array in list:
 		var o := k.v.size()
@@ -1207,11 +1258,9 @@ func _mist(list: Array) -> void:
 			k.uv2.append(m[1])
 			k.c.append(Color(fposmod(o * 0.137, 1.0), 0, 0))
 		k.ix.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
-	_haze = _mat("suong")
-	mats.append(_haze)
-	var x := _show(k.mesh(), _haze)
+	var x := _show(k.mesh(), mat)
 	x.extra_cull_margin = 14.0
-	x.sorting_offset = 6.0
+	return x
 
 
 func _cranes() -> void:
@@ -1272,9 +1321,9 @@ var screens := []
 var _veil := Vector4.ZERO
 func _process(_dt: float) -> void:
 	_turn()
-	if screens.is_empty() and _veil.w <= 0.0:
+	if screens.is_empty() and _veil == base:
 		return
-	var to := Vector4(0, 0, 0, 0)
+	var to := base
 	screens = screens.filter(func(s: Array) -> bool: return is_instance_valid(s[0]) and not (s[0] as Node).is_queued_for_deletion())
 	for s: Array in screens:
 		if not (s[0] as Node3D).visible:
@@ -1293,9 +1342,11 @@ func _process(_dt: float) -> void:
 					c = (cast if cast != null else Vector3(0.42, 0.50, 0.66)) * 0.42
 			to = Vector4(c.x, c.y, c.z, minf(float(v), 1.0))
 	_veil = to
-	for m in [_pm, _fall, _haze]:
+	for m: ShaderMaterial in [_pm, _fall] + veils:
 		m.set_shader_parameter("veil", to)
 
+
+var base := Vector4(0, 0, 0, 0)            # màu mây của vùng đang đứng: Huyết Trì ngả đỏ tím
 
 ## Trời nổi giông thì biển mây, mây khối và thác cũng sầm lại.
 func gloom(k: float) -> void:

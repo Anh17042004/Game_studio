@@ -9,6 +9,7 @@ uniform vec3 cloud : source_color = vec3(0.70, 0.76, 0.83);
 uniform float sea = -17.0;
 uniform float grain = 1.0;             // đá tảng nhỏ thì vân dày hơn
 uniform float dim = 1.0;
+uniform float ash = 0.0;               // đá núi lửa đen của Huyết Trì: không cỏ, khe âm ỉ đỏ
 uniform bool nhe = false;
 varying vec3 wp;
 varying vec3 wn;
@@ -28,6 +29,14 @@ void fragment() {
 	float vine = smoothstep(len, len * 0.72, UV.y) * step(COLOR.g, 0.5);
 	float cover = max(moss, vine);
 	c = mix(c, g * mix(0.72, 1.06, mix(1.0, smoothstep(len, 0.0, UV.y), vine)) , cover);
+	float hot = 0.0;
+	if (ash > 0.0) {
+		cover = 0.0;
+		vec3 s_ = stone(noise, cells, uv, q) * mix(0.45, 1.10, COLOR.r);
+		c = mix(vec3(0.045, 0.036, 0.045), vec3(0.30, 0.235, 0.235), smoothstep(0.10, 0.52, dot(s_, vec3(0.4, 0.4, 0.2)))) ;
+		c = mix(c, vec3(0.15, 0.050, 0.055), smoothstep(0.50, 0.66, big) * 0.45);
+		hot = smoothstep(0.030, 0.0, texture(cells, q * vec2(0.0125, 0.0065)).r) * smoothstep(0.46, 0.60, big);
+	}
 	if (!nhe) {
 		vec2 k = slope(cells, q) * (1.0 - cover);
 		n = normalize(n - mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), side) * k.x - vec3(0.0, k.y, 0.0));
@@ -35,7 +44,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float m = smoothstep(sea + 12.0, sea + 1.0, wp.y + (big - 0.5) * 9.0);
 	ALBEDO = c * (1.0 - m);
-	EMISSION = cloud * m * dim * 1.1;
+	EMISSION = cloud * m * dim * 1.1 + vec3(1.0, 0.16, 0.04) * hot * (1.0 - m) * 0.9;
 	ROUGHNESS = 1.0;
 }
 void light() {

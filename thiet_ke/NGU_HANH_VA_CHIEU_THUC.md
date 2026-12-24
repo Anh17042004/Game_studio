@@ -255,14 +255,59 @@ Người dùng duyệt 37 chiêu ngày 23/12/2026: tuyệt kỹ làm trước, c
 | 11 | Phiên Thiên Ấn | Tuyệt kỹ | Ấn ngọc to như ngọn núi lật úp, đập xuống và in chữ lên đất |
 | 12 | Vạn Tinh Triều Bái | Tuyệt kỹ | Người dùng giao ngày 24/12/2026. Giữ nút niệm 1, 3 hoặc 5 giây; thả nút thì khóa tâm, 2 giây sau cột sáng giáng (bán kính 3; 5,4; 9 mét). Mức 3 xuyên khiên. Đất hóa thủy tinh trơn 10 giây. Lướt thì hủy |
 
-**Tuyệt kỹ chưa dựng (15):** Tát Đậu Thành Binh, Ngũ Chỉ Sơn, Đinh Đầu Thất Tiễn, Thân Ngoại Hóa Thân, Tứ Tuyệt Kiếm Trận, Cửu Khúc Hoàng Hà Trận, Hỗn Nguyên Kim Đấu, Kim Giao Tiễn, Thái Cực Đồ, Tam Đầu Lục Tí, Kiếm Ti Thiên La, Nguyên Từ Sơn, Bích Hải Minh Nguyệt, Diệt Thế Nhất Chỉ, Túy Tiên Chú.
+**15 tuyệt kỹ dựng ở bản 0.13, chờ nhận xét hình ảnh:**
 
-**Chiêu thường chưa dựng (12):** Định Thân Thuật, Di Hình Hoán Vị, Phi Sa Tẩu Thạch, Tam Muội Chân Hỏa, Chỉ Địa Thành Cương, Định Hải Thần Châu, Khổn Tiên Thằng, Hỗn Thiên Lăng, Trảm Tiên Phi Đao, Lôi Dực, Nhiên Huyết Quyết, Nguyên Thần Xuất Khiếu.
+| Tên | Hình ảnh và luật chính |
+|---|---|
+| Diệt Thế Nhất Chỉ | Một ngón tay khổng lồ từ trên trời ấn xuống |
+| Ngũ Chỉ Sơn | Năm ngọn núi hình ngón tay khép lại nhốt địch, rồi sóng đất lan ra |
+| Tứ Tuyệt Kiếm Trận | Bốn thanh kiếm bốn màu đứng bốn góc, lần lượt chém qua giữa trận |
+| Thái Cực Đồ | Đồ hình âm dương xoay dưới đất, nghiền người đứng trong |
+| Bích Hải Minh Nguyệt | Trăng mọc trên biển, ba đợt sóng ập tới |
+| Kim Giao Tiễn | Hai rồng vàng bắt chéo thành cây kéo, cắt một nhát |
+| Cửu Khúc Hoàng Hà | Sông vàng từ trời đổ xuống, uốn chín khúc |
+| Đinh Đầu Thất Tiễn | Hình ảnh địch hiện ra khổng lồ, bảy mũi tên đóng vào; mũi cuối lan sang người đứng gần |
+| Tát Đậu Thành Binh | Rải đậu thành sáu binh và một tướng giáp vàng đuổi đánh |
+| Nguyên Từ Sơn | Núi quặng lơ lửng, kéo người đang bay rơi xuống |
+| Thân Ngoại Hóa Thân | Tám phân thân đánh dồn, rồi hiện thân khổng lồ |
+| Hỗn Nguyên Kim Đấu | Bát vàng úp xuống, nhốt và khóa nút chiêu 3,5 giây |
+| Tam Đầu Lục Tí | Pháp thân ba đầu sáu tay trên đầu 9 giây, đánh theo mỗi nhát chém |
+| Kiếm Ti Thiên La | Mười hai thanh kiếm căng tơ thành lồng, siết dần |
+| Túy Tiên Chú | Đốt 12% máu mình, hồ lô khổng lồ rót rượu rồi bốc cháy |
+
+**5 tuyệt kỹ cấp K theo tài liệu thiết kế, dựng ở bản 0.13:**
+
+| Tên | Hình ảnh và luật chính |
+|---|---|
+| Cửu Long Lạp Cung | Chín rồng kéo cung điện ba tầng mái ngang trời, tản ra chín hướng căng xích; xích đứt thì cung rơi. Đường bay chốt từ lúc niệm, chạy ngang khỏi vòng là thoát. Đứng dưới bóng cung bị chậm |
+| Thiên Khuynh Cửu Trùng | Chín tầng trời khắc chòm sao sập xuống lần lượt, chồng thành tháp. Mỗi tầng ghìm chân thêm một ít, tầng thứ chín nện thì nổ |
+| Thương Khung Toái Kính | Trời nứt như gương rồi vỡ, lộ bầu sao phía sau. Mảnh gương rơi như mưa, cuối cùng một mũi pha lê khổng lồ cắm xuống. Vết rách để lại hất văng ai chạm vào |
+| Chúc Long Khai Mục | Rồng đỏ cuộn kín trời. Mở mắt thì sáng lòa, ai đang nhìn về phía rồng bị bỏng; nhắm mắt thì trời thành đêm; rồi hai cột nắng quét xuống. Quay lưng hoặc nấp sau vật cản thì không bị bỏng mắt |
+| Cốt Sơn Huyết Táng | Sọ và lồng xương sườn cự thú trồi lên nhốt địch, gai xương đâm bốn đợt rồi lồng khép lại. Lướt thì lách ra được |
+
+**12 chiêu thường dựng ở bản 0.13:** Định Thân Thuật, Di Hình Hoán Vị, Phi Sa Tẩu Thạch, Tam Muội Chân Hỏa, Chỉ Địa Thành Cương, Định Hải Thần Châu, Khổn Tiên Thằng, Hỗn Thiên Lăng, Trảm Tiên Phi Đao, Lôi Dực, Nhiên Huyết Quyết, Nguyên Thần Xuất Khiếu.
+
+Vậy là hết danh sách đã duyệt. Cả 20 tuyệt kỹ mới đấu chiêu được với mọi tuyệt kỹ khác nhưng chưa có hợp kỹ.
+
+### Đề xuất hợp kỹ cho 20 tuyệt kỹ mới (chờ duyệt, chưa dựng)
+
+| Tên tạm | Hai chiêu | Hình ảnh |
+|---|---|---|
+| Thiên Cung Trụy Cửu Tiêu | Cửu Long Lạp Cung + Thiên Khuynh Cửu Trùng | Cung điện rơi xuyên qua từng tầng trời, mỗi tầng vỡ một lần, cả chín tầng đổ theo |
+| Kính Trung Nhật Nguyệt | Thương Khung Toái Kính + Chúc Long Khai Mục | Trời gương phản chiếu mắt rồng thành trăm con mắt, mỗi mảnh vỡ bắn ra một tia nắng |
+| Vạn Cốt Thành Binh | Cốt Sơn Huyết Táng + Tát Đậu Thành Binh | Từ lồng xương bò ra một đạo quân xương khổng lồ |
+| Ngũ Chỉ Diệt Thế | Diệt Thế Nhất Chỉ + Ngũ Chỉ Sơn | Cả bàn tay từ trời ấn xuống, năm ngón hóa năm ngọn núi đen |
+| Thiên La Tứ Tuyệt | Tứ Tuyệt Kiếm Trận + Kiếm Ti Thiên La | Bốn cổng kiếm nối nhau bằng tơ kiếm, thành cái lồng ánh sáng khép dần |
+| Lưỡng Nghi Triều Sinh | Thái Cực Đồ + Bích Hải Minh Nguyệt | Đồ âm dương quay trên mặt biển, nửa kéo vào, nửa đẩy ra |
+| Song Giao Náo Hoàng Hà | Kim Giao Tiễn + Cửu Khúc Hoàng Hà | Hai con giao long vàng bơi trong sông vàng rồi khép lại như lưỡi kéo |
+| Thất Tiễn Xuyên Sơn | Đinh Đầu Thất Tiễn + Nguyên Từ Sơn | Núi từ hút địch dính vào vách, bảy mũi tên lần lượt ghim |
+| Thiên Thủ Hóa Thân | Thân Ngoại Hóa Thân + Tam Đầu Lục Tí | Mỗi phân thân đều mọc ba đầu sáu tay, cùng đánh một nhịp |
+| Kim Đấu Túy Tiên | Hỗn Nguyên Kim Đấu + Túy Tiên Chú | Đấu vàng hứng rượu tiên, hút địch vào rồi đổ ra biển lửa |
 
 ### Thứ tự nên làm tiếp
 
-1. Chơi thử cả 48 chiêu, chấm từng chiêu: giữ, sửa hay bỏ.
-2. **Cảnh giới và đột phá**, dùng lại Cửu Trọng Lôi Kiếp cho cảnh độ kiếp, kèm uy áp.
+1. Chơi thử cả 82 chiêu, chấm từng chiêu: giữ, sửa hay bỏ.
+2. Hợp kỹ cho 20 tuyệt kỹ mới.
 3. Chín tuyệt kỹ theo pháp bảo còn lại ở bảng đầu mục này (chưa dựng).
 
 **Bản quyền:** chỉ dùng mô-típ chung của tiên hiệp và truyền thuyết dân gian (rồng, phượng, tháp, sen, thiên kiếp), tự đặt tên và tự vẽ. Không lấy tên chiêu đặc trưng của một bộ truyện, phim hay game cụ thể. Trước khi phát hành phải tìm lại từng tên một lần nữa.

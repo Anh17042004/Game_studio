@@ -38,6 +38,10 @@ const KEYS := [
 	[4.20, REAR, 1, 0], [4.51, REAR, 1, 0], [4.64, POUND, 1, 1], [4.72, SLAM, 1, 2], [5.20, SLAM, 1, 0], [5.70, STAND, 1, 0]]
 
 static var _mesh: ArrayMesh
+static var _lean: ArrayMesh        # bản ít lớp lông và thưa bờm, cho hổ sống lâu trong cảnh
+static var _lean_hair: ArrayMesh
+static var _far: ArrayMesh         # bản nhìn từ xa
+static var _far_hair: ArrayMesh
 static var _hair: ArrayMesh
 var mane := MeshInstance3D.new()
 var shade := MeshInstance3D.new()  # bóng tiếp đất
@@ -45,12 +49,13 @@ var sk := Skeleton3D.new()
 var body := MeshInstance3D.new()
 var walk := 0.0                    # mức bước chân
 var gait := 0.0                    # pha bước
+var perk := 0.0                    # đuôi vểnh thêm bấy nhiêu
 var eyes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var maw := Vector3.ZERO            # giữa họng
 var tips: Array[Array] = [[], []]  # đầu vuốt trái, phải trong toạ độ riêng
 
 
-func _init(noise: Texture2D) -> void:
+func _init(noise: Texture2D, lean := false) -> void:
 	for i in BONES:
 		sk.add_bone("x%d" % i)
 	var skin := Skin.new()
@@ -59,7 +64,7 @@ func _init(noise: Texture2D) -> void:
 		skin.set_bind_bone(i, i)
 		skin.set_bind_pose(i, Transform3D.IDENTITY)
 	warm()
-	body.mesh = _mesh
+	body.mesh = _lean if lean else _mesh
 	body.skin = skin
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/bach_ho.gdshader")
@@ -68,7 +73,7 @@ func _init(noise: Texture2D) -> void:
 	var bom := ShaderMaterial.new()
 	bom.shader = load("res://shaders/bach_ho_bom.gdshader")
 	bom.set_shader_parameter("noise", noise)
-	mane.mesh = _hair
+	mane.mesh = _lean_hair if lean else _hair
 	mane.skin = skin
 	mane.material_override = bom
 	for n: MeshInstance3D in [body, mane]:
@@ -95,6 +100,59 @@ static func warm() -> void:
 	if _mesh == null:
 		_mesh = _build()
 		_hair = _build_mane()
+		var full := shells
+		var full_lean := 0 if OS.has_feature("mobile") else 1
+		shells = full_lean
+		_lean = _build()
+		shells = 0
+		_far = _cut(_build() if full_lean > 0 else _lean, 7000)
+		_far_hair = _thin(_hair, 9)
+		shells = full
+		_lean_hair = _thin(_hair, 3 if OS.has_feature("mobile") else 2)
+
+
+## Đổi bản gần và bản xa.
+func near(k: bool) -> void:
+	body.mesh = _lean if k else _far
+	mane.mesh = _lean_hair if k else _far_hair
+
+
+## Giảm còn chừng want tam giác, vẫn giữ xương.
+static func _cut(m: ArrayMesh, want: int) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+	im.generate_lods(60.0, 25.0, [])
+	var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i in im.get_surface_lod_count(0):
+		var l := im.get_surface_lod_indices(0, i)
+		if absi(l.size() - want * 3) < absi(best.size() - want * 3):
+			best = l
+	a[Mesh.ARRAY_INDEX] = best
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return o
+
+
+## Bỏ bớt sợi bờm: mỗi sợi là một dải liền, cứ n sợi giữ một, sợi còn lại to hơn chút.
+static func _thin(m: ArrayMesh, n: int) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	var strand := -1
+	var last := -1
+	for i in range(0, ix.size(), 3):
+		var lo := mini(ix[i], mini(ix[i + 1], ix[i + 2]))
+		var hi := maxi(ix[i], maxi(ix[i + 1], ix[i + 2]))
+		if lo > last:                      # tam giác không dính gì tới sợi trước: sang sợi mới
+			strand += 1
+		last = maxi(last, hi)
+		if strand % n == 0:
+			keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
+	a[Mesh.ARRAY_INDEX] = keep
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return o
 
 
 func fade(k: float) -> void:
@@ -169,8 +227,10 @@ static func _joint(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) 
 
 
 ## Dựng dáng tại lúc t.
-func pose(t: float) -> void:
+func pose(t: float, clock := -1.0) -> void:
 	var v := _at(t)
+	if clock >= 0.0:                       # đứng yên một dáng thì hơi thở và đuôi chạy theo đồng hồ riêng
+		t = clock
 	var breath := sin(t * 5.0) * 0.012
 	var tremble := v[5] * sin(t * 62.0) * 0.012           # rung nhẹ khi gầm
 	var bob := absf(sin(gait)) * 0.05 * walk
@@ -188,7 +248,7 @@ func pose(t: float) -> void:
 	var tail := hip
 	for i in 6:
 		var at := _tail(i)
-		tail = tail * _about(at, Basis(Vector3.UP, sin(t * 4.2 - i * 0.75) * 0.20) * Basis(Vector3.RIGHT, 0.05 - v[5] * 0.10 + sin(t * 3.1 - i * 0.6) * 0.08))
+		tail = tail * _about(at, Basis(Vector3.UP, sin(t * 4.2 - i * 0.75) * 0.20) * Basis(Vector3.RIGHT, 0.05 - v[5] * 0.10 - perk + sin(t * 3.1 - i * 0.6) * 0.08))
 		sk.set_bone_pose(DUOI + i, tail)
 	for side in 2:
 		var sx := -1.0 if side == 0 else 1.0

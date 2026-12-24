@@ -25,8 +25,14 @@ var _dodge_t := -1.0
 var _dodge_dir := 1.0
 var _clear := true
 var _turn := 0.0
-var _want := Vector3.INF           # linh châu hoặc linh mạch đang đi tới
+var quest := false                 # có ý sang Kiếm Trủng lấy Phi Kiếm
+var thirst := false                # có ý sang Huyết Trì lấy Huyết Phách Châu
+var hunter := false                # có ý lên Tiên Sơn săn hổ, mở Bí Tàng
+var alchemy := false               # có ý sang Cổ Dược Viên luyện đan
+var _want := Vector3.INF           # linh châu, linh mạch, dị bảo hay Phi Kiếm đang đi tới
 var _pick := 0.0
+var _far_isle := false             # đang phải bay qua lại giữa bí cảnh và Tiên Sơn
+var _aim_y := 0.0
 var _mark := Vector3.INF           # chỗ đứng lần xem trước, để biết mình có đang vướng không
 var _mark_n := 0
 var _detour := 0.0
@@ -71,6 +77,10 @@ func _choose() -> void:
 				s += 16.0
 		if t == foe:
 			s -= 5.0
+		if not t is Player:                # trụ trận: chỉ đánh khi đã tới gần và không vướng ai
+			s += 4.0
+			if t.global_position.distance_to(global_position) > 13.0:
+				continue
 		if t is Player and not (t as Player).kiep.is_empty() and skill > 0.35:
 			s -= 16.0                      # có người đang độ kiếp: tới phá
 		if s < best:
@@ -104,8 +114,17 @@ func _think(dt: float) -> void:
 		_pick = 0.3
 		if _cultivate(far):
 			return
+		var job := arena.su.lure(self, far)
+		if job != Vector3.INF:
+			_want = job
 	if sit:
 		wish = Vector2.ZERO
+		return
+	if long != null:
+		_as_dragon(dt, to, far)
+		return
+	if ho != null:
+		_as_tiger(dt, to, far)
 		return
 	_watch(dt)
 	_tick -= dt
@@ -115,6 +134,43 @@ func _think(dt: float) -> void:
 		_steer(to)
 		_soar_choice(to)
 	_fight(far, dt)
+	if realm == 3 and cd[&"long"] <= 0.0 and far < 40.0 and (hp < top * 0.7 or randf() < 0.1 * dt) and is_on_floor():
+		form = &"long" if randf() < 0.5 else &"ho"
+		press(&"long")
+
+
+## Đang là hổ: lao tới, vồ khi vừa tầm, cào khi sát, gầm khi địch bay hoặc đang niệm.
+func _as_tiger(dt: float, to: Vector3, far: float) -> void:
+	wish = Vector2(_side * (0.25 if far > 9.0 else 0.6), -1.0 if far > 3.5 else -0.3)
+	_rest_t -= dt
+	if far < HoaHo.REACH and _rest_t < 0.55:
+		press(&"attack")
+	if _rest_t <= 0.0:
+		_rest_t = _pause() * 1.2
+		if far < 18.0 and (randf() < 0.3 or (foe is Player and ((foe as Player).flying or (foe as Player).charge != &""))):
+			press(&"skill3")
+		elif far > 7.0 and far < 22.0:
+			press(&"dash")
+
+
+## Đang là rồng: lượn vòng quanh địch, phun khi mặt hướng về nó, thỉnh thoảng bổ nhào hoặc gọi sét.
+func _as_dragon(dt: float, to: Vector3, far: float) -> void:
+	var high := global_position.y - arena.height(global_position.x, global_position.z)
+	wish = Vector2(_side * 0.9, -0.35) if far < 20.0 else Vector2(_side * 0.25, -1.0)
+	if high < 11.0:
+		_hold = 1.0
+		rig.pitch = 0.3
+	else:
+		_hold = -1.0
+		if high < 18.0:
+			rig.pitch = maxf(rig.pitch, -0.16)
+	_rest_t -= dt
+	if far < 34.0 and long.way.dot(to.normalized()) > 0.35 and _rest_t < 0.9:
+		press(&"attack")
+	if _rest_t <= 0.0:
+		_rest_t = _pause() * 1.5
+		if far < 40.0 and randf() < 0.55:
+			press(&"skill3" if cd[&"skill3"] <= 0.0 else &"dash")
 
 
 ## Tu luyện: nhặt linh châu khi địch còn xa, đủ tu vi thì tìm chỗ vắng độ kiếp. Trả về true nếu vừa ngồi xuống hay bắt đầu độ kiếp.
@@ -164,9 +220,28 @@ func _steer(to: Vector3) -> void:
 	sprint = far > like + 5.0 or _flee > 0.0
 	w = w.normalized()
 	var way := Basis(Vector3.UP, rig.yaw) * Vector3(w.x, 0, w.y)
+	var goal := _want if _want != Vector3.INF else foe.global_position
 	if _want != Vector3.INF:
-		way = ((_want - global_position) * Vector3(1, 0, 1)).normalized()
+		way = (_want - global_position) * Vector3(1, 0, 1)
+		way = way.normalized() if way.length() > 1.2 else Vector3.ZERO
 		sprint = true
+	if arena.su.room(global_position) < 5.0:         # Kiếp Khí tới sát: chạy vào trong trước đã
+		goal = arena.su.safe()
+		way = ((goal - global_position) * Vector3(1, 0, 1)).normalized()
+		sprint = true
+	_far_isle = arena.wire == null and (goal.z < -88.0) != (global_position.z < -88.0 and arena.solid(global_position)) and absf(goal.x) < 76.0
+	_aim_y = arena.height(goal.x, goal.z) if goal.z < -88.0 else 6.0
+	if _far_isle and flying:
+		way = ((goal - global_position) * Vector3(1, 0, 1)).normalized()
+		sprint = true
+	if not flying:
+		var via := arena.way(global_position, goal)
+		if via != Vector3.INF:             # khác bờ thì phải qua cầu
+			way = ((via - global_position) * Vector3(1, 0, 1)).normalized()
+			sprint = true
+	if way == Vector3.ZERO:
+		wish = Vector2.ZERO
+		return
 	var run := arena.spells.way_out(self)
 	if run != Vector3.ZERO:
 		way = run
@@ -208,8 +283,19 @@ func _open(a: Vector3, b: Vector3) -> bool:
 ## Khi nào lên kiếm: đuổi địch đang bay, hoặc thoát thân.
 func _soar_choice(to: Vector3) -> void:
 	_fly_wait -= 0.15
+	if _far_isle:                          # Tiên Sơn chỉ có bậc đá cheo leo: ngự kiếm bay thẳng cho chắc
+		if flying:
+			_fly_left = 0.6
+			_hold = 1.0 if global_position.y < _aim_y + 4.0 else 0.0 if global_position.y < _aim_y + 9.0 else -1.0
+		elif is_on_floor():
+			press(&"jump")
+		elif velocity.y < 3.0:
+			press(&"jump")
+		return
 	if flying:
 		_fly_left -= 0.15
+		if _want != Vector3.INF and Vector2(_want.x - global_position.x, _want.z - global_position.z).length() < 2.5:
+			_fly_left = 0.0                # đã ở ngay trên chỗ cần tới: đáp xuống lấy
 		_hold = 1.0 if to.y > 1.5 or global_position.y - arena.height(global_position.x, global_position.z) < 2.5 else -1.0
 		if _fly_left <= 0.0 and not arena.solid(global_position):
 			_hold = 1.0                    # dưới chân là vực mây: bay tiếp, đừng đáp

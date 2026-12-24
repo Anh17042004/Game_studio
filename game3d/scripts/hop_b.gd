@@ -99,6 +99,8 @@ func _ages(by: Player, dir: Vector3, t: Node3D) -> void:
 			for d in a.inside(by, at, R, 14.0):
 				if d is Player:
 					(d as Player).freeze(0.2)
+				elif d is YeuThu:
+					(d as YeuThu).freeze(0.2)
 		once(e, "stop", STOP, func() -> void:
 			e.erase("danger")
 			arena.sound("khac", at, 0.5)

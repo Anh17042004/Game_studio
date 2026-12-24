@@ -12,13 +12,14 @@ const NEED := [40.0, 60.0, 90.0]           # tu vi cần để lên bậc kế t
 const TOP := [240.0, 300.0, 350.0, 410.0]  # máu tối đa
 const RANK := [0.85, 1.0, 1.12, 1.25]      # hệ số sát thương
 const TINT := [Color(0.55, 0.95, 0.75), Color(0.36, 0.72, 1.0), Color(1.0, 0.76, 0.34), Color(0.70, 0.50, 1.0)]
-const GIFT := ["", "Đã ngự kiếm được, bấm Nhảy hai lần", "Đã dùng được tuyệt kỹ và đấu chiêu", "Chiêu hồi nhanh hơn, Nguyên Anh hộ thể"]
+const GIFT := ["", "Đã ngự kiếm được, bấm Nhảy hai lần", "Đã dùng được tuyệt kỹ và đấu chiêu", "Đã hóa rồng, hóa hổ được: nút Hóa hình (G), đổi hình (V)"]
 const BOLTS := [3, 6, 9]
 const GAP := [0.46, 0.40, 0.34]            # hai tia sét cách nhau bao lâu
 const RISE := 1.0
 const BLAST := 9.0                         # thiên lôi lan ra chừng này mét
 const FRAIL := 0.2                         # mất quá chừng này phần máu vì địch thì độ kiếp hỏng
-const ORBS := 26
+const ORBS := 36                           # mười viên cuối mọc bên Kiếm Trủng
+const WEST := 26
 const ORB := 8.0
 const WELL := 4.5                          # bán kính linh mạch
 const AWE := 9.0
@@ -51,15 +52,15 @@ func setup(sp: Spells) -> void:
 		m["cot%d" % i] = sp.than._mat("cot", {"tint": TINT[i + 1], "speed": -1.1, "low": 0.42})
 	_bank = _balls(ORBS, m["chau"])
 	_bank.visible = false
-	for i in 4:                            # linh mạch thứ tư nằm trước cung điện trên Tiên Sơn, mạnh hơn hẳn
+	for i in 5:                            # linh mạch thứ tư nằm trước cung điện trên Tiên Sơn, mạnh hơn hẳn; thứ năm ở Kiếm Trủng
 		var x := i * TAU / 3.0 + 0.5
-		var p := s.ground(Vector3(sin(x), 0, cos(x)) * 31.0 if i < 3 else Vector3(0, 0, -122))
+		var p := s.ground(Vector3(sin(x), 0, cos(x)) * 31.0 if i < 3 else (Vector3(0, 0, -122) if i == 3 else Vector3(KiemTrung.POOL.x, 0, KiemTrung.POOL.y)))
 		wells.append(p)
 		var pool := s._patch(p, WELL, m["mach"], 1.0, 0.09)
 		s._live.pop_back()                 # linh mạch nằm đó mãi, không để bộ dọn chiêu thu đi
 		pool.set_instance_shader_parameter("tint", Vector3(0.20, 0.80, 0.92))
 		var beam := s._node(a.g["cot"], m["cot"], p)
-		beam.scale = Vector3(2.3, 9.0, 2.3) if i < 3 else Vector3(3.4, 26.0, 3.4)
+		beam.scale = Vector3(2.3, 9.0, 2.3) if i != 3 else Vector3(3.4, 26.0, 3.4)
 		beam.set_instance_shader_parameter("fade", 0.26)
 		_wells.append_array([pool, beam])
 	for n in _wells:
@@ -79,7 +80,7 @@ func _balls(n: int, mat: Material) -> MultiMeshInstance3D:
 	x.multimesh = mm
 	x.material_override = mat
 	x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	x.custom_aabb = AABB(Vector3(-70, -20, -70), Vector3(140, 60, 140)) if n > 1 else AABB(Vector3.ONE * -3.0, Vector3.ONE * 6.0)
+	x.custom_aabb = AABB(Vector3(-190, -20, -70), Vector3(260, 60, 140)) if n > 1 else AABB(Vector3.ONE * -3.0, Vector3.ONE * 6.0)
 	add_child(x)
 	return x
 
@@ -158,7 +159,9 @@ func _sow(o: Dictionary) -> void:
 	for i in 12:
 		var x := randf() * TAU
 		var r := sqrt(randf_range(0.03, 1.0)) * 46.0
-		var p := s.ground(Vector3(sin(x) * r, 0, cos(x) * r))
+		var p := s.ground(Vector3(sin(x) * r, 0, cos(x) * r) if o["i"] < WEST else Vector3(KiemTrung.C.x + sin(x) * r * 0.72, 0, KiemTrung.C.y + cos(x) * r * 0.72))
+		if arena.su.room(p) < 2.0:         # chỗ đã bị Kiếp Khí nuốt
+			continue
 		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 25, 0), p + Vector3(0, -1, 0), 1)
 		var h := space.intersect_ray(q)
 		if h.is_empty() or (h["position"] as Vector3).y < p.y + 0.35:      # không mọc trong đá hay trên mái
@@ -299,7 +302,7 @@ func shaken(p: Player, lost: float) -> void:
 
 
 func begin(p: Player) -> bool:
-	if not p.kiep.is_empty() or p.dead or p.clash or p.stun_t > 0.0 or p.lag_t > 0.0 or p.titan_t > 0.0 or p.big > 1.0 or p.charge != &"":
+	if not p.kiep.is_empty() or p.dead or p.clash or p.beast() or p.stun_t > 0.0 or p.lag_t > 0.0 or p.titan_t > 0.0 or p.big > 1.0 or p.charge != &"":
 		return false
 	var goal := (p.realm if p.realm >= 0 else p.look % 3) + 1
 	if p.flying:
@@ -461,6 +464,7 @@ func _raise(p: Player, goal: int, base: Vector3) -> void:
 		if arena._hit(d, {"by": p, "kind": &"kiep", "dmg": 14.0 + 6.0 * goal, "dir": out.normalized(), "tint": hue, "heavy": true, "quiet": false}) and d is Player:
 			(d as Player).toss(0.55)
 	arena.shout = {"by": p, "text": ["", "Trúc Cơ viên mãn", "Kim Đan đại thành", "Nguyên Anh xuất thế"][goal], "tint": hue, "t": 0.0}
+	p.cd[&"long"] = 0.0
 	if p == arena.me:
 		arena.hint.emit(GIFT[goal] if p.realm >= 0 else "Bấm lần nữa để xem lần độ kiếp kế tiếp")
 	rose.emit(p, goal)

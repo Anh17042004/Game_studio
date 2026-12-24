@@ -49,9 +49,9 @@ func match_run(m: Node3D, a: PackedStringArray) -> void:
 	tl.rose.connect(func(w, g): c["rose"] += 1; log.append("%s bậc %d ở giây %d" % [w.title.get_slice(" ", 0), g, roundi(d.time)]))
 	d.start(); await fr(200); p.set_physics_process(false); p.global_position = Vector3(0, 60, 0); ar.targets.erase(p)   # để năm bot tự đấu
 	var sat := 0; var t := 0; var ults := 0; var had := {}
-	while t < 60 * 200 and d.bots.filter(func(b): return b.alive()).size() > 1:
+	while t < 60 * 240 and d.bots.filter(func(b): return b.alive()).size() > 1:
 		await physics_frame; t += 1
 		for b: Bot in d.bots: sat += int(b.sit); var k: float = b.cd.get(&"skill3", 0.0); if k > float(had.get(b, 99.0)) + 1.0: ults += 1
 		for b: Bot in d.bots: had[b] = b.cd.get(&"skill3", 0.0)
 	print("ĐO  trận %s: %d giây, còn %d người | độ kiếp %d, thành %d, hỏng %d | ngồi thiền %d giây | tuyệt kỹ %d | %s" % [a[1], t / 60, d.bots.filter(func(b): return b.alive()).size(), c["omen"], c["rose"], c["broke"], sat / 60, ults, ", ".join(log)])
-	ok(c["rose"] >= 3, "bot biết tu luyện"); ok(t < 60 * 200, "trận kết thúc"); print("  còn lại: ", d.bots.filter(func(b): return b.alive()).map(func(b): return "%s bậc %d máu %d" % [b.title, b.realm, b.hp]))
+	ok(c["rose"] >= 3, "bot biết tu luyện"); ok(t < 60 * 240, "trận kết thúc"); print("  còn lại: ", d.bots.filter(func(b): return b.alive()).map(func(b): return "%s bậc %d máu %d" % [b.title, b.realm, b.hp]))

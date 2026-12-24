@@ -230,7 +230,7 @@ func _devour(by: Player, dir: Vector3, t: Node3D) -> void:
 					continue
 				var to: Vector3 = at - d.global_position
 				var l := Vector2(to.x, to.z).length()
-				if l < BITE and now > T + 0.7 and d._dash_t <= 0.0 and d.titan_t <= 0.0:
+				if l < BITE and now > T + 0.7 and d._dash_t <= 0.0 and not d.giant():
 					if d.flying:
 						d._land()
 					var w := gone.size() * 2.4

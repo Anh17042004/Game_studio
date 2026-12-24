@@ -51,7 +51,8 @@ func _go():
 		ok(f < 900, "%s: phim không kết thúc" % id); ok(seen, "%s: mất hình lúc giằng co" % id); ok(far < 16.0, "%s: mũi lệch chỗ va chạm %.1f mét" % [id, far])
 		ok(c.verdict == win, "%s gặp %s: kết quả %s, đáng lẽ %d" % [id, foe, c.verdict, win])
 		for i in 20: await process_frame
-		ok((p.hp < 299.0) == (win != 1) and (b.hp < 299.0) == (win != -1), "%s gặp %s: máu %.0f và %.0f khi kết quả %d" % [id, foe, p.hp, b.hp, win])
+		var paid := func(x: StringName) -> float: return 299.0 - (36.5 if x == &"tuy_tien" else 0.0)      # Túy Tiên Chú tự đốt 12% máu người tung
+		ok((p.hp < paid.call(id)) == (win != 1) and (b.hp < paid.call(foe)) == (win != -1), "%s gặp %s: máu %.0f và %.0f khi kết quả %d" % [id, foe, p.hp, b.hp, win])
 		for i in 200: await process_frame
 		ok(not p.clash and not b.clash and p.hero.scale.x == 1.0 and not p.hero.bare, "%s: người chơi chưa về bình thường" % id)
 		s.clear(); for i in 3: await process_frame

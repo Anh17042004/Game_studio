@@ -3,11 +3,16 @@ shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_always, diffuse_burley, specular_schlick_ggx, fog_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float fade = 1.0;
+uniform vec4 dye = vec4(1.0, 0.72, 0.28, 0.0);      // nhuộm màu khác cho giao long, a là độ phủ
+uniform float cut = 0.0;
+uniform float day = 0.0;
 uniform float power = 0.0;
 uniform vec3 moon = vec3(0.0, 0.78, 0.62);
 varying vec3 q;
 varying float loose;
 varying vec3 tang;
+float c0(vec3 c) { return max(c.r, max(c.g, c.b)); }
+vec3 dyed(vec3 c) { float l = dot(c, vec3(0.30, 0.52, 0.18)); return mix(c, dye.rgb * l * 2.1 + dye.rgb * vec3(1.0, 0.92, 0.70) * l * l * 0.9, dye.a); }
 void vertex() {
 	q = vec3(UV2.x, UV.y, UV.x);
 	loose = UV2.y;
@@ -28,6 +33,7 @@ vec3 scale_at(vec2 g) {
 void fragment() {
 	float n = texture(noise, q.zy * 0.8 + q.x * 0.5).r;
 	if (n * 0.9 + 0.05 > fade) discard;
+	if (length(VERTEX) < cut * (0.55 + 0.9 * n)) discard;
 	vec3 nn = FRONT_FACING ? normalize(NORMAL) : -normalize(NORMAL);
 	vec3 aura = vec3(0.16, 0.78, 0.66), c = COLOR.rgb, glow = vec3(0.0);
 	float k = COLOR.a, rough = 0.7, spec = 0.35, metal = 0.0;
@@ -93,10 +99,11 @@ void fragment() {
 	glow += rimc * (0.55 * step(0.7, k) + 0.22 * step(0.5, k) * step(k, 0.7)) + shine * gloss;
 	float f = pow(1.0 - ndv, 3.5);
 	NORMAL = nn;
-	ALBEDO = c;
+	ALBEDO = (c) * (1.0 + 1.5 * day * smoothstep(0.75, 0.15, max(c0(c), 0.0)));
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = c * 0.16 + glow + aura * (f * mix(0.05, 0.13, step(0.9, k)) * step(0.3, k) + smoothstep(0.12, 0.0, fade - n * 0.9) * 1.6 * step(fade, 0.995));
+	EMISSION = dyed(c * 0.16 + glow + aura * (f * mix(0.05, 0.13, step(0.9, k)) * step(0.3, k) + smoothstep(0.12, 0.0, fade - n * 0.9) * 1.6 * step(fade, 0.995)));
+	ALBEDO = dyed(ALBEDO);
 	ALPHA = 1.0;
 }

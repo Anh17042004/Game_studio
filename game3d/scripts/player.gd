@@ -19,7 +19,7 @@ const FLY_BOOST := 24.0
 const CEILING := 26.0            # cao nhất so với mặt đất
 const HOLD := 0.20               # giữ Nhảy lâu hơn mức này là bay lên, ngắn hơn là đáp xuống
 const MELEE := 3.1
-const CD := {&"attack": 0.45, &"dash": 3.0}
+const CD := {&"attack": 0.45, &"dash": 3.0}      # ô khác thì hỏi full_cd
 const BUFFER := 0.18
 const AIR := 2.6                   # độ kiếp thì lơ lửng cách đất chừng này
 const TITAN := 8.0                # thân khổng lồ cao chừng 14 mét
@@ -46,6 +46,8 @@ var pin_t := 0.0                   # bị tuyệt kỹ khóa: chậm hẳn, khô
 var bound_t := 0.0                 # bị trói: không đi, không lướt, vẫn ra chiêu được
 var stun_t := 0.0                  # bị hất tung: không làm gì được
 var swift_t := 0.0                 # chạy nhanh hơn
+var mute_t := 0.0                  # bị khóa chiêu: chỉ đánh thường, chạy, nhảy, lướt (Hỗn Nguyên Kim Đấu)
+var fury_t := 0.0                  # vừa đốt máu: đánh đau hơn (Nhiên Huyết Quyết)
 var blind_t := 0.0                 # chỉ thấy địch trong 6 mét
 var seen_t := 0.0                  # đang lộ vị trí
 var lag_t := 0.0                   # thời gian quanh mình ngưng đọng: đứng hẳn, mọi thứ của mình dừng theo
@@ -58,11 +60,23 @@ var _blow := 0
 var _ram: Array = []               # thân khổng lồ đang húc trúng những ai
 var _leap := false                 # đang nhảy giậm trời
 var _stride := 0.0
+var long: HoaLong                  # đang hóa Thanh Long (xem HoaLong)
+var ho: HoaHo                      # đang hóa Bạch Hổ (xem HoaHo)
+var form := &"long"                # nút hóa hình ra rồng (long) hay hổ (ho)
 var clash := false                 # đang đấu chiêu: đứng giữa trời, người ngoài không chạm tới
 var _firm := 0.0                   # vừa bị khống chế xong thì miễn nhiễm một lúc
 var _kneel := false
 var _tug := Vector3.ZERO
 var _tug_t := 0.0
+var storm := false                 # đang ở trong Kiếp Khí: mất máu, chiêu hồi chậm một nửa
+var blade := false                 # đang giữ Bổn Mệnh Phi Kiếm
+var stones := 0                    # linh thạch nhặt được trong trận
+var pill := false                  # còn Hồi Xuân Đan trong người
+var herbs := 0                     # linh thảo đã gom để luyện đan
+var elixir := false                # đang mang Hoàn Hồn Đan: gục thì sống lại một lần
+var fierce := false                # đang giữ Hổ Phách Lệnh: đòn mạnh hơn
+var leech := false                 # đang giữ Huyết Phách Châu: đánh trúng thì hút máu
+var foot := Vector3.ZERO           # chỗ đất chắc vừa đứng, rơi xuống mây thì về lại đây
 var _calm := 0.0                   # thời gian từ lần trúng đòn gần nhất
 var _push := Vector3.ZERO
 var rig: CameraRig
@@ -79,7 +93,7 @@ const CHANGE_ULT := 3.0            # đổi tuyệt kỹ
 var spare := {&"skill1": &"moc", &"skill2": &"thuy", &"skill3": &"phuong_hoang"}      # bộ dự bị
 var second := false                # đang cầm bộ thứ hai
 var rest := {}                     # chiêu đang cất -> còn hồi bao lâu
-var cd := {&"attack": 0.0, &"dash": 0.0, &"skill1": 0.0, &"skill2": 0.0, &"skill3": 0.0}
+var cd := {&"attack": 0.0, &"dash": 0.0, &"skill1": 0.0, &"skill2": 0.0, &"skill3": 0.0, &"long": 0.0}
 var face := 0.0
 var _buffer := &""
 var _buffer_t := 0.0
@@ -144,6 +158,10 @@ func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 		return false
 	if titan_t > 0.0:
 		dmg *= 0.5
+	elif long != null:
+		dmg = long.armor(dmg, by)
+	elif ho != null:
+		dmg = ho.armor(dmg, by)
 	var stop := minf(shield, dmg * (1.0 - pierce))
 	shield -= stop
 	hp = maxf(hp - dmg + stop, 0.0)
@@ -152,6 +170,13 @@ func hurt(dmg: float, dir: Vector3, by: Node3D = null, pierce := 0.0) -> bool:
 		settle()
 	_push += Vector3(dir.x, 0, dir.z).normalized() * clampf(dmg * 0.16, 0.8, 6.0)
 	hero.flash()
+	if pill and hp > 0.0 and hp < top * 0.3:
+		pill = false
+		hp = minf(hp + top * 0.45, top)
+		arena.sound("ngoc", aim(), 0.8)
+		arena.hint.emit("Hồi Xuân Đan đã tan, máu hồi gần một nửa")
+		for i in 24:
+			arena.spells.bit(4, aim() + arena.spells._ball(0.8), Vector3(0, randf_range(1, 4), 0), 0.9, 0.30, 0.03, Color(0.50, 1.0, 0.62, 1.0), 0.6)
 	if dmg >= 7.0 and _pending.is_empty() and _aim_t <= 0.0:
 		hero.act("Hit_Chest", 1.3)
 	wounded.emit(dmg)
@@ -189,6 +214,34 @@ func enter_kiep(k: Dictionary) -> void:
 	hero.full("Thien", 1.0)
 
 
+## Thân quá lớn: không bị hất, trói, kéo hay đè.
+func giant() -> bool:
+	return titan_t > 0.0 or beast()
+
+
+## Đang mang hình thú.
+func beast() -> bool:
+	return long != null or ho != null
+
+
+## Hóa Thanh Long: mở ở Nguyên Anh; ở bãi tập thì ai cũng thử được.
+func can_long() -> bool:
+	return arena.wire == null and (realm == 3 or (realm < 0 and not arena.live))
+
+
+func _become() -> bool:
+	if not can_long() or giant() or big > 1.0 or cd.get(&"long", 0.0) > 0.0 or bound_t > 0.0 or charge != &"" or not hero.visible:
+		return false
+	rig.far = 1.0
+	if form == &"ho":
+		ho = HoaHo.new(self)
+		arena.spells.add_child(ho)
+		return true
+	long = HoaLong.new(self)
+	arena.spells.add_child(long)
+	return true
+
+
 ## Tuyệt kỹ chỉ mở từ Kim Đan.
 func locked(b: StringName) -> bool:
 	return b == &"skill3" and realm >= 0 and realm < 2
@@ -203,6 +256,12 @@ func might() -> float:
 func full_cd(b: StringName) -> float:
 	if b == &"jump" and titan_t > 0.0:
 		return 3.0
+	if b == &"long":
+		return HoaLong.REST if arena.live else 3.0
+	if long != null and HoaLong.CDS.has(b):
+		return HoaLong.CDS[b]
+	if ho != null and HoaHo.CDS.has(b):
+		return HoaHo.CDS[b]
 	if not slots.has(b):
 		return CD.get(b, 0.0)
 	# ở bãi tập thì mọi chiêu hồi nhanh để thử cho đã
@@ -213,7 +272,7 @@ func full_cd(b: StringName) -> float:
 
 ## Học chiêu vào một ô. Nếu ô kia đang mang chiêu đó thì hai ô đổi chỗ.
 func can_learn(b: StringName, id: StringName) -> bool:
-	return slots.has(b) and slots[b] != id and Spells.LIST[id].has("ult") == (b == &"skill3")
+	return not beast() and slots.has(b) and slots[b] != id and Spells.LIST[id].has("ult") == (b == &"skill3")
 
 
 func learn(b: StringName, id: StringName) -> void:
@@ -229,7 +288,7 @@ func learn(b: StringName, id: StringName) -> void:
 
 ## Đổi cả bộ ba chiêu đang mang lấy bộ dự bị.
 func swap_set() -> bool:
-	if dead or clash or charge != &"" or stun_t > 0.0 or lag_t > 0.0:
+	if dead or clash or beast() or charge != &"" or stun_t > 0.0 or lag_t > 0.0:
 		return false
 	var old := slots.duplicate()
 	_carry(spare)
@@ -257,7 +316,7 @@ func guard(v: float, t: float) -> void:
 
 
 func pin(t: float) -> void:
-	if not dead and kiep.is_empty() and titan_t <= 0.0:
+	if not dead and kiep.is_empty() and not giant():
 		pin_t = maxf(pin_t, t)
 
 
@@ -275,6 +334,7 @@ func slow(t: float) -> void:
 
 ## Gỡ mọi hiệu ứng xấu.
 func cleanse() -> void:
+	mute_t = 0.0
 	slow_t = 0.0
 	pin_t = 0.0
 	bound_t = 0.0
@@ -282,14 +342,20 @@ func cleanse() -> void:
 	blind_t = 0.0
 
 
+## Khóa chiêu: thân khổng lồ và người đang độ kiếp thì không dính.
+func mute(t: float) -> void:
+	if not dead and not giant() and kiep.is_empty():
+		mute_t = maxf(mute_t, t)
+
+
 func bind(t: float) -> void:
-	if _firm <= 0.0 and not dead and titan_t <= 0.0 and kiep.is_empty():
+	if _firm <= 0.0 and not dead and not giant() and kiep.is_empty():
 		bound_t = t
 		_firm = t + 1.5
 
 
 func toss(t: float) -> void:
-	if _firm > 0.0 or dead or titan_t > 0.0 or not kiep.is_empty():
+	if _firm > 0.0 or dead or giant() or not kiep.is_empty():
 		return
 	settle()
 	if flying:
@@ -304,7 +370,7 @@ func toss(t: float) -> void:
 
 ## Bị trấn áp: đè khuỵu xuống đất, đang bay thì rơi.
 func press_down(t: float) -> void:
-	if dead or titan_t > 0.0 or not kiep.is_empty():
+	if dead or giant() or not kiep.is_empty():
 		return
 	settle()
 	if flying:
@@ -355,13 +421,18 @@ func leave_clash() -> void:
 
 ## Bị kéo đi với vận tốc cho trước, phải gọi liên tục.
 func drag(v: Vector3) -> void:
-	if _dash_t <= 0.0 and titan_t <= 0.0 and kiep.is_empty():
+	if _dash_t <= 0.0 and not giant() and kiep.is_empty():
 		_tug = v
 		_tug_t = 0.08
 
 
 func _calm_down() -> void:
+	if long != null:
+		long.leave(false, true)
+	if ho != null:
+		ho.leave(true)
 	cleanse()
+	fury_t = 0.0
 	settle()
 	awe = 0
 	_leap = false
@@ -382,6 +453,10 @@ func _calm_down() -> void:
 
 
 func _die(by: Node3D) -> void:
+	if elixir and arena.wire == null:
+		elixir = false
+		arena.ld.rebirth(self)
+		return
 	dead = true
 	_calm_down()
 	if flying:
@@ -435,10 +510,23 @@ func press(kind: StringName) -> void:
 func _try() -> void:
 	if lag_t > 0.0 or stun_t > 0.0 or not kiep.is_empty() or (bound_t > 0.0 and _buffer in [&"jump", &"dash"]):
 		return
+	if mute_t > 0.0 and slots.has(_buffer):
+		return
 	if sit and _buffer != &"thien":
 		settle()
 	var ok := false
+	if long != null:
+		if long.press(_buffer):
+			acted.emit(_buffer)
+			_buffer = &""
+		return
+	if ho != null:
+		if ho.press(_buffer):
+			acted.emit(_buffer)
+			_buffer = &""
+		return
 	match _buffer:
+		&"long": ok = _become()
 		&"thien": ok = arena.tu.tap(self)
 		&"jump": ok = _jump()
 		&"dash": ok = _dash()
@@ -461,7 +549,7 @@ func release(b: StringName) -> void:
 
 ## Nhả nút Nhảy: chạm nhẹ lúc đang bay thì đáp xuống.
 func release_jump() -> void:
-	if flying and _hold >= 0.0 and _hold < HOLD and _fly_t > 0.35:
+	if flying and long == null and _hold >= 0.0 and _hold < HOLD and _fly_t > 0.35:
 		_land()
 	_hold = -1.0
 
@@ -486,6 +574,8 @@ func _take_off() -> bool:
 
 
 func _land() -> void:
+	if long != null:
+		return                         # đang là rồng thì uy áp không kéo xuống được
 	flying = false
 	floor_snap_length = 0.35
 	hero.fly(false)
@@ -673,13 +763,15 @@ func _physics_process(dt: float) -> void:
 	if _calm > 5.0 and hp < top:
 		hp = minf(hp + (7.0 if rot_t > 0.0 else 14.0) * dt, top)
 	for k: StringName in cd:
-		cd[k] = maxf(cd[k] - dt, 0.0)
+		cd[k] = maxf(cd[k] - (dt * 0.5 if storm else dt), 0.0)
 	for k: StringName in rest:
 		rest[k] = maxf(rest[k] - dt, 0.0)
 	_aim_t = maxf(_aim_t - dt, 0.0)
 	slow_t = maxf(slow_t - dt, 0.0)
 	pin_t = maxf(pin_t - dt, 0.0)
 	swift_t = maxf(swift_t - dt, 0.0)
+	fury_t = maxf(fury_t - dt, 0.0)
+	mute_t = maxf(mute_t - dt, 0.0)
 	titan_t = maxf(titan_t - dt, 0.0)
 	blind_t = maxf(blind_t - dt, 0.0)
 	seen_t = maxf(seen_t - dt, 0.0)
@@ -728,6 +820,10 @@ func _physics_process(dt: float) -> void:
 		_push = Vector3.ZERO
 		velocity = (((kiep["base"] as Vector3) + Vector3(0, AIR, 0) - global_position) * 5.0).limit_length(5.0)
 		_fall = 0.0
+	elif long != null:
+		long.steer(dt)
+	elif ho != null:
+		ho.steer(dt)
 	elif flying:
 		_soar(dt)
 	elif _lunge_t > 0.0:
@@ -775,6 +871,8 @@ func _physics_process(dt: float) -> void:
 		yaw = atan2(_aim_dir.x, _aim_dir.z)
 	elif d.length() > 0.05:
 		yaw = atan2(d.x, d.z)
+	if beast():
+		yaw = face
 	face = lerp_angle(face, yaw, 1.0 - exp(-(20.0 if _aim_t > 0.0 else 12.0) * dt))
 	hero.rotation.y = face
 	_fall = minf(velocity.y, _fall) if not on else _fall
@@ -783,7 +881,7 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	velocity -= extra
 	_push = _push.move_toward(Vector3.ZERO, 22.0 * dt)
-	if flying and is_on_floor() and _fly_t > 0.5:
+	if flying and long == null and is_on_floor() and _fly_t > 0.5:
 		_land()
 		_was_floor = true
 		arena.puff(global_position, 8)
@@ -794,7 +892,8 @@ func _physics_process(dt: float) -> void:
 			rig.shake(clampf(-_fall * 0.02, 0.0, 0.4))
 		_fall = 0.0
 	_was_floor = is_on_floor()
-	arena.keep_inside(self)
+	if long == null:
+		arena.keep_inside(self)
 	for p: Array in _pending.duplicate():
 		p[0] -= dt
 		if p[0] <= 0.0:

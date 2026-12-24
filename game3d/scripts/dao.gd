@@ -1626,6 +1626,8 @@ func _stillness(by: Player, dir: Vector3, t: Node3D) -> void:
 			for d in inside(by, at, R, 14.0):
 				if d is Player:
 					(d as Player).freeze(0.2)
+				elif d is YeuThu:
+					(d as YeuThu).freeze(0.2)
 			for x in arena._shots:
 				var n: Node3D = x["node"]
 				if x["by"] != by and Vector2(n.position.x - at.x, n.position.z - at.z).length() < R:

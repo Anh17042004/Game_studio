@@ -4,6 +4,7 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 tint : source_color = vec3(0.88, 0.93, 0.95);
 uniform float dim = 1.0;
+uniform float near = 0.0;             // lại gần hơn mức này thì tan dần, khỏi che mặt người chơi
 uniform float thick = 0.90;
 uniform vec4 veil = vec4(0.0);
 void vertex() {
@@ -18,5 +19,5 @@ void fragment() {
 	float body = smoothstep(1.0, 0.10, length(q * vec2(1.0, 1.05)) + (n - 0.5) * 0.55);
 	ALBEDO = tint * dim * (1.02 + 0.16 * m);
 	ALBEDO = mix(ALBEDO, dot(ALBEDO, vec3(0.30, 0.55, 0.15)) * veil.rgb, veil.a);
-	ALPHA = body * (0.45 + 0.75 * m) * thick * smoothstep(1.0, 0.86, max(abs(q.x), abs(q.y)));
+	ALPHA = body * (0.45 + 0.75 * m) * thick * smoothstep(1.0, 0.86, max(abs(q.x), abs(q.y))) * (near > 0.0 ? smoothstep(near * 0.35, near * 1.6, -VERTEX.z) : 1.0);
 }

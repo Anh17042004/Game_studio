@@ -85,7 +85,8 @@ func _curve(p: Array[Vector3]) -> Curve3D:
 
 
 func _flat(dir: Vector3) -> Vector3:
-	return Vector3(dir.x, 0, dir.z).normalized()
+	var x := Vector3(dir.x, 0, dir.z)
+	return x.normalized() if x.length_squared() > 0.000001 else Vector3.FORWARD      # hai người đứng trùng chỗ
 
 
 ## Tay quỷ: cẳng tay gầy, năm ngón xòe cong như vuốt. Ngửa về phía -Z.

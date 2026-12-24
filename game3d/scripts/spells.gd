@@ -51,7 +51,39 @@ const LIST := {
 	&"van_kiem": {"name": "Vạn Kiếm Triều Tông", "he": "Tuyệt kỹ", "say": "Vạn kiếm mọc từ đất, đổ thành sông kiếm rồi trút xuống thành rừng kiếm", "icon": preload("res://ui/van_kiem.svg"), "color": Color(0.60,0.86,1.0), "cd": 30.0, "reach": 24.0, "bot": [0.0,22.0], "ult": true},
 	&"ho_phong": {"name": "Hô Phong Hoán Vũ", "he": "Tuyệt kỹ", "say": "Mưa bão trút xuống, ba vòi rồng càn quét, sét đánh", "icon": preload("res://ui/ho_phong.svg"), "color": Color(0.62,0.84,0.95), "cd": 30.0, "reach": 22.0, "bot": [0.0,20.0], "ult": true},
 	&"suc_dia": {"name": "Súc Địa Thành Thốn", "he": "Không gian", "say": "Đất co lại dưới chân, một bước hiện ra sau lưng địch", "icon": preload("res://ui/suc_dia.svg"), "color": Color(1.00,0.86,0.56), "cd": 7.0, "reach": 18.0, "bot": [4.0,17.0]},
+	&"dinh_than": {"name": "Định Thân Thuật", "he": "Bùa chú", "say": "Một lá bùa vàng dán trán, địch đứng im như tượng", "icon": preload("res://ui/dinh_than.svg"), "color": Color(1.0, 0.76, 0.32), "cd": 11.0, "reach": 20.0, "bot": [3.0, 18.0]},
+	&"hoan_vi": {"name": "Di Hình Hoán Vị", "he": "Không gian", "say": "Đổi chỗ với địch, chỗ cũ của mình nổ tung dưới chân nó", "icon": preload("res://ui/hoan_vi.svg"), "color": Color(0.60, 0.54, 1.0), "cd": 11.0, "reach": 20.0, "bot": [5.0, 20.0]},
+	&"phi_sa": {"name": "Phi Sa Tẩu Thạch", "he": "Phong", "say": "Cát bay đá chạy quét thẳng về trước, che mờ mắt địch", "icon": preload("res://ui/phi_sa.svg"), "color": Color(0.94, 0.76, 0.44), "cd": 9.0, "reach": 18.0, "bot": [2.0, 15.0]},
+	&"tam_muoi": {"name": "Tam Muội Chân Hỏa", "he": "Hỏa", "say": "Phun chân hỏa từ miệng, càng dính lâu càng cháy", "icon": preload("res://ui/tam_muoi.svg"), "color": Color(1.0, 0.50, 0.24), "cd": 8.0, "reach": 10.0, "bot": [0.0, 8.5]},
+	&"chi_dia": {"name": "Chỉ Địa Thành Cương", "he": "Kim", "say": "Chỉ tay xuống đất, đất hóa thép, gai mọc giữ chân địch", "icon": preload("res://ui/chi_dia.svg"), "color": Color(0.72, 0.80, 0.90), "cd": 9.0, "reach": 17.0, "bot": [3.0, 16.0]},
+	&"dinh_hai": {"name": "Định Hải Thần Châu", "he": "Thủy", "say": "Sáu viên thần châu lần lượt nện xuống, viên cuối nặng nhất", "icon": preload("res://ui/dinh_hai.svg"), "color": Color(0.45, 0.82, 1.0), "cd": 8.0, "reach": 20.0, "bot": [3.0, 18.0]},
+	&"khon_tien": {"name": "Khổn Tiên Thằng", "he": "Pháp bảo", "say": "Dây vàng tự tìm người, quấn chặt không cho chạy", "icon": preload("res://ui/khon_tien.svg"), "color": Color(1.0, 0.80, 0.36), "cd": 10.0, "reach": 20.0, "bot": [3.0, 17.0]},
+	&"hon_lang": {"name": "Hỗn Thiên Lăng", "he": "Pháp bảo", "say": "Lụa đỏ quét ngang rồi kéo địch về sát mình", "icon": preload("res://ui/hon_lang.svg"), "color": Color(1.0, 0.32, 0.24), "cd": 9.0, "reach": 8.0, "bot": [1.0, 7.5]},
+	&"tram_tien": {"name": "Trảm Tiên Phi Đao", "he": "Pháp bảo", "say": "Hồ lô mở miệng, bạch quang chém cổ; địch yếu máu đau thêm một nửa", "icon": preload("res://ui/tram_tien.svg"), "color": Color(0.88, 0.95, 1.0), "cd": 10.0, "reach": 24.0, "bot": [3.0, 22.0]},
+	&"loi_duc": {"name": "Lôi Dực", "he": "Lôi", "say": "Mọc cánh sét lao xuyên địch, chạy nhanh thêm bốn giây", "icon": preload("res://ui/loi_duc.svg"), "color": Color(0.62, 0.72, 1.0), "cd": 9.0, "reach": 14.0, "bot": [3.0, 13.0]},
+	&"nhien_huyet": {"name": "Nhiên Huyết Quyết", "he": "Huyết", "say": "Đốt một phần máu mình: chấn văng địch, sáu giây đánh đau hơn", "icon": preload("res://ui/nhien_huyet.svg"), "color": Color(1.0, 0.24, 0.18), "cd": 12.0, "reach": 4.5, "bot": [0.0, 4.0]},
+	&"nguyen_than": {"name": "Nguyên Thần Xuất Khiếu", "he": "Hồn", "say": "Nguyên thần rời xác bay tới đánh ba chưởng rồi mang sinh khí về", "icon": preload("res://ui/nguyen_than.svg"), "color": Color(1.0, 0.82, 0.44), "cd": 11.0, "reach": 22.0, "bot": [4.0, 20.0]},
 	&"van_tinh": {"name": "Vạn Tinh Triều Bái", "he": "Tuyệt kỹ", "say": "Giữ nút 1, 3 hoặc 5 giây rồi thả: vạn sao hội tụ, hai giây sau cột sáng giáng", "icon": preload("res://ui/van_tinh.svg"), "color": Color(0.56,0.78,1.0), "cd": 34.0, "reach": 24.0, "bot": [6.0,22.0], "ult": true},
+	&"diet_chi": {"name": "Diệt Thế Nhất Chỉ", "he": "Tuyệt kỹ", "say": "Ngón tay khổng lồ chọc thủng tầng mây, ấn xuống rồi xoáy nghiền", "icon": preload("res://ui/diet_chi.svg"), "color": Color(0.74, 0.42, 1.0), "cd": 26.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"ngu_chi": {"name": "Ngũ Chỉ Sơn", "he": "Tuyệt kỹ", "say": "Năm ngọn núi trồi lên như bàn tay, khép lại giam địch dưới đạo bùa trấn", "icon": preload("res://ui/ngu_chi.svg"), "color": Color(1.0, 0.74, 0.34), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"tu_tuyet": {"name": "Tứ Tuyệt Kiếm Trận", "he": "Tuyệt kỹ", "say": "Bốn cự kiếm trấn bốn cửa, kiếm khí quét ngang dọc trong trận", "icon": preload("res://ui/tu_tuyet.svg"), "color": Color(1.0, 0.46, 0.40), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"am_duong": {"name": "Thái Cực Đồ", "he": "Tuyệt kỹ", "say": "Đồ âm dương trải dưới chân: chiêu địch bay vào thì tan, ai đứng trong bị cuốn và mài mòn", "icon": preload("res://ui/am_duong.svg"), "color": Color(0.92, 0.90, 0.80), "cd": 26.0, "reach": 10.0, "bot": [0.0, 8.0], "ult": true},
+	&"bich_hai": {"name": "Bích Hải Minh Nguyệt", "he": "Tuyệt kỹ", "say": "Sân hóa biển đêm, trăng mọc, ba lớp sóng dâng quét về trước", "icon": preload("res://ui/bich_hai.svg"), "color": Color(0.46, 0.84, 1.0), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"kim_giao": {"name": "Kim Giao Tiễn", "he": "Tuyệt kỹ", "say": "Hai giao long vàng quấn thành cặp kéo, sập lại cắt ngang cả sân", "icon": preload("res://ui/kim_giao.svg"), "color": Color(1.0, 0.78, 0.36), "cd": 26.0, "reach": 28.0, "bot": [0.0, 26.0], "ult": true},
+	&"hoang_ha": {"name": "Cửu Khúc Hoàng Hà", "he": "Tuyệt kỹ", "say": "Sông vàng từ trời đổ xuống, uốn chín khúc giam địch rồi cùng dâng", "icon": preload("res://ui/hoang_ha.svg"), "color": Color(1.0, 0.74, 0.38), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"that_tien": {"name": "Đinh Đầu Thất Tiễn", "he": "Tuyệt kỹ", "say": "Hư ảnh địch hiện khổng lồ, bảy mũi tên nguyền lần lượt ghim vào ảnh", "icon": preload("res://ui/that_tien.svg"), "color": Color(1.0, 0.28, 0.24), "cd": 26.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"tat_dau": {"name": "Tát Đậu Thành Binh", "he": "Tuyệt kỹ", "say": "Vãi nắm đậu vàng mọc thành sáu lính một tướng đi chém địch", "icon": preload("res://ui/tat_dau.svg"), "color": Color(1.0, 0.82, 0.42), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"cuu_long": {"name": "Cửu Long Lạp Cung", "he": "Tuyệt kỹ", "say": "Chín rồng kéo cung điện trời ngang qua chiến trường, xích đứt thì cả tòa cung rơi xuống", "icon": preload("res://ui/cuu_long.svg"), "color": Color(1.0, 0.80, 0.42), "cd": 30.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"cuu_trung": {"name": "Thiên Khuynh Cửu Trùng", "he": "Tuyệt kỹ", "say": "Trời nghiêng, chín tầng trời lần lượt sập xuống chồng thành tháp, tầng thứ chín nện thì nổ tung", "icon": preload("res://ui/cuu_trung.svg"), "color": Color(0.62, 0.84, 1.0), "cd": 29.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"toai_kinh": {"name": "Thương Khung Toái Kính", "he": "Tuyệt kỹ", "say": "Bầu trời nứt vỡ như gương, mảnh trời rơi như mưa, để lại vết rách không gian quăng người chạm vào đi chỗ khác", "icon": preload("res://ui/toai_kinh.svg"), "color": Color(0.74, 0.92, 1.0), "cd": 29.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"chuc_long": {"name": "Chúc Long Khai Mục", "he": "Tuyệt kỹ", "say": "Rồng đỏ quấn kín trời: mở mắt thì sáng lòa đốt người, nhắm mắt thì đêm đen. Quay lưng hoặc núp dưới mái thì không bị đốt", "icon": preload("res://ui/chuc_long.svg"), "color": Color(1.0, 0.46, 0.24), "cd": 30.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"cot_son": {"name": "Cốt Sơn Huyết Táng", "he": "Tuyệt kỹ", "say": "Xương sườn cự thú trồi lên khép thành lồng, gai xương đâm từng đợt rồi cả lồng siết lại. Lướt thì lọt qua kẽ xương", "icon": preload("res://ui/cot_son.svg"), "color": Color(1.0, 0.40, 0.34), "cd": 28.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"nguyen_tu": {"name": "Nguyên Từ Sơn", "he": "Tuyệt kỹ", "say": "Núi quặng từ treo giữa trời, kéo người đang bay rơi xuống rồi nện", "icon": preload("res://ui/nguyen_tu.svg"), "color": Color(0.78, 0.68, 1.0), "cd": 26.0, "reach": 24.0, "bot": [0.0, 22.0], "ult": true},
+	&"than_ngoai": {"name": "Thân Ngoại Hóa Thân", "he": "Tuyệt kỹ", "say": "Tám hóa thân vây chém xuyên tâm, rồi nhập làm một pháp thân khổng lồ bổ xuống", "icon": preload("res://ui/than_ngoai.svg"), "color": Color(0.66, 0.90, 1.0), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"kim_dau": {"name": "Hỗn Nguyên Kim Đấu", "he": "Tuyệt kỹ", "say": "Chậu vàng úp xuống nhốt địch, khóa chiêu ba giây rưỡi rồi lật lên nổ", "icon": preload("res://ui/kim_dau.svg"), "color": Color(1.0, 0.80, 0.40), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"tam_dau": {"name": "Tam Đầu Lục Tí", "he": "Tuyệt kỹ", "say": "Pháp tướng ba đầu sáu tay theo sau chín giây, mình chém một nó chém ba", "icon": preload("res://ui/tam_dau.svg"), "color": Color(1.0, 0.76, 0.36), "cd": 26.0, "reach": 9.0, "bot": [0.0, 7.0], "ult": true},
+	&"kiem_ti": {"name": "Kiếm Ti Thiên La", "he": "Tuyệt kỹ", "say": "Mười hai phi kiếm giăng tơ thành lồng trời rồi siết vào giữa", "icon": preload("res://ui/kiem_ti.svg"), "color": Color(0.60, 0.86, 1.0), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
+	&"tuy_tien": {"name": "Túy Tiên Chú", "he": "Tuyệt kỹ", "say": "Đổi một phần máu: hồ lô khổng lồ đổ rượu tiên, bén lửa cháy cả sân", "icon": preload("res://ui/tuy_tien.svg"), "color": Color(1.0, 0.68, 0.34), "cd": 26.0, "reach": 24.0, "bot": [0.0, 20.0], "ult": true},
 	# hợp kỹ: không có trong bảng chọn, chỉ hiện ra khi tung liền hai tuyệt kỹ thành cặp (xem HopKy)
 	&"long_phung": {"name": "Long Phượng Trình Tường", "he": "Hợp kỹ", "say": "Rồng phượng quấn nhau lao xuống", "icon": preload("res://ui/phuong_hoang.svg"), "color": Color(1.0, 0.84, 0.46), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
 	&"thao_thiet": {"name": "Thao Thiết Thôn Thiên", "he": "Tuyệt kỹ", "say": "Hung thú thò đầu từ trời, hút tất cả vào miệng, nhai rồi phun xuống", "icon": preload("res://ui/thao_thiet.svg"), "color": Color(1.0, 0.55, 0.24), "cd": 32.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
@@ -72,7 +104,7 @@ const LIST := {
 	&"nhat_thuc": {"name": "Nhật Nguyệt Vô Quang", "he": "Hợp kỹ", "say": "Trăng máu nuốt mặt trời, vành nhật thực giáng xuống", "icon": preload("res://ui/huyet_nguyet.svg"), "color": Color(1.0, 0.42, 0.28), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
 	&"loi_bao": {"name": "Lôi Phong Diệt Thế", "he": "Hợp kỹ", "say": "Bão và thiên kiếp nhập thành lốc sét", "icon": preload("res://ui/loi_kiep.svg"), "color": Color(0.78, 0.66, 1.0), "cd": 30.0, "reach": 22.0, "bot": [0.0, 20.0], "ult": true},
 }
-const ORDER: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"pha_hieu", &"kim_lien", &"minh_vuong", &"quy_trao", &"anh_phan", &"phe_hon", &"loi_chi", &"tieu_lien", &"khoi_loi", &"suc_dia", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap", &"bach_ho", &"huyen_vu", &"con_bang", &"van_quy", &"vinh_da", &"huyet_nguyet", &"thien_nhan", &"dai_nhat", &"lien_dai", &"son_ha", &"lo_dinh", &"loi_kiep", &"hoa_lien", &"quang_am", &"tinh_ha", &"hoang_tuyen", &"phap_thien", &"tu_ly", &"ho_phong", &"van_kiem", &"tam_ton", &"kiem_loi", &"khai_thien", &"luan_hoi", &"tam_the", &"phien_thien", &"van_tinh", &"thao_thiet"]
+const ORDER: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"pha_hieu", &"kim_lien", &"minh_vuong", &"quy_trao", &"anh_phan", &"phe_hon", &"loi_chi", &"tieu_lien", &"khoi_loi", &"suc_dia", &"dinh_than", &"hoan_vi", &"phi_sa", &"tam_muoi", &"chi_dia", &"dinh_hai", &"khon_tien", &"hon_lang", &"tram_tien", &"loi_duc", &"nhien_huyet", &"nguyen_than", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap", &"bach_ho", &"huyen_vu", &"con_bang", &"van_quy", &"vinh_da", &"huyet_nguyet", &"thien_nhan", &"dai_nhat", &"lien_dai", &"son_ha", &"lo_dinh", &"loi_kiep", &"hoa_lien", &"quang_am", &"tinh_ha", &"hoang_tuyen", &"phap_thien", &"tu_ly", &"ho_phong", &"van_kiem", &"tam_ton", &"kiem_loi", &"khai_thien", &"luan_hoi", &"tam_the", &"phien_thien", &"van_tinh", &"thao_thiet", &"diet_chi", &"ngu_chi", &"tu_tuyet", &"am_duong", &"bich_hai", &"kim_giao", &"hoang_ha", &"that_tien", &"tat_dau", &"nguyen_tu", &"cuu_long", &"cuu_trung", &"toai_kinh", &"chuc_long", &"cot_son", &"than_ngoai", &"kim_dau", &"tam_dau", &"kiem_ti", &"tuy_tien"]
 const JADES: Array[StringName] = [&"kim", &"moc", &"thuy", &"hoa", &"tho", &"cu_chuong", &"thien_kiem", &"thanh_long", &"phuong_hoang", &"cuu_u", &"kim_than", &"bao_thap"]
 const POOL := 5.0                  # bán kính xoáy nước
 const BELL := 6.0                  # bán kính tiếng chuông
@@ -82,6 +114,11 @@ var arena: Arena
 var ults := Ults.new()
 var dao := Dao.new()
 var phap := Phap.new()
+var phap_b := PhapB.new()
+var tuyet_b := TuyetB.new()
+var tuyet_c := TuyetC.new()
+var tuyet_d := TuyetD.new()
+var tuyet_e := TuyetE.new()
 var than := ThanThong.new()
 var quyet := KiemQuyet.new()
 var tinh := VanTinh.new()
@@ -146,6 +183,7 @@ func _ready() -> void:
 	dao.setup(self)
 	phap.setup(self)
 	than.setup(self)
+	phap_b.setup(self)
 	quyet.setup(self)
 	tinh.setup(self)
 	hop.setup(self)
@@ -155,6 +193,10 @@ func _ready() -> void:
 	hop_b.setup(self)
 	hop_c.setup(self)
 	hop_d.setup(self)
+	tuyet_b.setup(self)
+	tuyet_c.setup(self)
+	tuyet_d.setup(self)
+	tuyet_e.setup(self)
 	clash.setup(self)
 	var q := QuadMesh.new()
 	q.material = _mats["khi"]
@@ -456,6 +498,11 @@ func cast(id: StringName, by: Player, dir: Vector3, t: Node3D) -> void:
 			ults.cast(id, by, dir, t)
 			dao.cast(id, by, dir, t)
 			phap.cast(id, by, dir, t)
+			phap_b.cast(id, by, dir, t)
+			tuyet_b.cast(id, by, dir, t)
+			tuyet_c.cast(id, by, dir, t)
+			tuyet_d.cast(id, by, dir, t)
+			tuyet_e.cast(id, by, dir, t)
 			than.cast(id, by, dir, t)
 			quyet.cast(id, by, dir, t)
 			tinh.cast(id, by, dir, t)
@@ -628,7 +675,7 @@ func _danger(s: Dictionary, at: Vector3, dir: Vector3, speed: float, r: float) -
 
 ## Bảng cân sát thương: nhân vào mọi đòn của chiêu, muốn mạnh hay nhẹ chỉ sửa một chỗ này.
 ## Mốc: người đứng yên giữa tuyệt kỹ mất chừng 110 đến 140 máu trên 300, chiêu thường 35 đến 60.
-const TUNE := {&"thao_thiet": 0.78, &"quang_am": 1.45, &"huyen_vu": 1.45, &"tu_ly": 1.2, &"kim_than": 1.35, &"cuu_u": 1.2, &"vinh_da": 1.2, &"huyet_nguyet": 1.2, &"con_bang": 1.1, &"cu_chuong": 1.15, &"thien_kiem": 1.15, &"thanh_long": 1.35, &"tam_the": 1.1, &"khai_thien": 1.1, &"luan_hoi": 1.1, &"kiem_loi": 1.2, &"van_quy": 1.35, &"ho_phong": 0.95, &"lo_dinh": 0.9, &"loi_kiep": 0.9, &"son_ha": 0.88, &"dai_nhat": 0.9, &"van_kiem": 0.82, &"tinh_ha": 0.58,
+const TUNE := {&"cuu_long": 1.15, &"cuu_trung": 1.12, &"phap_thien": 0.96, &"thao_thiet": 0.78, &"quang_am": 1.45, &"huyen_vu": 1.45, &"tu_ly": 1.2, &"kim_than": 1.35, &"cuu_u": 1.2, &"vinh_da": 1.2, &"huyet_nguyet": 1.2, &"con_bang": 1.1, &"cu_chuong": 1.15, &"thien_kiem": 1.15, &"thanh_long": 1.35, &"tam_the": 1.1, &"khai_thien": 1.1, &"luan_hoi": 1.1, &"kiem_loi": 1.2, &"van_quy": 1.35, &"ho_phong": 0.95, &"lo_dinh": 0.9, &"loi_kiep": 0.9, &"son_ha": 0.88, &"dai_nhat": 0.9, &"van_kiem": 0.82, &"tinh_ha": 0.58,
 	&"tho": 1.35, &"khoi_loi": 1.5, &"quy_trao": 1.1, &"pha_hieu": 1.2, &"suc_dia": 1.2, &"anh_phan": 1.15, &"loi_chi": 1.2, &"phe_hon": 1.1, &"tieu_lien": 0.85, &"kim": 0.9}
 var _touch := {}                   # ai vừa trúng chiêu nào, lúc nào
 var landed := {}                   # [người, chiêu] -> lần trúng địch gần nhất, để biết hợp kỹ còn kịp không
@@ -1218,7 +1265,7 @@ const SKY := 17.0
 
 
 ## Từ lúc tung tới lúc giáng của từng tuyệt kỹ: mục tiêu bị khóa và chậm chân trong chừng ấy giây.
-const WINDUP := {&"dinh_lien": 1.3, &"luc_hoang": 1.5, &"nhan_nguc": 1.3, &"toa_lien": 2.6, &"tay_sao": 2.0, &"pha_mon": 1.6, &"do_hai": 2.4, &"ho_huyen": 1.8, &"son_an": 2.6, &"van_co": 1.7, &"quy_trieu": 2.6, &"hop_chuong": 2.6, &"cu_than": 2.6, &"quy_khu": 2.4, &"thao_thiet": 1.5, &"nhat_thuc": 2.4, &"long_phung": 2.5, &"loi_bao": 1.4, &"cuu_u": 1.1, &"kim_than": 1.4, &"bao_thap": 1.1, &"phuong_hoang": 2.4, &"con_bang": 2.4, &"dai_nhat": 1.1, &"son_ha": 1.2, &"thien_nhan": 1.1, &"huyen_vu": 2.4, &"tu_ly": 1.4, &"hoa_lien": 1.9, &"ho_phong": 1.1, &"van_kiem": 2.0, &"cu_chuong": 1.1, &"loi_kiep": 1.1, &"khai_thien": 2.0, &"van_quy": 1.8, &"thanh_long": 2.4, &"quang_am": 1.15, &"kiem_loi": 1.4, &"thien_kiem": 1.1, &"bach_ho": 2.4, &"huyet_nguyet": 1.5, &"luan_hoi": 1.8, &"vinh_da": 1.1, &"hoang_tuyen": 1.0, &"lo_dinh": 1.1, &"tinh_ha": 1.1, &"phien_thien": 1.6, &"tam_the": 1.3, &"tam_ton": 1.4}
+const WINDUP := {&"cot_son": 1.5, &"chuc_long": 3.6, &"toai_kinh": 2.7, &"cuu_trung": 3.1, &"cuu_long": 2.7, &"than_ngoai": 2.4, &"kim_dau": 1.6, &"tam_dau": 0.6, &"kiem_ti": 1.5, &"tuy_tien": 1.9, &"kim_giao": 1.7, &"hoang_ha": 1.6, &"that_tien": 2.4, &"tat_dau": 1.0, &"nguyen_tu": 2.4, &"diet_chi": 1.5, &"ngu_chi": 2.2, &"tu_tuyet": 1.7, &"bich_hai": 1.3, &"dinh_lien": 1.3, &"luc_hoang": 1.5, &"nhan_nguc": 1.3, &"toa_lien": 2.6, &"tay_sao": 2.0, &"pha_mon": 1.6, &"do_hai": 2.4, &"ho_huyen": 1.8, &"son_an": 2.6, &"van_co": 1.7, &"quy_trieu": 2.6, &"hop_chuong": 2.6, &"cu_than": 2.6, &"quy_khu": 2.4, &"thao_thiet": 1.5, &"nhat_thuc": 2.4, &"long_phung": 2.5, &"loi_bao": 1.4, &"cuu_u": 1.1, &"kim_than": 1.4, &"bao_thap": 1.1, &"phuong_hoang": 2.4, &"con_bang": 2.4, &"dai_nhat": 1.1, &"son_ha": 1.2, &"thien_nhan": 1.1, &"huyen_vu": 2.4, &"tu_ly": 1.4, &"hoa_lien": 1.9, &"ho_phong": 1.1, &"van_kiem": 2.0, &"cu_chuong": 1.1, &"loi_kiep": 1.1, &"khai_thien": 2.0, &"van_quy": 1.8, &"thanh_long": 2.4, &"quang_am": 1.15, &"kiem_loi": 1.4, &"thien_kiem": 1.1, &"bach_ho": 2.4, &"huyet_nguyet": 1.5, &"luan_hoi": 1.8, &"vinh_da": 1.1, &"hoang_tuyen": 1.0, &"lo_dinh": 1.1, &"tinh_ha": 1.1, &"phien_thien": 1.6, &"tam_the": 1.3, &"tam_ton": 1.4}
 var aid := true                    # tắt để đo tỉ lệ trúng khi không có khóa mục tiêu
 var lock := {}                     # mục tiêu người chơi đang khóa, để vẽ khung ngắm
 

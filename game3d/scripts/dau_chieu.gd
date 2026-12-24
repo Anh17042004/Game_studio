@@ -116,7 +116,7 @@ func _rival(by: Player, to: Node3D) -> Player:
 
 func _fit(p: Player) -> bool:
 	var giant: bool = _seen.has(p.get_instance_id()) and _seen[p.get_instance_id()]["id"] == &"phap_thien"      # vừa hóa thân cũng là đang tung chiêu
-	return p.alive() and p.kiep.is_empty() and not p.locked(&"skill3") and (p.titan_t <= 0.0 or giant) and p.lag_t <= 0.0 and p.hero.visible
+	return p.alive() and p.kiep.is_empty() and not p.locked(&"skill3") and (p.titan_t <= 0.0 or giant) and p.lag_t <= 0.0 and p.hero.visible and not p.beast()
 
 
 ## Bot bị nhắm mà cầm chiêu lớn thì đáp trả.

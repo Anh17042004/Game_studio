@@ -80,7 +80,7 @@ func rules() -> void:
 	# khách thắng
 	ok(await fight(), "trận ba"); pa.hurt(999.0, Vector3.FORWARD, A.duel.rival); await fr(60); ok(A.duel.outcome == -1 and B.duel.outcome == 1, "khách thắng, chủ phòng thua")
 	# bỏ cuộc
-	ok(await fight(), "trận bốn"); B.hud.toggle_match(); await fr(20); ok(A.duel.outcome == 1 and not B.duel.running and B.arena.targets.size() == B.arena.dummies.size(), "thoát giữa trận là thua, về bãi tập: " + A.duel.result)
+	ok(await fight(), "trận bốn"); B.hud.toggle_match(); await fr(20); ok(A.duel.outcome == 1 and not B.duel.running and B.arena.targets.size() == B.arena.dummies.size() + 1, "thoát giữa trận là thua, về bãi tập: " + A.duel.result)
 	ok(A.net.linked() and B.net.linked(), "vẫn ở chung phòng"); ok(A.arena.wire == null or A.duel.solo, "dây nối gọn")
 	# mất mạng
 	ok(await fight(), "trận năm"); B.net.leave(); await fr(30); ok(A.duel.outcome == 1 and A.duel.result != "" and A.net.state == Mang.OFF, "đối thủ rời mạng thì thắng: " + A.duel.result)

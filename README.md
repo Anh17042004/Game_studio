@@ -2,7 +2,7 @@
 
 Game sinh tồn tiên hiệp 3D góc nhìn sau lưng, làm bằng Godot 4.8. Người chơi nhặt pháp bảo, ghép chiêu, triệu hồi thần thú và đấu với bot. Chơi offline với bot, hoặc đấu tay đôi với bạn chung wifi. Hướng tới Android.
 
-Hiện có sân tập 3D với các chiêu thức, tuyệt kỹ và bot. Trận với bot có tu luyện: từ Luyện Khí lên Trúc Cơ, Kim Đan, Nguyên Anh. Nhặt pháp bảo và vòng bo chưa làm trong bản 3D.
+Hiện có sân tập 3D với các chiêu thức, tuyệt kỹ và bot. Có 27 chiêu thường và 55 tuyệt kỹ. Trận với bot có tu luyện từ Luyện Khí lên Nguyên Anh, năm vùng đất, báu vật, vòng Kiếp Khí khép dần và Cổng Truyền Tống. Mở game rồi bấm H để xem cẩm nang.
 
 ## Chạy game trên Windows
 
@@ -35,6 +35,11 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Nhảy, bấm lần nữa trên không để ngự kiếm | Phím Cách |
 | Ngồi thiền; tu vi đầy thì độ kiếp lên cảnh giới mới. Ở bãi tập: xem thử độ kiếp | F |
 | Mở bảng chọn chiêu, cả khi đang trong trận | Tab |
+| Cẩm nang: cách chơi, các vùng đất, nút bấm | H |
+| Bản đồ | M |
+| Động Phủ: đổi linh thạch lấy đan phù, cơ duyên, màu áo (ngoài trận) | O |
+| Hóa hình Thanh Long hoặc Bạch Hổ: ở cảnh giới Nguyên Anh, hoặc ở bãi tập | G |
+| Đổi hình sẽ hóa: rồng hay hổ | V |
 | Đổi qua lại giữa hai bộ chiêu | X |
 | Hợp kỹ | Tung R, bấm X, tung R lần nữa trong 6 giây. Hiện có 17 cặp, xem bảng trong thiet_ke/NGU_HANH_VA_CHIEU_THUC.md mục Hợp kỹ |
 | Đấu chiêu | Khi địch tung tuyệt kỹ hay hợp kỹ vào mình, bấm R trong khoảng 1,8 giây lúc hiện chữ Đối chiêu (chiêu nào cũng được), rồi bấm chuột trái liên tục |
@@ -60,6 +65,17 @@ Tu vi có từ: linh châu xanh trên đất, ngồi thiền (ở ba cột sáng
 Bí cảnh nổi trên biển mây. Tiên Sơn Phù Đảo ở phía bắc: từ Trúc Cơ thì ngự kiếm bay thẳng lên, còn Luyện Khí thì ra mép đông bắc, nhảy mười ba bậc đá nổi rồi qua cầu đá. Rơi xuống mây thì được nâng về mép và mất 12% máu, không chết.
 
 Lần mở đầu tiên có màn hình chờ khá lâu: game chạy thử trước mọi chiêu để lúc chơi không bị khựng. Mức đồ họa đã chọn được nhớ cho lần sau. Ở mức Thấp và Vừa, game tự giảm độ nét cảnh 3D khi máy đuối.
+
+## Các vùng đất trong trận với bot
+
+| Vùng | Hướng | Báu vật |
+|---|---|---|
+| Kiếm Trủng | Tây | Đứng 5 giây trên đàn kiếm: Bổn Mệnh Phi Kiếm |
+| Huyết Trì | Đông | Đứng 4 giây trên tế đàn: Huyết Phách Châu, đánh trúng là hút máu |
+| Cổ Dược Viên | Nam | Hái ba gốc linh dược, luyện Hoàn Hồn Đan ở đan lô, cứu mạng một lần |
+| Tiên Sơn | Bắc | Hạ Hắc Diệm Hổ, mở Bí Tàng lấy Hổ Phách Lệnh |
+
+Kiếp Khí khép dần năm đợt, đứng ngoài thì mất máu. Muốn mang linh thạch về Động Phủ thì thắng trận, hoặc đứng 6 giây trong Cổng Truyền Tống khi cổng mở. Đấu với bạn qua wifi không có những thứ này.
 
 ## Đóng gói cho Android
 
