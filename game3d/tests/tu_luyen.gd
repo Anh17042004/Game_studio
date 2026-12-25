@@ -38,7 +38,11 @@ func rules(m: Node3D) -> void:
 	p.tu = TuLuyen.NEED[1]; p.hp = p.top; p.press(&"thien"); await fr(80); var had := p.hp; p.hurt(70.0, Vector3.FORWARD, b); await fr(5); ok(p.kiep.is_empty() and p.realm == 1 and absf(p.tu - TuLuyen.NEED[1] * 0.6) < 4.0 and p.stun_t > 0.0, "bị đánh nặng thì thất bại, tu vi còn %d, máu %d -> %d" % [p.tu, had, p.hp]); await fr(120)
 	p.tu = TuLuyen.NEED[1]; p.hp = 30.0; p.press(&"thien"); await fr(300); ok(p.realm == 2 and not p.dead, "máu ít vẫn không chết vì sét, lên Kim Đan, máu %d" % p.hp); await fr(40)
 	p.cd[&"skill3"] = 0.0; p.press(&"skill3"); await fr(5); ok(p.cd[&"skill3"] > 0.0, "Kim Đan dùng được tuyệt kỹ"); await fr(360)
-	b.set_physics_process(true); b.set_process(true); b._rest_t = 99.0; b.stun_t = 0.0; b.velocity = Vector3.ZERO; b.global_position = p.global_position + Vector3(4, 0.2, 0); await fr(30); ok(b.awe == 2, "kém hai bậc thì bị uy áp"); b.set_physics_process(false)
+	b.set_physics_process(true); b.set_process(true); b._rest_t = 99.0; b.stun_t = 0.0; b.velocity = Vector3.ZERO; b.global_position = p.global_position + Vector3(4, 0.2, 0)
+	for i in 30:                             # bot có thể lướt ra xa trước khi hết nửa giây
+		await fr(1)
+		if b.awe == 2: break
+	ok(b.awe == 2, "kém hai bậc thì bị uy áp (mức %d, cách %.1f, bậc %d và %d, sống %s, đất %s)" % [b.awe, b.global_position.distance_to(p.global_position), p.realm, b.realm, b.alive(), b.global_position]); b.set_physics_process(false)
 	b.tu = 30.0; p.tu = 0.0; b._firm = 0.0; b.hurt(9999.0, Vector3.FORWARD, p); await fr(3); ok(p.tu > 26.0, "hạ người đoạt tu vi: %.1f" % p.tu)
 	d.stop(); await fr(5); ok(p.realm == -1 and p.top == 300.0 and not tl._bank.visible and p.look == 0, "ra trận trở lại như thường")
 	d.start(); await fr(200); p.tu = TuLuyen.NEED[0]; p.press(&"thien"); await fr(50); p.hurt(9999.0, Vector3.FORWARD, null); await fr(5); ok(p.dead and p.kiep.is_empty(), "gục giữa lúc độ kiếp"); d.start(); await fr(5); ok(not p.dead and p.hp == 240.0 and p.realm == 0, "vào trận mới lại từ Luyện Khí"); d.stop(); await fr(5)

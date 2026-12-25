@@ -740,6 +740,11 @@ func lure(b: Bot, far: float) -> Vector3:
 	var out := arena.lt.lure(b)
 	if out != Vector3.INF and far > 7.0:
 		return out
+	var deep := arena.tg.lure(b, far)
+	if deep == Vector3.INF:
+		deep = arena.dong.lure(b, far)
+	if deep != Vector3.INF:
+		return deep
 	var hoard := arena.bt.lure(b, far)
 	if hoard != Vector3.INF:
 		return hoard

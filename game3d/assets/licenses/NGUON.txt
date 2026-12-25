@@ -43,3 +43,8 @@ Thân tùng cổ, phong Nhật, liễu rủ (assets/env/cay: co_tung.res, phong.
   "Japanese Maple Tree" của OliverMatheGames, https://sketchfab.com/3d-models/b6eb627413ed40fdb8b0a1e1c9038fa9 (rút nhẹ, bỏ mâm rễ)
   "Willow" của evolveduk, https://sketchfab.com/3d-models/422de2372f3d46dfb314a0cd5da512fe (rút nhẹ)
   Lá của ba mẫu không dùng, chỉ lấy chỗ mọc; ảnh lá assets/env/tex/cay_ve.png tự vẽ bằng tools/ve_la.js.
+
+Đèn đá, sư tử đá, đỉnh đồng (assets/env/tac), rút nhẹ bằng tools/tac_da.gd, tải 25/12/2026 qua Objaverse. Ảnh chỉ giữ đậm nhạt, màu do shader tac pha:
+  "Japanese Toro" của André Bernardo, https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb. CC-BY 4.0, BẮT BUỘC ghi tên tác giả
+  "stone_chinese_lion_small" của Game industry veteran, https://sketchfab.com/3d-models/4517f1db90604deba67052c934116206. CC-BY 4.0, BẮT BUỘC ghi tên tác giả
+  "Ding food vessel, 12th C BCE" của Minneapolis Institute of Art, https://sketchfab.com/3d-models/c3fbe533144e41feb66876ede6118c1d. CC0

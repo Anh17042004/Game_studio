@@ -60,6 +60,8 @@ Mỗi bài một dòng. Đây là nơi ghi **đầu tiên**; khi một bài đ�
 | Bot bị kéo về chỗ cũ rất xa | Quy tắc gỡ kẹt không biết bot vừa bị dịch chuyển | Quy tắc cứu hộ phải có giới hạn khoảng cách | A | Thể loại | Experimenting |
 | Ghi đè mất màn hình chờ | Tạo tệp trùng tên, không kiểm tra | Xem tên đã có chưa trước khi ghi; sao lưu khi chưa commit | A | Chung | Validated |
 | Nhạc nền chỉ phát một lượt | Hiểu sai giá trị lặp trong tệp nhập | Kiểm tra âm thanh quá độ dài một lượt | A | Godot | Validated |
+| Chụp ảnh thử treo vĩnh viễn ở vài góc máy, mã không lỗi | Máy vẽ phần mềm (Mesa llvmpipe) tự khóa luồng: tiến trình ngủ, không tốn CPU, đổi góc hoặc đặt `LP_NUM_THREADS=4` thì có khi qua | Luôn bọc `timeout -k`; nhìn trạng thái luồng trước khi nghi shader; đổi góc chụp chút ít rồi đi tiếp | B | Godot trên Linux không có GPU | Experimenting |
+| Thêm bot vào nơi vốn viết cho một người chơi, luật cũ gãy ngầm (thú canh hồi sinh, hang bị cất khi còn người) | Một biến "khách" gánh cả việc của người lẫn trạng thái của nơi đó | Tách "ai đang ở trong" khỏi "nơi này đang mở hay đóng"; thử cả ba thứ tự: người trước, bot trước, một bên chết giữa chừng | A | Chung | Validated |
 
 ## Kiến thức nhận từ ngoài nhưng thực tế không theo được
 

@@ -643,15 +643,20 @@ func _hut() -> void:
 	var r := TienCanh.Khoi.new()
 	var y := top(HUT.x, HUT.y)
 	var o := Transform3D(Basis(Vector3.UP, atan2(C.x - HUT.x, C.y - HUT.y)), Vector3(HUT.x, y, HUT.y))
-	k.box(o * Transform3D(Basis.IDENTITY, Vector3(0, 0.12, 0)), Vector3(6.2, 0.5, 5.2), TienCanh.WHITE * Color(0.85, 0.90, 0.84, 1.0))
+	k.plinth(o * Transform3D(Basis.IDENTITY, Vector3(0, -0.45, 0)), 6.3, 5.3, 0.82)
 	t._solid(_brick(Vector3(6.2, 0.5, 5.2)), o * Transform3D(Basis.IDENTITY, Vector3(0, 0.12, 0)))
 	for x: float in [-2.5, 2.5]:
 		for z: float in [-2.0, 2.0]:
 			k.cyl(o * Transform3D(Basis.IDENTITY, Vector3(x, 0.3, z)), 0.20, 0.17, 3.5, 10, TienCanh.RED)
-			k.cyl(o * Transform3D(Basis.IDENTITY, Vector3(x, 0.3, z)), 0.34, 0.26, 0.3, 10, TienCanh.WHITE)
+			k.lathe(o * Transform3D(Basis.IDENTITY, Vector3(x, 0.36, z)), [[0.0, 0.32], [0.08, 0.36], [0.20, 0.27], [0.25, 0.20]], 12, TienCanh.WHITE)
+			k.bracket(o * Transform3D(Basis(Vector3.UP, 0.0 if z > 0.0 else PI).scaled(Vector3.ONE * 0.62), Vector3(x, 3.76, z)), false, 2)
+			if z > 0.0:
+				k.lantern(o * Transform3D(Basis.IDENTITY, Vector3(x * 0.72, 3.46, z)), 0.72)
 			t._solid(_brick(Vector3(0.4, 3.6, 0.4)), o * Transform3D(Basis.IDENTITY, Vector3(x, 1.9, z)))
 	for z: float in [-2.0, 2.0]:
 		k.box(o * Transform3D(Basis.IDENTITY, Vector3(0, 3.62, z)), Vector3(5.6, 0.34, 0.26), TienCanh.PAINT)
+	for i in 3:                            # đấu củng giữa xà trước
+		k.bracket(o * Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3((i - 1) * 1.25, 3.76, 2.0)), false, 2)
 	for x: float in [-2.5, 2.5]:
 		k.box(o * Transform3D(Basis.IDENTITY, Vector3(x, 3.62, 0)), Vector3(0.26, 0.34, 4.6), TienCanh.PAINT)
 	k.box(o * Transform3D(Basis.IDENTITY, Vector3(0, 1.7, -2.0)), Vector3(4.6, 2.9, 0.12), TienCanh.DARK)
@@ -665,8 +670,9 @@ func _hut() -> void:
 			k.cyl(at.translated_local(Vector3(0, 0.22, 0)), g, g * 0.45, 0.10, 8, tint)
 	for e: Array in [[1.9, 0.9, 0.42], [2.0, 0.0, 0.34], [-1.9, 0.6, 0.46]]:      # chum lớn
 		var at := o * Transform3D(Basis.IDENTITY, Vector3(e[0], 0.36, e[1]))
-		k.cyl(at, e[2] * 0.7, e[2], e[2] * 1.1, 12, Color(0.40, 0.24, 0.15, 1))
-		k.cyl(at.translated_local(Vector3(0, e[2] * 1.1, 0)), e[2], e[2] * 0.6, e[2] * 0.7, 12, Color(0.40, 0.24, 0.15, 1))
+		var pot := Color(0.40, 0.24, 0.15, 1)
+		k.lathe(at.scaled_local(Vector3.ONE * float(e[2])), [[0.0, 0.52], [0.25, 0.74], [0.65, 0.96], [1.00, 1.00], [1.30, 0.86], [1.52, 0.60], [1.60, 0.56], [1.72, 0.66]], 14, pot)
+		k.lathe(at.scaled_local(Vector3.ONE * float(e[2])).translated_local(Vector3(0, 1.70, 0)), [[0.0, 0.62], [0.14, 0.60], [0.20, 0.20], [0.34, 0.16], [0.38, 0.02]], 10, Color(0.42, 0.10, 0.06, 0.75))
 	t._roof(r, k, o * Transform3D(Basis.IDENTITY, Vector3(0, 3.85, 0)), 1.7, 0.0, 4.2, 3.5, 2.1, 0.8)
 	t._finish(k, r, true, false)
 

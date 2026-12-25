@@ -28,18 +28,21 @@ const KEYS := [
 	["Đấu với bot", "B", "Nút Đấu với bot"], ["Đấu với bạn chung wifi", "P", "Nút Đấu với bạn"], ["Đồ họa, toàn màn hình", "F1, F11", "Nút Đồ họa"]]
 
 const THANKS := [
-	["Vách đá", "\"Cliff 1\" và \"Rockcliff\" của DJMaesen", "CC BY 4.0, đã cắt gọn và tô lại màu\ncreativecommons.org/licenses/by/4.0"],
-	["Bạch Hổ", "\"Running Tiger\" của Amil (francescolima74)", "CC BY 4.0, đã đổi màu lông và nắn lại dáng"],
-	["Tùng cổ", "\"Bonsai\" của Vermos", "CC BY 4.0, đã bỏ đá, rút nhẹ và thay tán lá"],
-	["Phong Nhật", "\"Japanese Maple Tree\" của OliverMatheGames", "CC BY 4.0, đã rút nhẹ và thay tán lá"],
-	["Liễu rủ", "\"Willow\" của evolveduk", "CC BY 4.0, đã rút nhẹ và thay tán lá"],
+	["Vách đá", "\"Cliff 1\" và \"Rockcliff\" của DJMaesen", "CC BY 4.0, đã chỉnh sửa"],
+	["Bạch Hổ", "\"Running Tiger\" của Amil (francescolima74)", "CC BY 4.0, đã chỉnh sửa"],
+	["Tùng cổ", "\"Bonsai\" của Vermos", "CC BY 4.0, đã chỉnh sửa"],
+	["Phong Nhật", "\"Japanese Maple Tree\" của OliverMatheGames", "CC BY 4.0, đã chỉnh sửa"],
+	["Liễu rủ", "\"Willow\" của evolveduk", "CC BY 4.0, đã chỉnh sửa"],
+	["Đèn đá", "\"Japanese Toro\" của André Bernardo", "CC BY 4.0, đã chỉnh sửa"],
+	["Sư tử đá", "\"stone_chinese_lion_small\" của Game industry veteran", "CC BY 4.0, đã chỉnh sửa"],
 	["Đá tảng", "Mossy Rock Environment Pack, OpenGameArt", "CC0"],
 	["Cây, động tác, nhân vật phụ", "Quaternius", "CC0"],
 	["Đất, vải, trời", "Poly Haven", "CC0"],
 	["Khuôn mặt nhân vật phụ", "MakeHuman Community", "CC0"],
 	["Nhạc nền", "\"Lotus Pond\", \"Dragon Dance\" của BiteMe Games", "CC0"],
 	["Phông chữ Charm", "The Charm Project Authors", "SIL Open Font License"],
-	["Phần mềm làm game", "Godot Engine", "Giấy phép MIT, godotengine.org/license"]]
+	["Phần mềm làm game", "Godot Engine", "MIT, godotengine.org/license"],
+	["Giấy phép CC BY 4.0", "creativecommons.org/licenses/by/4.0", "Nguyên văn giấy phép"]]
 
 var player: Player
 var hud: Hud
@@ -182,4 +185,4 @@ func _thanks(o: Vector2, room: Vector2) -> void:
 			draw_rect(Rect2(o.x, y, room.x, h), Color(GOLD, 0.06))
 		_say(Vector2(o.x + 18, y + 30), THANKS[i][0], 17, Color(1.0, 0.88, 0.60))
 		_say(Vector2(o.x + room.x * 0.27, y + 30), THANKS[i][1], 17, Color(1, 1, 1, 0.92))
-		_para(Vector2(o.x + room.x * 0.68, y + 30), THANKS[i][2], 15, room.x * 0.31)
+		_para(Vector2(o.x + room.x * 0.735, y + 30), THANKS[i][2], 15, room.x * 0.26)

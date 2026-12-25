@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b64akf4fixg03"
-path.s3tc="res://.godot/imported/wooden_lantern_01_nor_gl_1k.jpg-e09ff307f76e0761f4acf2fc1b66c077.s3tc.ctex"
-path.etc2="res://.godot/imported/wooden_lantern_01_nor_gl_1k.jpg-e09ff307f76e0761f4acf2fc1b66c077.etc2.ctex"
+uid="uid://depra35fsd2hy"
+path.s3tc="res://.godot/imported/dinh.jpg-5a5452c76bb17e1b72f7fb52e77aeb48.s3tc.ctex"
+path.etc2="res://.godot/imported/dinh.jpg-5a5452c76bb17e1b72f7fb52e77aeb48.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/env/wooden_lantern_01/textures/wooden_lantern_01_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/wooden_lantern_01_nor_gl_1k.jpg-e09ff307f76e0761f4acf2fc1b66c077.s3tc.ctex", "res://.godot/imported/wooden_lantern_01_nor_gl_1k.jpg-e09ff307f76e0761f4acf2fc1b66c077.etc2.ctex"]
+source_file="res://assets/env/tac/dinh.jpg"
+dest_files=["res://.godot/imported/dinh.jpg-5a5452c76bb17e1b72f7fb52e77aeb48.s3tc.ctex", "res://.godot/imported/dinh.jpg-5a5452c76bb17e1b72f7fb52e77aeb48.etc2.ctex"]
 
 [params]
 

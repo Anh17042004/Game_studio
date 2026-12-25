@@ -89,6 +89,7 @@ func start() -> void:
 		keen[1 % keen.size()].thirst = true      # và một kẻ khác sang Huyết Trì tìm huyết châu
 		keen[3 % keen.size()].hunter = true      # kẻ thứ tư lên Tiên Sơn săn Hắc Diệm Hổ
 		keen[2 % keen.size()].alchemy = true    # kẻ thứ ba sang Cổ Dược Viên luyện đan
+		keen[4 % keen.size()].delver = true      # kẻ thứ năm thuộc đường ngầm: Thủy Liêm Động, rồi Tiểu Thế Giới
 		keen[0].quest = true               # mỗi trận có một tu sĩ rủ nhau sang Kiếm Trủng tìm Phi Kiếm
 		# ai có ý đi đâu thì xuất phát gần phía đó, đầu trận mỗi người một phương
 		for e: Array in [[keen[0], Vector2(-1, 0.25)], [keen[1 % keen.size()], Vector2(1, 0.25)], [keen[2 % keen.size()], Vector2(-0.75, 1)], [keen[3 % keen.size()], Vector2(0.3, -1)], [keen[4 % keen.size()], Vector2(-0.8, -0.9)]]:

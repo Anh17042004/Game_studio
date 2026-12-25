@@ -23,6 +23,8 @@ var on := false                            # đang trong trận có Tiểu Thế
 var at := Vector3.INF                      # khe nứt ở đâu
 var life := 0.0
 var guest: Player                          # ai đang ở trong
+var mate: Bot                              # tu sĩ khác tới trước, đang ở trong; khe khép lại, không ai vào thêm
+var _stay := 0.0
 var kind := -1
 var step := 0                              # 0 vừa vào, 1 đang thử, 2 đã xong, 3 đang sụp
 var stage := 0                             # vòng, trận nhãn hay hiệp thứ mấy
@@ -154,6 +156,10 @@ func unwarm() -> void:
 func close() -> void:
 	if guest != null:
 		_leave(false)
+	if mate != null and is_instance_valid(mate):
+		mate.set_physics_process(true)
+		mate.visible = true
+	mate = null
 	on = false
 	_done = false
 	_bell = 0
@@ -175,7 +181,79 @@ func _forget(p: Player) -> void:
 
 
 func inside(p: Node3D) -> bool:
-	return guest != null and p == guest
+	return (guest != null and p == guest) or (mate != null and p == mate)
+
+
+# ---------- tu sĩ khác tranh khe nứt ----------
+
+const LATE := 34.0                         # khe mở chừng này giây rồi kẻ khác mới dám bước vào
+
+func lure(b: Bot, far: float) -> Vector3:
+	if not on or at == Vector3.INF or mate != null or b.den or b.realm < 1 or far < 12.0 or life < 4.0 or b.hp < b.top * 0.5:
+		return Vector3.INF
+	return at if b.delver or b.global_position.distance_to(at) < 45.0 else Vector3.INF
+
+
+func _share(dt: float) -> void:
+	if mate != null:
+		if not is_instance_valid(mate):
+			mate = null
+			return
+		_stay -= dt * BiCanh.rush
+		if _stay <= 0.0:
+			_back()
+		return
+	if at == Vector3.INF or guest != null or _fade > 0.0 or life > LIFE - LATE:
+		return
+	for b: Node3D in arena.targets:
+		if b is Bot and _fit(b) and Vector2(b.global_position.x - at.x, b.global_position.z - at.z).length() < REACH and absf(b.global_position.y - at.y) < 3.0:
+			_admit(b)
+			return
+
+
+## Bên trong chỉ chứa một người: kẻ ấy khuất hẳn khỏi bí cảnh một lúc, thử luyện được hay không tùy tay nghề.
+func _admit(b: Bot) -> void:
+	mate = b
+	_stay = randf_range(38.0, 60.0)
+	at = Vector3.INF
+	_khe.visible = false
+	b.settle()
+	arena.sound("rut_kiem", _khe.position, 0.5)
+	arena._ring(_khe.position + Vector3(0, 1.5, 0), Vector3.UP, 6.0, 0.6, true)
+	arena.hint.emit("%s đã bước vào Tiểu Thế Giới, khe nứt khép lại" % b.title)
+	b.global_position = arena.thien.at(HuyenThien.IN, 0.15)
+	b.velocity = Vector3.ZERO
+	b.visible = false
+	b.set_physics_process(false)
+	b.reset_physics_interpolation()
+	for o in arena.targets:
+		if o is Bot and (o as Bot).foe == b:
+			(o as Bot).foe = null
+
+
+func _back() -> void:
+	var b := mate
+	mate = null
+	var out := _khe.position + Vector3(0, 0.2, 3.4)
+	if arena.su.outside(out):
+		out = arena.su.safe()
+	b.global_position = s.ground(out) + Vector3(0, 0.15, 0)
+	b.velocity = Vector3.ZERO
+	b.visible = true
+	b.set_physics_process(true)
+	b.foe = null
+	b._want = Vector3.INF
+	b._free_at = Vector3.INF
+	b.reset_physics_interpolation()
+	arena.sound("giang", b.aim(), 1.2)
+	if randf() < 0.35 + 0.5 * b.skill:
+		var id := _gift(b)
+		if id != &"":
+			arena.shout = {"by": b, "text": ARTS[id][0], "tint": Color(1.0, 0.86, 0.52), "t": 0.0}
+			arena.hint.emit("%s trở ra, đã được truyền thừa %s" % [b.title, ARTS[id][0]])
+	else:
+		b.hp = minf(b.hp, b.top * 0.45)
+		arena.hint.emit("%s bị hư không hất văng ra, thương tích đầy mình" % b.title)
 
 
 # ---------- khe nứt ----------
@@ -199,6 +277,8 @@ func _physics_process(dt: float) -> void:
 			_then = Callable()
 		_white.visible = _fade > 0.0
 		_white.color.a = smoothstep(1.0, 0.62, _fade) * smoothstep(0.0, 0.48, _fade)
+	if on:
+		_share(dt)
 	if guest != null:
 		_inner(dt)
 		return
@@ -569,24 +649,30 @@ func _win() -> void:
 	_clear()
 	step = 2
 	_wait = 3.4
+	var id := _gift(p)
+	if id != &"":
+		arena.shout = {"by": p, "text": ARTS[id][0], "tint": Color(1.0, 0.86, 0.52), "t": 0.0}
+		arena.hint.emit("Truyền thừa: %s" % ARTS[id][1])
+	arena.sound("chuong", p.aim(), 1.2)
+	_bloom(p.global_position)
+	for i in 30:                           # tàn hồn hóa thành linh quang nhập vào người
+		var from := _stand(_soul).position + Vector3(0, 1.0, 0) + s._ball(0.8)
+		s.bit(4, from, (p.aim() - from) * randf_range(0.8, 1.2), 1.0, 0.32, 0.03, Color(1.0, 0.90, 0.66, 1.0), 0.0)
+
+
+func _gift(p: Player) -> StringName:
 	var pool := ARTS.keys().filter(func(k: StringName) -> bool: return k != &"thuy_van" and not p.arts.has(k))
 	var id: StringName = pool[_rng.randi() % pool.size()] if not pool.is_empty() else &""
 	if id != &"":
 		p.arts.append(id)
 		if id == &"kiem_kinh":
 			p.power += 0.15
-		arena.shout = {"by": p, "text": ARTS[id][0], "tint": Color(1.0, 0.86, 0.52), "t": 0.0}
-		arena.hint.emit("Truyền thừa: %s" % ARTS[id][1])
 	if on:
 		p.stones += 15
 		if p.realm >= 0 and p.realm < 3:
 			arena.tu.gain(p, TuLuyen.NEED[p.realm] * 0.5)
 	p.hp = minf(p.hp + p.top * 0.35, p.top)
-	arena.sound("chuong", p.aim(), 1.2)
-	_bloom(p.global_position)
-	for i in 30:                           # tàn hồn hóa thành linh quang nhập vào người
-		var from := _stand(_soul).position + Vector3(0, 1.0, 0) + s._ball(0.8)
-		s.bit(4, from, (p.aim() - from) * randf_range(0.8, 1.2), 1.0, 0.32, 0.03, Color(1.0, 0.90, 0.66, 1.0), 0.0)
+	return id
 
 
 func _collapse() -> void:

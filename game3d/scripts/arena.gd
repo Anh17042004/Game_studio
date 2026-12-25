@@ -116,10 +116,6 @@ func _ready() -> void:
 	_jades()
 	Nhe.weld(self, _loose)
 	_loose.clear()
-	var parts := []
-	for l in _lamps:
-		parts.append_array(l.find_children("*", "MeshInstance3D", true, false))
-	_lamp_thin = Nhe.weld(self, parts, 700)
 
 
 func _tex(n: String, k := "diffuse") -> Texture2D:
@@ -589,8 +585,6 @@ func _cells() -> void:
 			leafy.remove_at(i)
 
 
-var _lamps: Array[Node3D] = []           # đèn lồng mẫu quét: đồ họa thấp vẽ bản gộp giản lược
-var _lamp_thin: Array[Node3D] = []
 var _loose: Array[MeshInstance3D] = []     # khối đứng yên quanh sân, dựng xong thì gộp lại vẽ một lần
 
 func _block(parent: Node3D, size: Vector3, at: Vector3, mat: Material, solid := true, round_top := 0.0) -> void:
@@ -624,23 +618,13 @@ func _block(parent: Node3D, size: Vector3, at: Vector3, mat: Material, solid := 
 
 
 func _props() -> void:
-	var stone := tien._mat("cung", {"stone": _tex("rock_face_03"), "wash": Vector3(0.60, 0.585, 0.56)})
-	var lantern: Node3D = load(ENV + "wooden_lantern_01/wooden_lantern_01.gltf").instantiate()
+	var posts := []                        # tám đèn đá quanh sân
 	for k in 8:
 		var a := TAU * (k + 0.5) / 8.0
 		var p := Vector3(sin(a), 0, cos(a)) * (PLAZA - 1.0)
-		var h: float = [2.6, 1.2, 2.6, 2.6, 0.8, 2.6, 1.7, 2.6][k]
-		_block(self, Vector3(0.95, 0.34, 0.95), p + Vector3(0, 0.15, 0), stone)
-		_block(self, Vector3(0.60, h, 0.60), p + Vector3(0, 0.3 + h / 2, 0), stone, true, 0.88)
-		if h > 2.0:
-			_block(self, Vector3(0.85, 0.16, 0.85), p + Vector3(0, 0.38 + h, 0), stone, false)
-			var l: Node3D = lantern.duplicate()
-			l.scale = Vector3.ONE * 1.5
-			l.position = p + Vector3(0, 0.46 + h, 0)
-			l.rotation.y = a
-			add_child(l)
-			_lamps.append(l)
-	lantern.free()
+		posts.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * [1.06, 0.92, 1.0, 1.06, 0.88, 1.0, 0.94, 1.06][k]), p))
+		tien._box(Vector3(0.8, 2.8, 0.8), p + Vector3(0, 1.4, 0))
+	tien.stone_lamps(posts)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_texture = _tex("oak_wood_planks")
 	wood.albedo_color = Color(0.62, 0.48, 0.38)
@@ -1340,10 +1324,6 @@ func quality(q: int) -> void:
 	tien.quality(q)
 	for b: Array in leafy:                 # đồ họa thấp dùng cây ít lá hơn
 		b[0].multimesh.mesh = veg.light[b[1]] if q == 0 else b[1]
-	for l in _lamps:
-		l.visible = q > 0 or _lamp_thin.is_empty()
-	for l in _lamp_thin:
-		l.visible = q == 0
 	for m in _bumpy:                   # độ lồi lõm của đá, gỗ, vỏ cây: nhìn ở màn nhỏ gần như không thấy
 		m.normal_enabled = q > 0
 	for r in _stones:

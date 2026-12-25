@@ -234,7 +234,11 @@ Chưa làm: hiệu ứng trong suốt vẽ ở nửa độ nét (Genshin có), G
 
 **Đo máy:** chạm vào số hình/giây ở góc trái trên (hoặc F4), đứng yên khoảng 20 giây. Game đứng hình, tắt thử từng nhóm rồi hiện bảng thứ nào tốn nhất. Đây là cách biết đúng nguyên nhân trên chính điện thoại, không đoán.
 
-## Thứ tự làm tiếp, theo đúng hai tài liệu (25/12/2026)
+## Hướng cốt truyện (chủ dự án chốt 25/12/2026)
+
+Tài liệu gốc số 5, Cửu Châu Vạn Cổ Ký. Game chính là nhập vai: Diệp Viêm đi từ trấn nhỏ tới Đại Đế qua 5 chương, 12 cảnh giới giữ vĩnh viễn, bản đồ mở dần. Vòng bo là luật của Bí Cảnh trong truyện, Bí Cảnh ép cảnh giới để công bằng. Tình tiết theo tài liệu, tên nhân vật chính đổi thành Diệp Viêm, lời thoại tự viết. Làm từng đoạn chơi được, đoạn trước hay rồi mới làm đoạn sau. Mục này thay câu "không làm chế độ thế giới mở riêng" ở dưới.
+
+## Thứ tự cũ, trước khi có cốt truyện (25/12/2026)
 
 Khám phá nằm trong trận, không làm chế độ thế giới mở riêng. Xong Đông Thổ rồi mới sang vực khác.
 

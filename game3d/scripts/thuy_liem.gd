@@ -27,6 +27,10 @@ var s: Spells
 var base := 0.0
 var on := false                            # đang trong trận
 var guest: Player
+var mate: Bot                             # tu sĩ khác đang ở trong hang
+var _stay := 0.0                          # kẻ ấy đã vào bao lâu
+var _grab := 0.0
+var _next := 45.0                         # giây thứ mấy của trận thì mới có kẻ tìm tới
 var beast := YeuThu.new()
 var known := false                         # đã phát hiện lối vào
 var taken := false
@@ -625,11 +629,16 @@ func setup(sp: Spells) -> void:
 func open() -> void:
 	close()
 	on = true
+	_next = randf_range(170.0, 330.0) if randf() < 0.7 else INF      # người chơi có dư thời gian tới trước; có trận chẳng ai tìm ra
 
 
 func close() -> void:
 	if guest != null:
 		_leave(false)
+	if mate != null and is_instance_valid(mate):
+		mate.den = false
+	mate = null
+	_next = 45.0
 	on = false
 	known = false
 	taken = false
@@ -659,6 +668,8 @@ func _physics_process(dt: float) -> void:
 			_then = Callable()
 		_white.visible = _fade > 0.0
 		_white.color.a = smoothstep(0.9, 0.55, _fade) * smoothstep(0.0, 0.42, _fade)
+	if on and ar.wire == null:
+		_share(dt)
 	var p := ar.me
 	if guest != null:
 		_inner(dt)
@@ -693,11 +704,125 @@ func _enter(p: Player) -> void:
 			if b is Bot and (b as Bot).foe == p:
 				(b as Bot).foe = null
 		if not taken:
-			if beast.home == Vector3.ZERO or not beast.alive():
-				beast.sleep()
-			ar.targets.append(beast)
+			_guard()
 			ar.hint.emit("%s canh giữ linh thảo và mảnh bí kíp trong hang" % TITLE)
 		_away = 0.0
+
+
+## Đánh thức thú canh. Người vào sau thì thú vẫn giữ nguyên vết thương người trước gây ra.
+func _guard() -> void:
+	if ar.targets.has(beast) or (mate != null and guest != null):
+		return
+	if beast.home == Vector3.ZERO or not beast.alive():
+		beast.sleep()
+	ar.targets.append(beast)
+
+
+func _rest() -> void:
+	ar.targets.erase(beast)
+	if beast.alive():
+		beast.leave()
+
+
+# ---------- tu sĩ khác vào hang ----------
+
+## Kẻ biết đường ngầm đi về đâu: vòng ra trước thác rồi mới xuyên qua màn nước.
+func lure(b: Bot, far: float) -> Vector3:
+	if not on or not b.delver or b.den or taken or mate != null or far < 12.0 or ar.su.t < _next or b.hp < b.top * 0.65 or ar.su.room(mouth()) < 12.0:
+		return Vector3.INF
+	var q := _loc(b.global_position.x, b.global_position.z)
+	return mouth() if q.y > BACK and q.y < 11.5 and absf(q.x) < 3.6 else s.ground(_out(0.0, 9.5))
+
+
+## Trong hang đánh ai: người chơi đứng gần thì lo người trước, còn không thì đánh thú canh.
+func prey(b: Bot) -> Node3D:
+	var o: Node3D = beast if beast.alive() and not taken else null
+	if guest != null and guest.alive() and (o == null or guest.global_position.distance_to(b.global_position) < 10.0):
+		o = guest
+	return o
+
+
+## Trong hang đi đâu. INF: cứ đánh đã.
+func task(b: Bot) -> Vector3:
+	if _stay > 80.0 or b.hp < b.top * 0.25 or ar.su.outside(_out(0.0, 0.0)):
+		return hall(Vector2(0, edge(0.0) - 1.0))
+	if beast.alive() and not taken:
+		return Vector3.INF
+	if b.hp < b.top * 0.55:
+		return hall(SPRING)
+	return hall(DAIS) if not taken else hall(Vector2(0, edge(0.0) - 1.0))
+
+
+func _share(dt: float) -> void:
+	if mate == null:
+		if taken or ar.su.t < _next:
+			return
+		for b: Node3D in ar.targets:
+			if b is Bot and (b as Bot).delver and ar.tg._fit(b):
+				var q := _loc(b.global_position.x, b.global_position.z)
+				if absf(q.x) < 2.6 and q.y < BACK + 2.2 and q.y > BACK - 2.4 and b.global_position.y < base + 4.0 and not ar.su.outside(b.global_position):
+					_let(b)
+					return
+		return
+	if not is_instance_valid(mate) or not mate.alive():
+		if is_instance_valid(mate):
+			mate.den = false
+		mate = null
+		_next = ar.su.t + 60.0
+		if guest == null:
+			_rest()
+		return
+	_stay += dt
+	var q := Vector2(mate.global_position.x - C.x, mate.global_position.z - C.y)
+	if q.distance_to(SPRING) < SPA:
+		mate.hp = minf(mate.hp + mate.top * HEAL * dt, mate.top)
+	if (q.y > edge(0.0) - 2.6 and absf(q.x) < 3.0 and _stay > 4.0 and task(mate).distance_to(hall(Vector2(0, edge(0.0) - 1.0))) < 1.0) or _stay > 110.0:
+		_see_off()
+		return
+	if taken or beast.alive():
+		return
+	_grab = _grab + dt if q.distance_to(DAIS) < 2.6 else 0.0
+	if _grab >= GIFT_T:
+		_take(mate)
+
+
+func _let(b: Bot) -> void:
+	mate = b
+	_stay = 0.0
+	_grab = 0.0
+	ar.sound("nuoc", b.aim(), 1.2)
+	b.settle()
+	b.den = true
+	_move(b, hall(Vector2(0, edge(0.0) - 6.0), 0.15), PI)
+	_guard()
+	for o in ar.targets:
+		if o is Bot and o != b and (o as Bot).foe == b:
+			(o as Bot).foe = null
+
+
+func _see_off() -> void:
+	var b := mate
+	mate = null
+	_next = ar.su.t + 60.0
+	b.den = false
+	if guest == null:
+		_rest()
+	var back := _out(0.0, 7.6)
+	if ar.su.outside(back):
+		back = ar.su.safe()
+	_move(b, s.ground(back) + Vector3(0, 0.15, 0), TURN)
+	ar.sound("nuoc", b.aim(), 1.2)
+
+
+func _move(b: Bot, at: Vector3, yaw: float) -> void:
+	b.global_position = at
+	b.velocity = Vector3.ZERO
+	b.face = yaw
+	b.rig.yaw = yaw + PI
+	b.foe = null
+	b._want = Vector3.INF
+	b._free_at = Vector3.INF
+	b.reset_physics_interpolation()
 
 
 func _place(p: Player, at: Vector3, yaw: float) -> void:
@@ -714,9 +839,8 @@ func _leave(calm := true) -> void:
 	guest = null
 	_hall.visible = false
 	ar.cave(0.0)
-	ar.targets.erase(beast)
-	if beast.alive():
-		beast.leave()
+	if mate == null:
+		_rest()
 	if p == null or not is_instance_valid(p):
 		return
 	var back := _out(0.0, 7.6)
@@ -790,6 +914,9 @@ func _take(p: Player) -> void:
 	if not p.arts.has(&"thuy_van"):
 		p.arts.append(&"thuy_van")
 	ar.shout = {"by": p, "text": "Thủy Vân Tâm Pháp", "tint": TINT, "t": 0.0}
+	if p != ar.me:
+		ar.hint.emit("%s đã lấy được Thủy Vân Tâm Pháp trong Thủy Liêm Động" % p.title)
+		return
 	ar.hint.emit("Thủy Vân Tâm Pháp: mọi chiêu hồi nhanh hơn 15% tới hết trận")
 
 

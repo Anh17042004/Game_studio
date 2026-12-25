@@ -31,6 +31,8 @@ var quest := false                 # có ý sang Kiếm Trủng lấy Phi Kiếm
 var thirst := false                # có ý sang Huyết Trì lấy Huyết Phách Châu
 var hunter := false                # có ý lên Tiên Sơn săn hổ, mở Bí Tàng
 var alchemy := false               # có ý sang Cổ Dược Viên luyện đan
+var delver := false                # biết lối vào Thủy Liêm Động, nghe chuông thì tìm tới Tiểu Thế Giới
+var den := false                   # đang ở trong Thủy Liêm Động
 var _want := Vector3.INF           # linh châu, linh mạch, dị bảo hay Phi Kiếm đang đi tới
 var _pick := 0.0
 var _far_isle := false             # đang phải bay qua lại giữa bí cảnh và Tiên Sơn
@@ -114,6 +116,9 @@ func _errand() -> Vector3:
 
 
 func _choose() -> void:
+	if den:
+		foe = arena.dong.prey(self)
+		return
 	var best := INF
 	var pick: Node3D = null
 	for t in arena.targets:
@@ -137,7 +142,7 @@ func _choose() -> void:
 				continue
 		if t is Player and not (t as Player).kiep.is_empty() and skill > 0.35:
 			s -= 16.0                      # có người đang độ kiếp: tới phá
-		if arena.tg.inside(t) or arena.dong.guest == t:             # đã bước sang tiểu thế giới, không cảm nhận được nữa
+		if arena.tg.inside(t) or arena.dong.guest == t or arena.dong.mate == t:             # đã bước sang tiểu thế giới, không cảm nhận được nữa
 			continue
 		if s < best:
 			best = s
@@ -160,12 +165,12 @@ func _think(dt: float) -> void:
 		_tick -= dt
 		if _tick <= 0.0:
 			_tick = 0.3
-			_want = _errand()
+			_want = arena.dong.task(self) if den else _errand()
 			_steer(rig.forward() * 30.0)
 		return
 	var to: Vector3 = foe.aim() - aim()
 	var far := to.length()
-	_idle = not twin and foe is Player and (far > eager() or _flee > 0.0) and _calm > 3.0
+	_idle = not twin and not den and foe is Player and (far > eager() or _flee > 0.0) and _calm > 3.0
 	rig.yaw = lerp_angle(rig.yaw, atan2(-to.x, -to.z), 1.0 - exp(-lerpf(5.0, 12.0, skill) * dt))
 	rig.pitch = lerpf(rig.pitch, asin(clampf(to.y / maxf(far, 0.1), -1.0, 1.0)), 1.0 - exp(-8.0 * dt))
 	_side_t -= dt
@@ -174,7 +179,10 @@ func _think(dt: float) -> void:
 		_side = -_side if randf() < 0.7 else _side
 	_flee -= dt
 	_pick -= dt
-	if _pick <= 0.0 and not twin:
+	if den and _pick <= 0.0:
+		_pick = 0.3
+		_want = arena.dong.task(self)
+	elif _pick <= 0.0 and not twin:
 		_pick = 0.3
 		if _cultivate(far):
 			return
@@ -198,10 +206,11 @@ func _think(dt: float) -> void:
 		_tick = 0.15
 		_clear = _open(aim(), foe.aim())
 		_steer(to)
-		_soar_choice(to)
+		if not den:
+			_soar_choice(to)
 	if not _idle:
 		_fight(far, dt)
-	if not _idle and realm == 3 and cd[&"long"] <= 0.0 and far < 40.0 and (hp < top * 0.7 or randf() < 0.1 * dt) and is_on_floor():
+	if not _idle and not den and realm == 3 and cd[&"long"] <= 0.0 and far < 40.0 and (hp < top * 0.7 or randf() < 0.1 * dt) and is_on_floor():
 		form = &"long" if randf() < 0.5 else &"ho"
 		press(&"long")
 
@@ -288,6 +297,9 @@ func _steer(to: Vector3) -> void:
 	sprint = far > like + 5.0 or _flee > 0.0
 	w = w.normalized()
 	var way := Basis(Vector3.UP, rig.yaw) * Vector3(w.x, 0, w.y)
+	if foe == null and _want == Vector3.INF:      # không địch, cũng chưa biết đi đâu: đứng chờ
+		wish = Vector2.ZERO
+		return
 	var goal := _want if _want != Vector3.INF else foe.global_position
 	if _want != Vector3.INF:
 		way = (_want - global_position) * Vector3(1, 0, 1)

@@ -20,6 +20,11 @@ const DARK := Color(0.24, 0.10, 0.07, 0.75)
 const GOLD := Color(0.85, 0.60, 0.24, 0.5)
 const PANE := Color(1, 1, 1, 0.25)
 const PAINT := Color(0.10, 0.22, 0.21, 0.0)
+const TEAL := Color(0.085, 0.25, 0.23, 0.75)       # gỗ sơn xanh ngọc
+const CARVE := Color(0.54, 0.51, 0.47, 0.92)       # đá trắng chạm mây
+const RAFT := Color(1, 1, 1, 0.15)                 # hàng rui dưới mái
+const SILK := Color(1, 1, 1, 0.31)                 # lụa đèn lồng đỏ
+const EAVE := Color(1, 1, 1, 0.08)                 # hàng ngói đầu ở rìa mái
 
 ## Mỏm đá ngắm Tiên Sơn ở cuối con đường phía bắc: tâm, bề cao, bán kính mặt phẳng, bán kính chân.
 const CRAG := Vector2(-1, -73)
@@ -266,6 +271,56 @@ class Khoi:
 				var a := TAU * i / seg
 				P.append(t * Vector3(sin(a) * (r1 if j == 0 else r0), h if j == 0 else 0.0, cos(a) * (r1 if j == 0 else r0)))
 		sheet(P, seg, 1, col, Vector2(TAU * r0 / seg, h))
+
+	## Khối tiện tròn: [[cao, bán kính], ...] từ dưới lên.
+	func lathe(t: Transform3D, rings: Array, seg: int, col: Color) -> void:
+		for i in rings.size() - 1:
+			cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, rings[i][0], 0)), rings[i][1], rings[i + 1][1], maxf(rings[i + 1][0] - rings[i][0], 0.005), seg, col)
+
+	## Bệ đá thắt eo (tu di tọa): đế, eo chạm mây, mặt bệ.
+	func plinth(t: Transform3D, w: float, d: float, h: float) -> void:
+		for e: Array in [[0.0, 0.17, 1.0], [0.17, 0.10, 0.92], [0.27, 0.42, 0.82], [0.69, 0.11, 0.92], [0.80, 0.20, 1.0]]:
+			box(t * Transform3D(Basis.IDENTITY, Vector3(0, (e[0] + e[1] * 0.5) * h, 0)), Vector3(w * e[2], h * e[1], d * e[2]), CARVE if e[2] < 0.9 else WHITE * Color(1.06, 1.06, 1.06, 1.0))
+
+	## Tay củng: thanh gỗ dọc trục x, hai đầu dưới vát cong lên.
+	func arm(t: Transform3D, long: float, h: float, wide: float, col: Color) -> void:
+		var o := [Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.0), Vector2(0.40, -0.34), Vector2(0.26, -0.5), Vector2(-0.26, -0.5), Vector2(-0.40, -0.34), Vector2(-0.5, 0.0)]
+		var P := []
+		for q: Vector2 in o:
+			P.append(Vector3(q.x * long, q.y * h, wide * 0.5))
+		for s: float in [1.0, -1.0]:
+			var b := Vector3(1, 1, s)
+			var n0 := (t.basis * Vector3(0, 0, s)).normalized()
+			for e: Array in [[7, 2, 1, 0], [6, 3, 2, 7], [5, 4, 3, 6]]:
+				quad(t * (P[e[0]] * b), t * (P[e[1]] * b), t * (P[e[2]] * b), t * (P[e[3]] * b), n0, col, long, h * 0.4)
+		for i in range(1, 8):                  # mặt trên áp vào gỗ nên bỏ
+			var a: Vector3 = P[i]
+			var c0: Vector3 = P[(i + 1) % 8]
+			var m := (a + c0) * Vector3(0.5, 0.5, 0.0)
+			quad(t * a, t * c0, t * (c0 * Vector3(1, 1, -1)), t * (a * Vector3(1, 1, -1)), (t.basis * Vector3(m.x / long, m.y / h, 0)).normalized(), col, 0.2, wide)
+
+	## Một cụm đấu củng chìa ra phía +z (both: cả hai phía), cao chừng 0.66.
+	func bracket(t: Transform3D, both: bool, tiers := 3) -> void:
+		box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0)), Vector3(0.34, 0.14, 0.34), GOLD)
+		var turn := Basis(Vector3.UP, PI / 2)
+		for s in tiers:
+			var y := 0.20 + s * 0.20
+			var out := 0.34 + s * 0.27
+			arm(t * Transform3D(turn, Vector3(0, y, 0.0 if both else out * 0.5)), out * (2.0 if both else 1.0) + 0.16, 0.17, 0.15, TEAL)
+			for e: float in ([1.0, -1.0] if both else [1.0]):
+				arm(t * Transform3D(Basis.IDENTITY, Vector3(0, y + 0.02, e * out)), 0.62 + 0.16 * s, 0.17, 0.13, RED if s % 2 == 0 else TEAL)
+				if tiers > 2:
+					for x: float in [-1.0, 1.0]:
+						box(t * Transform3D(Basis.IDENTITY, Vector3(x * (0.25 + 0.08 * s), y + 0.13, e * out)), Vector3(0.16, 0.07, 0.19), GOLD)
+
+	## Đèn lồng treo: at là chỗ móc dây.
+	func lantern(t: Transform3D, k := 1.0) -> void:
+		var o := t * Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO)
+		cyl(o * Transform3D(Basis.IDENTITY, Vector3(0, -0.45, 0)), 0.015, 0.015, 0.45, 4, DARK)
+		lathe(o * Transform3D(Basis.IDENTITY, Vector3(0, -0.58, 0)), [[0.0, 0.19], [0.05, 0.21], [0.10, 0.10], [0.14, 0.03]], 8, GOLD)
+		lathe(o * Transform3D(Basis.IDENTITY, Vector3(0, -1.10, 0)), [[0.0, 0.17], [0.06, 0.24], [0.16, 0.30], [0.27, 0.32], [0.38, 0.30], [0.47, 0.24], [0.52, 0.18]], 12, SILK)
+		lathe(o * Transform3D(Basis.IDENTITY, Vector3(0, -1.17, 0)), [[0.0, 0.08], [0.03, 0.18], [0.07, 0.18]], 8, GOLD)
+		cyl(o * Transform3D(Basis.IDENTITY, Vector3(0, -1.52, 0)), 0.055, 0.022, 0.36, 5, Color(0.55, 0.06, 0.04, 0.75))
 
 	## Ống uốn theo một đường.
 	func tube(pts: PackedVector3Array, r0: float, r1: float, seg: int, col: Color) -> void:
@@ -942,27 +997,29 @@ func _roof(tile: Khoi, body: Khoi, t: Transform3D, ix: float, iz: float, hx: flo
 		for i in NU:
 			var p0 := L[i]
 			var p1 := L[i + 1]
-			var dn := Vector3(0, -0.24, 0)
-			body.quad(t * turn * p0, t * turn * p1, t * turn * (p1 + dn), t * turn * (p0 + dn), (t.basis * turn.basis * Vector3.BACK).normalized(), GOLD, (p1 - p0).length(), 0.24)
-			var q0 := Vector3(p0.x / c * maxf(a, c * 0.45), 0.35 * rise * (1.0 if b > 0.0 else 0.3), lerpf(maxf(b, d * 0.45), d, 0.0))
+			var dn := Vector3(0, -0.29, 0)
+			body.quad(t * turn * p0, t * turn * p1, t * turn * (p1 + dn), t * turn * (p0 + dn), (t.basis * turn.basis * Vector3.BACK).normalized(), EAVE, p1.x - p0.x, 0.29, Vector2(p0.x, 0))
+			var q0 := Vector3(p0.x / c * maxf(a, c * 0.45), 0.20 * rise, lerpf(maxf(b, d * 0.45), d, 0.0))
 			var q1 := Vector3(p1.x / c * maxf(a, c * 0.45), q0.y, q0.z)
-			body.quad(t * turn * (p0 + dn), t * turn * (p1 + dn), t * turn * q1, t * turn * q0, (t.basis * Vector3.DOWN).normalized(), DARK, (p1 - p0).length(), d - b)
+			body.quad(t * turn * (p0 + dn), t * turn * (p1 + dn), t * turn * q1, t * turn * q0, (t.basis * Vector3.DOWN).normalized(), RAFT, p1.x - p0.x, d - b, Vector2(p0.x, 0))
 		# bờ chảy ở góc, đầu cong vút lên
 		var H := PackedVector3Array()
 		for j in 9:
 			var v := j / 8.0
 			H.append(t * turn * Vector3(lerpf(a, c, v) * (1.0 + 0.05 * v * v), rise * pow(1.0 - v, 1.55) + lift * v * v + 0.12, lerpf(b, d, v) * (1.0 + 0.05 * v * v)))
-		H.append(t * turn * Vector3(c * 1.05 + 0.55, lift + 0.62, d * 1.05 + 0.55))
-		H.append(t * turn * Vector3(c * 1.05 + 0.60, lift + 1.15, d * 1.05 + 0.60))
-		body.tube(H, 0.20, 0.07, 6, GOLD)
+		for j in range(1, 7):                  # đầu đao cong vút rồi cuộn nhẹ vào trong
+			var w := j / 6.0
+			H.append(t * turn * (Vector3(c * 1.05, lift + 0.12, d * 1.05) + Vector3(0.58 * sin(w * 2.0), 0.30 * w + 0.95 * w * w, 0.58 * sin(w * 2.0))))
+		body.tube(H, 0.17, 0.035, 6, GOLD)
 	if iz < 0.05:                          # bờ nóc và hai đầu kìm
 		body.box(t * Transform3D(Basis.IDENTITY, Vector3(0, rise + 0.16, 0)), Vector3(ix * 2.0 + 0.3, 0.52, 0.34), GOLD)
 		for s: float in [-1.0, 1.0]:
 			var K: PackedVector3Array = []
-			for q in 7:
-				var w := q / 6.0
-				K.append(t * Vector3(s * (ix + 0.1 + sin(w * 3.0) * 0.35 - w * 0.75), rise + 0.2 + w * 1.5, 0))
-			body.tube(K, 0.36, 0.06, 6, GOLD)
+			for q in 9:                        # kìm nóc: đuôi cá uốn cong, chóp cuộn ra ngoài
+				var w := q / 8.0
+				K.append(t * Vector3(s * (ix + 0.12 + sin(w * 3.3) * 0.34 - w * 0.42 + 0.34 * w * w * w), rise + 0.25 + w * 1.25, 0))
+			body.tube(K, 0.27, 0.05, 7, GOLD)
+			body.lathe(t * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(s * (ix + 0.02), rise + 0.42, -0.22)), [[0.0, 0.10], [0.0, 0.27], [0.44, 0.27], [0.44, 0.10]], 10, GOLD)
 		if ix > 2.0:
 			body.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, rise + 0.4, 0)), 0.34, 0.16, 0.7, 8, GOLD)
 			body.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, rise + 1.1, 0)), 0.30, 0.02, 0.75, 8, GOLD)
@@ -996,11 +1053,9 @@ func _storey(k: Khoi, t: Transform3D, hx: float, hz: float, h: float, bays: int,
 		k.box(turn * Transform3D(Basis.IDENTITY, Vector3(0, h + 0.02, D - 0.25)), Vector3(W * 2.0 + 0.2, 0.14, 0.50), GOLD)
 		if not near:
 			continue
-		var m := int(W * 2.0 / 1.25)
+		var m := int(W * 2.0 / 1.5)
 		for i in m:
-			var x := ((i + 0.5) / m * 2.0 - 1.0) * W
-			for s in 3:
-				k.box(turn * Transform3D(Basis.IDENTITY, Vector3(x, h + 0.20 + s * 0.20, D - 0.15 + s * 0.26)), Vector3(0.26 + s * 0.22, 0.17, 0.62), [PAINT, RED, GOLD][s])
+			k.bracket(turn * Transform3D(Basis.IDENTITY, Vector3(((i + 0.5) / m * 2.0 - 1.0) * W, h + 0.10, D - 0.25)), false, 2)
 
 
 ## Lan can đá trắng dọc một đoạn thẳng.
@@ -1011,12 +1066,16 @@ func _rail(k: Khoi, a: Vector3, b: Vector3, gap := 1.9) -> void:
 	var side := Basis(Vector3(-flat.z, 0, flat.x), Vector3.UP, flat)
 	for i in n + 1:
 		var p := a + d * i / n
-		k.box(Transform3D(side, p + Vector3(0, 0.55, 0)), Vector3(0.26, 1.10, 0.26), WHITE)
-		k.cyl(Transform3D(side, p + Vector3(0, 1.10, 0)), 0.17, 0.10, 0.26, 6, WHITE)
+		k.box(Transform3D(side, p + Vector3(0, 0.52, 0)), Vector3(0.24, 1.04, 0.24), WHITE)
+		k.lathe(Transform3D(side, p + Vector3(0, 1.04, 0)), [[0.0, 0.11], [0.05, 0.17], [0.15, 0.16], [0.30, 0.015]], 6, WHITE * Color(1.08, 1.08, 1.08, 1.0))      # búp sen đầu trụ
 	var along := d.normalized()
 	var tilt := Basis(side.x, along.cross(side.x).normalized(), along)
-	k.box(Transform3D(tilt, a + d * 0.5 + Vector3(0, 0.90, 0)), Vector3(0.16, 0.14, d.length()), WHITE)
-	k.box(Transform3D(tilt, a + d * 0.5 + Vector3(0, 0.42, 0)), Vector3(0.10, 0.55, d.length()), WHITE * Color(0.92, 0.92, 0.92, 1.0))
+	k.box(Transform3D(tilt, a + d * 0.5 + Vector3(0, 0.88, 0)), Vector3(0.17, 0.12, d.length()), WHITE)
+	k.box(Transform3D(tilt, a + d * 0.5 + Vector3(0, 0.34, 0)), Vector3(0.10, 0.44, d.length()), CARVE)      # tấm đá chạm mây
+	k.box(Transform3D(tilt, a + d * 0.5 + Vector3(0, 0.06, 0)), Vector3(0.20, 0.12, d.length()), WHITE)
+	for i in n:
+		for e: float in [0.30, 0.70]:          # con tiện đỡ tay vịn
+			k.lathe(Transform3D(side, a + d * (i + e) / n + Vector3(0, 0.55, 0)), [[0.0, 0.045], [0.09, 0.085], [0.20, 0.04], [0.28, 0.08]], 5, WHITE)
 
 
 func _finish(body: Khoi, tile: Khoi, shadow: bool, solid := true) -> void:
@@ -1068,6 +1127,7 @@ func _palace() -> void:
 		k.box(b * Transform3D(Basis.IDENTITY, Vector3(0, 6.1 + s * 0.62, 7.78)), Vector3(3.8, 0.10, 0.2), GOLD)
 	_box(Vector3(23.0, 8.0, 11.4), b * Vector3(0, 4.6, 0))
 	_box(Vector3(19.0, 12.0, 9.0), b * Vector3(0, 13.0, 0))
+	var ding := []
 	# hai lầu phụ nối bằng hành lang
 	for s: float in [-1.0, 1.0]:
 		var p := o * Transform3D(Basis.IDENTITY, Vector3(s * 21.5, UP, 2.5))
@@ -1086,17 +1146,34 @@ func _palace() -> void:
 		var c := Transform3D(Basis.IDENTITY, Vector3(s * 7.4, y0, HALL.y + DECK.y + STAIR + 1.5))
 		k.cyl(c, 1.0, 0.8, 0.5, 8, WHITE)
 		k.cyl(c * Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), 0.8, 0.02, 0.02, 8, WHITE)
-		for leg in 3:
-			var la := TAU * leg / 3.0 + 0.5
-			var lo := Vector3(sin(la), 0, cos(la))
-			k.tube([c * (lo * 0.72 + Vector3(0, 0.45, 0)), c * (lo * 0.60 + Vector3(0, 0.85, 0)), c * (lo * 0.66 + Vector3(0, 1.25, 0))], 0.13, 0.17, 7, GOLD)
-		var ring := [[1.05, 0.30], [1.12, 0.62], [1.30, 0.84], [1.55, 0.95], [1.80, 0.93], [1.98, 0.82], [2.06, 0.80], [2.08, 0.98], [2.20, 0.98], [2.21, 0.78], [2.36, 0.66], [2.50, 0.40], [2.56, 0.12], [2.62, 0.17], [2.74, 0.17], [2.84, 0.02]]
-		for i in ring.size() - 1:          # thân tròn, miệng loe, nắp vòm có núm
-			k.cyl(c * Transform3D(Basis.IDENTITY, Vector3(0, ring[i][0], 0)), ring[i][1], ring[i + 1][1], maxf(ring[i + 1][0] - ring[i][0], 0.01), 18, GOLD)
-		for e: float in [-1.0, 1.0]:
-			k.tube([c * Vector3(e * 0.80, 2.05, 0.22), c * Vector3(e * 1.06, 2.50, 0.22), c * Vector3(e * 1.06, 2.50, -0.22), c * Vector3(e * 0.80, 2.05, -0.22)], 0.07, 0.07, 6, GOLD)
+		ding.append(c * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0.5, 0)))
 		_box(Vector3(1.8, 2.4, 1.8), c * Vector3(0, 1.2, 0))
 	_finish(k, r, false)
+	sculpt("dinh", ding)
+
+
+## Đồ điêu khắc nướng sẵn (tools/tac_da.gd): den_da, su_tu, dinh.
+var _tac := {}
+func sculpt(name: String, list: Array, shadow := true) -> MultiMeshInstance3D:
+	if not _tac.has(name):
+		var up := {"anh": load("res://assets/env/tac/%s.jpg" % name)}
+		if name == "dinh":
+			up.merge({"dark": Color(0.16, 0.10, 0.045), "light": Color(0.80, 0.56, 0.23), "moss": 0.0, "metal": 0.72})
+		elif name == "su_tu":
+			up.merge({"moss": 0.35, "deep": 0.02})
+		_tac[name] = _mat("tac", up)
+	var x := _many(load("res://assets/env/tac/%s.res" % name), list, shadow)
+	x.material_override = _tac[name]
+	return x
+
+
+## Đèn đá cao k × 2,9 mét, trong lòng có lửa.
+func stone_lamps(list: Array) -> Array:
+	var x := sculpt("den_da", list)
+	var k := Khoi.new()
+	for t: Transform3D in list:
+		k.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.93, 0)), Vector3(0.30, 0.34, 0.30), PANE)
+	return [x, _show(k.mesh(), _mat("cung", {"stone": ar._tex("rock_face_03"), "wood": ar._tex("oak_wood_planks")}))]
 
 
 ## Cổng bài phương: bốn trụ, ba mái ngói lưu ly. Trả về vị trí để đặt tên.
@@ -1106,11 +1183,15 @@ func gate(at: Vector3) -> void:
 	var o := Transform3D(Basis.IDENTITY, at)
 	for x: float in [-7.2, -3.6, 3.6, 7.2]:
 		var tall := 7.4 if absf(x) < 5.0 else 5.4
-		k.box(o * Transform3D(Basis.IDENTITY, Vector3(x, 0.55, 0)), Vector3(1.25, 1.5, 1.9), WHITE)
-		k.box(o * Transform3D(Basis.IDENTITY, Vector3(x, 1.36, 0)), Vector3(1.42, 0.16, 2.06), WHITE)
-		k.cyl(o * Transform3D(Basis.IDENTITY, Vector3(x, 1.4, 0)), 0.38, 0.34, tall - 1.4, 12, RED)
+		k.plinth(o * Transform3D(Basis.IDENTITY, Vector3(x, -0.25, 0)), 1.42, 2.3, 1.65)
+		k.cyl(o * Transform3D(Basis.IDENTITY, Vector3(x, 1.4, 0)), 0.38, 0.34, tall - 1.4, 14, RED)
+		k.lathe(o * Transform3D(Basis.IDENTITY, Vector3(x, 1.40, 0)), [[0.0, 0.56], [0.10, 0.60], [0.22, 0.50], [0.28, 0.40]], 14, WHITE)
+		k.lathe(o * Transform3D(Basis.IDENTITY, Vector3(x, tall - 0.95, 0)), [[0.0, 0.36], [0.04, 0.40], [0.22, 0.40], [0.26, 0.36]], 14, GOLD)
 		for s: float in [-1.0, 1.0]:
-			k.tube([o * Vector3(x, 2.9, s * 0.3), o * Vector3(x, 2.0, s * 0.95), o * Vector3(x, 1.4, s * 1.0)], 0.13, 0.20, 6, WHITE)
+			# trống đá ôm chân cột
+			var drum := o * Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x + 0.19, 1.95, s * 0.74))
+			k.lathe(drum, [[0.0, 0.02], [0.0, 0.30], [0.03, 0.33], [0.03, 0.44], [0.06, 0.47], [0.32, 0.47], [0.35, 0.44], [0.35, 0.33], [0.38, 0.30], [0.38, 0.02]], 18, WHITE)
+			k.box(o * Transform3D(Basis.IDENTITY, Vector3(x, 1.47, s * 0.78)), Vector3(0.52, 0.16, 0.66), CARVE)
 		_box(Vector3(0.95, tall, 0.95), o * Vector3(x, tall * 0.5, 0))
 	k.box(o * Transform3D(Basis.IDENTITY, Vector3(0, 6.95, 0)), Vector3(8.6, 0.62, 0.52), PAINT)
 	k.box(o * Transform3D(Basis.IDENTITY, Vector3(0, 5.35, 0)), Vector3(7.4, 0.46, 0.44), PAINT)
@@ -1124,7 +1205,20 @@ func gate(at: Vector3) -> void:
 		k.box(o * Transform3D(Basis.IDENTITY, Vector3(s * 5.4, 4.05, 0)), Vector3(3.6, 0.36, 0.40), RED)
 		_brackets(k, o * Transform3D(Basis.IDENTITY, Vector3(s * 5.5, 5.24, 0)), 2.1)
 		_roof(r, k, o * Transform3D(Basis.IDENTITY, Vector3(s * 5.75, 5.90, 0)), 1.7, 0.0, 3.0, 2.0, 1.35, 0.75)
+	for x: float in [-2.7, 2.7]:
+		k.lantern(o * Transform3D(Basis.IDENTITY, Vector3(x, 5.12, 0)), 1.15)
 	_finish(k, r, true, false)
+	var out := signf(at.z)                 # hai sư tử đá canh phía ngoài cổng
+	var base := Khoi.new()
+	var pair := []
+	for s: float in [-1.0, 1.0]:
+		var p := Vector3(s * 5.4, 0, at.z + out * 3.3)
+		p.y = ar.height(p.x, p.z) - 0.15
+		base.plinth(Transform3D(Basis.IDENTITY, p), 1.25, 1.7, 0.95)
+		pair.append(Transform3D(Basis(Vector3.UP, 0.0 if out > 0.0 else PI), p + Vector3(0, 0.93, 0)))
+		_box(Vector3(1.2, 2.6, 1.6), p + Vector3(0, 1.3, 0))
+	_show(base.mesh(), _cung)
+	sculpt("su_tu", pair)
 
 
 func _sign(at: Vector3) -> void:
@@ -1143,11 +1237,10 @@ func _sign(at: Vector3) -> void:
 
 
 func _brackets(k: Khoi, t: Transform3D, half: float) -> void:
-	var m := int(half * 2.0 / 0.75)
+	var m := int(half * 2.0 / 1.25)
 	for i in m:
-		var x := ((i + 0.5) / m * 2.0 - 1.0) * half
-		for s in 3:
-			k.box(t * Transform3D(Basis.IDENTITY, Vector3(x, 0.10 + s * 0.20, 0)), Vector3(0.20 + s * 0.14, 0.17, 0.60 + s * 0.65), [PAINT, RED, GOLD][s])
+		k.bracket(t * Transform3D(Basis.IDENTITY, Vector3(((i + 0.5) / m * 2.0 - 1.0) * half, 0.0, 0)), true)
+	k.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.30, 0)), Vector3(half * 2.0, 0.60, 0.14), DARK)      # ván chắn giữa các cụm
 
 
 func _bridge() -> void:
