@@ -8,6 +8,7 @@ uniform vec3 mid : source_color = vec3(0.22, 0.47, 0.27);
 uniform vec3 high : source_color = vec3(0.60, 0.74, 0.30);
 uniform float cut = 0.42;
 uniform float gust = 0.10;
+uniform float hang = 0.0;               // 1: dải lá buông thẳng xuống theo trọng lực, không ngả theo máy quay
 uniform vec3 pusher = vec3(0.0, -100.0, 0.0);
 uniform vec4 blast = vec4(0.0);        // gió tạt từ một điểm: x, z, độ mạnh, nhịp
 uniform vec4 eye = vec4(0.0);          // máy quay lùi xa ngắm chiêu: xyz là chỗ máy, w là mức vén tán cây
@@ -26,11 +27,11 @@ void vertex() {
 		d.xz += o / max(l, 1.0) * blast.z * (0.75 + 0.35 * sin(blast.w * 9.0 - l * 0.22 + w.y * 0.5));
 		d.y -= blast.z * 0.25;
 	}
-	at = w + d * COLOR.r;
+	at = w + d * COLOR.r + vec3(0.0, UV2.y * size * hang, 0.0);
 	ash = smoothstep(-88.0, -102.0, w.x) * smoothstep(150.0, 120.0, abs(w.z));
 	float r = sin(TIME * 1.9 + w.x * 2.1 + w.y * 1.3) * 0.05;
 	vec2 q = UV2 * size;
-	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz + vec3(q.x - q.y * r, q.y + q.x * r, 0.0);
+	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz + vec3(q.x - q.y * r * (1.0 - hang), (q.y + q.x * r) * (1.0 - hang), 0.0);
 	vec3 n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	tone = vec3(COLOR.g, n.y * 0.5 + 0.5, COLOR.b);

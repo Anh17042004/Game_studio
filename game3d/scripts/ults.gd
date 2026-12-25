@@ -139,7 +139,7 @@ func _dragon(by: Player, dir: Vector3, t: Node3D) -> void:
 		flat = _flat(t.global_position - by.global_position)
 	s._omen(by, at, 0.0, 4.0, _m["may_lam"], 32.0)
 	if by == arena.me:
-		by.rig.gaze(DONE - 1.0, 1.85, 0.10)
+		by.rig.gaze(DONE - 1.0, 2.0, 0.10, 0.0, 6.0, 2.4)
 	# của mình thì rồng ở phía sau địch nhìn về mình; của địch thì rồng ở sau lưng nó
 	var f := -flat if by == arena.me else flat
 	var side := f.cross(Vector3.UP).normalized()
@@ -148,6 +148,7 @@ func _dragon(by: Player, dir: Vector3, t: Node3D) -> void:
 	var rong := ThanhLong.new(s._noise)
 	s.add_child(rong)
 	rong.fade(0.0, 0.0)
+	rong.resize(1.4)
 	rong.moon(Vector3(0, 0.62, 0) - f * 0.78)
 	var nodes: Array = [rong]
 	var scr: ShaderMaterial = s.dao._screen(nodes)
@@ -283,7 +284,7 @@ func _dragon(by: Player, dir: Vector3, t: Node3D) -> void:
 		if u > HIT and u < DONE - 0.8:
 			# thân lướt qua: chừng nào rồng chưa tan, chạm khúc nào cũng bị húc văng
 			for d in s._others(by):
-				if not e["hit"].has(d) and _brush(rong.pts, d.aim()):
+				if not e["hit"].has(d) and _brush(rong.pts, d.aim(), 1.33):
 					e["hit"].append(d)
 					if s._strike(d, by, &"thanh_long", 55.0, run, true) and d is Player:
 						(d as Player).toss(0.6))
@@ -291,11 +292,12 @@ func _dragon(by: Player, dir: Vector3, t: Node3D) -> void:
 
 ## Mảng trời trăng mờ sau mây, dựng sau lưng rồng cho dáng đen nổi lên.
 ## Có chạm vào đầu hay thân rồng không.
-func _brush(pts: Array, at: Vector3) -> bool:
-	if at.distance_to(pts[0]) < 3.4:
+## k: cỡ thân rồng so với rồng trong hợp kỹ.
+func _brush(pts: Array, at: Vector3, k := 1.0) -> bool:
+	if at.distance_to(pts[0]) < 3.4 * k:
 		return true
 	for i in range(1, pts.size(), 2):
-		if at.distance_to(pts[i]) < 2.2:
+		if at.distance_to(pts[i]) < 2.2 * k:
 			return true
 	return false
 
@@ -341,19 +343,20 @@ const P_DONE := 6.10
 ## Cột lửa dựng lên sau lưng địch, phượng bung cánh che trời, lao xuống hóa biển lửa rồi tái sinh.
 func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
 	const R := 7.5
-	const BIG := 3.9
+	const BIG := 6.2
+	const K := BIG / 3.9
 	var at := s._spot(by, dir, t, 22.0)
 	var flat := _flat(dir)
 	if t != null:
 		flat = _flat(t.global_position - by.global_position)
 	s._omen(by, at, 0.0, 4.6, _m["may_do"], 32.0)
 	if by == arena.me:
-		by.rig.gaze(P_DONE - 1.0, 1.75, 0.09)
+		by.rig.gaze(P_DONE - 1.0, 2.0, 0.11, 0.0, 6.0, 2.4)
 	# của mình thì phượng ở phía sau địch, quay mặt về mình; của địch thì ở sau lưng nó
 	var f := -flat if by == arena.me else flat
 	var side := f.cross(Vector3.UP).normalized()
-	var nest := s.ground(at - f * 13.0)
-	var top := nest + Vector3(0, 12.6, 0)
+	var nest := s.ground(at - f * 18.0)
+	var top := nest + Vector3(0, 18.0, 0)
 	var chim := PhuongHoang.new(s._noise)
 	s.add_child(chim)
 	chim.fade(0.0)
@@ -397,8 +400,8 @@ func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
 		var c2 := smoothstep(P_HIT, P_HIT + 0.25, u) * (1.0 - smoothstep(P_BORN + 0.5, P_BORN + 1.5, u))
 		fire.set_shader_parameter("fade", maxf(c1, c2))
 		for i in 3:
-			var wide: float = [2.6, 3.9, 5.4][i] * (0.55 + 0.45 * maxf(c1, c2)) * (1.0 + 0.5 * smoothstep(P_BURST - 0.1, P_BURST + 0.4, u) * float(u < P_HIT))
-			var tall: float = [21.0, 16.0, 9.0][i] * (smoothstep(0.0, 0.7, u) if u < P_HIT else smoothstep(P_HIT - 0.05, P_HIT + 0.35, u))
+			var wide: float = [2.6, 3.9, 5.4][i] * 1.4 * (0.55 + 0.45 * maxf(c1, c2)) * (1.0 + 0.5 * smoothstep(P_BURST - 0.1, P_BURST + 0.4, u) * float(u < P_HIT))
+			var tall: float = [21.0, 16.0, 9.0][i] * 1.4 * (smoothstep(0.0, 0.7, u) if u < P_HIT else smoothstep(P_HIT - 0.05, P_HIT + 0.35, u))
 			cols[i].transform = Transform3D(Basis(Vector3.UP, u * [2.6, -1.9, 3.4][i]).scaled(Vector3(wide, maxf(tall, 0.1), wide)), nest if u < P_HIT - 0.1 else spot)
 		if maxf(c1, c2) > 0.1 and randf() < dt * 60.0:
 			var o := s._ball(3.0)
@@ -454,7 +457,7 @@ func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
 		else:
 			# niết bàn: vươn thẳng từ lửa, dang cánh rồi tan thành tàn vàng
 			var k := smoothstep(P_BORN, P_BORN + 1.7, u)
-			pos = spot + Vector3(0, 1.0 + 15.0 * k, 0) - f * 5.0 * k
+			pos = spot + Vector3(0, 1.0 + 21.0 * k, 0) - f * 8.0 * k
 			look = f
 			var wide := smoothstep(P_BORN + 0.25, P_BORN + 0.75, u)
 			tilt = lerpf(1.35, 1.0, wide)
@@ -493,17 +496,17 @@ func _phoenix(by: Player, dir: Vector3, t: Node3D) -> void:
 			for i in 40:
 				var a := TAU * i / 40.0
 				var o := side * sin(a) + Vector3.UP * cos(a)
-				s.bit(0, pos + o * 3.0, o * randf_range(13.0, 22.0) + f * 3.0, randf_range(0.5, 0.9), 2.4, 0.5, Color(1, 1, 1, 0.8), 1.6)
+				s.bit(0, pos + o * 3.0 * K, o * randf_range(13.0, 22.0) * K + f * 3.0, randf_range(0.5, 0.9), 2.4 * K, 0.5, Color(1, 1, 1, 0.8), 1.6)
 			for d in s.dao.inside(by, at, 14.0, 20.0):
 				if d is Player:
 					(d as Player).slow(0.6)
 		if u > P_BURST and u < P_BURST + 0.45 and u > e.get("wave", 0.0):
 			e["wave"] = u + 0.13
-			arena._ring(chim.transform * chim.maw - f * 9.0, f, 30.0, 0.8)   # sau lưng, để vòng lửa làm nền chứ không che mặt
+			arena._ring(chim.transform * chim.maw - f * 9.0 * K, f, 30.0 * K, 0.8)   # sau lưng, để vòng lửa làm nền chứ không che mặt
 		if u > P_LOCK and u < P_DIVE:
 			# hút lửa về thân trước khi lao
 			for i in 3:
-				var o := s._ball(1.0).normalized() * randf_range(7.0, 12.0)
+				var o := s._ball(1.0).normalized() * randf_range(7.0, 12.0) * K
 				s.bit(4 if i else 0, pos + o, -o * 2.6, 0.36, 0.55 if i else 1.4, 0.06, Color(1.0, 0.66, 0.24, 1.0), 0.0)
 		# ---- giáng xuống ----
 		if u >= P_HIT and not m["down"]:

@@ -58,7 +58,7 @@ func _ready() -> void:
 	ho = BachHo.new(s._noise, by != arena.me or arena.fine < 2)      # bản nhẹ cho máy yếu và cho bot
 	ho.scale = Vector3.ONE * SIZE
 	add_child(ho)
-	for n: MeshInstance3D in [ho.body, ho.mane, ho.shade]:
+	for n: MeshInstance3D in [ho.body, ho.shade]:
 		n.sorting_offset = 0.0
 	ho.moon((arena.sun.global_basis.z + Vector3(0, 0.3, 0)).normalized())
 	ho.perk = 0.09

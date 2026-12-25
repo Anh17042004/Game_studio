@@ -9,10 +9,16 @@ void fragment() {
 	if (-VERTEX.z < 16.5) discard;
 #endif
 	float b = texture(noise, UV * vec2(0.13, 0.19)).r, e = texture(noise, UV * vec2(0.34, 0.27) + 0.6).r;
+#ifdef VE
+	float k = texture(vo, UV).r;               // vỏ vẽ sẵn theo đúng thân: giữ nguyên nét, gỗ chết thì trắng ngà
+	vec3 c = mix(cool * 0.45, warm * 0.95, smoothstep(0.10, 0.42, k));
+	c = mix(c, vec3(0.70, 0.61, 0.50), smoothstep(0.50, 0.68, k) * 0.85);
+#else
 	vec2 u = UV + vec2((b - 0.5) * 0.38 + (e - 0.5) * 0.12, (e - 0.5) * 0.16);      // thớ vỏ uốn lượn, không kẻ sọc đều
 	float k = mix(texture(vo, u).g, texture(vo, u * vec2(0.55, 0.8) + 0.37).g, smoothstep(0.42, 0.60, e));
 	vec3 c = mix(cool * 0.62, warm, smoothstep(0.10, 0.36, k) * (0.72 + 0.28 * smoothstep(0.35, 0.65, b)));
 	c = mix(c, vec3(0.62, 0.52, 0.42), smoothstep(0.35, 0.47, k) * 0.45);
+#endif
 	c = mix(c, c * vec3(0.80, 0.90, 1.04), smoothstep(0.56, 0.42, b) * 0.55);
 	c *= mix(0.42, 1.08, COLOR.r);
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;

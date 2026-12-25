@@ -1,6 +1,6 @@
 shader_type spatial;
 // Báo gấm: lông ngắn nhiều lớp, đốm hoa mép tơi theo chân lông, lưng nâu sẫm, bụng kem. Không phát sáng, không viền bóng.
-// Lưới và toạ độ như bach_ho.gdshader: UV = z, y lúc nghỉ; UV2 = x lúc nghỉ, lớp lông 0..1; COLOR.a: 1 lưng, 0.25 bụng, 0.12 mõm, 0.05 răng miệng, 0 mắt.
+// UV = z, y lúc nghỉ; UV2 = x lúc nghỉ, lớp lông 0..1; COLOR.a: 1 lưng, 0.25 bụng, 0.12 mõm, 0.05 răng miệng, 0 mắt.
 render_mode cull_back, blend_mix, depth_draw_always, diffuse_lambert, specular_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 moon = vec3(0.0, 0.62, 0.78);

@@ -30,6 +30,11 @@ Khảo sát 25/12/2026: trên Sketchfab có mẫu mang tên game lớn (Black My
 - Bỏ ngay nếu tên, mô tả hay hình gợi tới game, phim, truyện có thật.
 - Ưu tiên tác giả có ảnh quá trình làm, có nhiều mẫu cùng tay nghề, và nói rõ là tự làm.
 - Nhân vật và quái đáng ngờ hơn đá, cây, nhà cửa: kiểm kỹ gấp đôi.
+- Mở tệp ra đọc **tên chất liệu, xương và nút** bên trong. Tên hiển thị sửa được, tên trong tệp thường còn nguyên. Ví dụ đã gặp: "phoenix bird" có chất liệu `MatI_Ride_FengHuang_01a` (thú cưỡi của một game mạng), "Chinese dragon" có `MI_b09_00_drg_hair` (kiểu đặt tên trùm). Tệp GLB: đọc khối JSON đầu tệp là thấy.
+- So **số mặt** giữa các mẫu cùng loại: nhiều người khác nhau cùng đăng một con đúng y số mặt thì phải tìm ra bản gốc trước, không tìm được thì bỏ.
+- Đếm lại cả tác giả: một mẫu đã lộ là bóc từ game thì nghi mọi mẫu còn lại của người đó.
+
+Kết quả 25/12/2026: xem 8 mẫu linh thú có sẵn động tác. Bốn mẫu lộ dấu bóc từ game hoặc cùng tác giả với mẫu đã lộ, hai mẫu (hổ, chim ưng) không rõ bản gốc, hai mẫu tự làm thật nhưng hình không hợp. 13 mẫu nhà, cầu, đèn, cây, đá, vách không thấy dấu lạ. Chủ dự án gốc sau đó chấp nhận mẫu hổ chưa rõ bản gốc; mẫu lộ rõ là bóc từ game thì vẫn không dùng. Quyền chấp nhận rủi ro này là của chủ dự án: Agent nêu rõ, ghi "chưa xác minh" vào tệp nguồn, và nhắc xem lại trước khi bán.
 
 ## Cần làm rõ trước khi bán
 

@@ -541,7 +541,6 @@ func _statues() -> void:
 	var ho := BachHo.new(spells._noise, true)
 	ho.body.mesh = _bare(BachHo._lean)
 	ho.body.material_override = kit._mat("tuong_co", {"size": 10.0, "pool": DEEP, "eye_glow": Vector3(0.9, 0.55, 0.12)})
-	ho.mane.visible = false
 	ho.shade.visible = false
 	ho.body.sorting_offset = 0.0
 	var roar := 0.0

@@ -28,6 +28,9 @@ Mỗi bài một dòng. Đây là nơi ghi **đầu tiên**; khi một bài đ�
 | Nặn lại đá và cây bằng mã | Thử thay thế mẫu của họa sĩ | Tốt hơn khối ghép, vẫn chưa ngang game lớn; ưu tiên bộ mẫu có giấy phép | A | Chung | Needs Improvement |
 | Máy quay đấu chiêu quá sát | Khen chi tiết, mất quy mô | Thấy trọn hai bên và trời đất, chỉ lại gần lúc văng | A | Thể loại | Validated |
 | Đá nặn bằng mã qua ba lần sửa vẫn như cục đất phủ cỏ | Công thức tạo mặt phẳng ngẫu nhiên không có khe nứt và mặt vỡ thật; thêm công sức không thêm chất | Vật tự nhiên nhìn gần: lấy hình khối từ mẫu quét thật có giấy phép mở, chỉ giữ cách tô màu của game. In hướng mặt và khe/gờ vào một ảnh chung nên vẫn đúng phong cách và không thêm lượt vẽ. Tìm nguồn trước, nặn bằng mã sau cùng | A | Chung | Experimenting (nhìn đạt hơn rõ, chủ dự án chưa duyệt) |
+| Hổ nặn bằng mã, qua ba lần sửa vẫn xám và cứng | Mặt, cơ, vằn cần tay họa sĩ | Giữ bộ xương và dáng diễn đang có, chỉ nắn lưới của mẫu cho khớp các khớp rồi thay hình: chiêu, luật và kiểm tra không phải viết lại (game gốc: `tools/ho_that.gd`) | C | Chung | Experimenting |
+| Cây dựng bằng mã nhìn gần thì thô, mẫu tải về thì nặng và lệch phong cách | Dáng thân cần tay họa sĩ, còn tán lá cần thống nhất cả game | Lấy thân và chỗ mọc lá từ mẫu, bỏ lá của mẫu, đắp chùm lá vẽ tay của game lên; số tam giác trong khung hình giữ nguyên | A | Chung | Experimenting |
+| Linh thú thay hình xong bị chê bé | Chỉ so với con cũ, không so với cảnh và người chơi | Thần thú phải đo bằng cảnh quanh nó: cao cỡ 20 mét, cổng thành chỉ tới bụng; phóng hình, lùi máy quay, giữ thời gian né và vùng trúng rồi đo lại tỉ lệ trúng | A | Thể loại | Experimenting |
 
 ## Lối chơi
 
@@ -38,6 +41,7 @@ Mỗi bài một dòng. Đây là nơi ghi **đầu tiên**; khi một bài đ�
 | Lửa còn cháy mà không trừ máu | Hình và sát thương có thời hạn riêng | Một nguồn thời hạn cho cả hình lẫn tác dụng | T | Thể loại | Validated |
 | Chiêu lớn khó trúng | Có báo trước nhưng không có công cụ giữ địch | Khóa mục tiêu nhẹ kèm làm chậm: tỉ lệ trúng bot biết né từ 86% lên khoảng 95% | T | Thể loại | Validated (với bot) |
 | Hóa khổng lồ thì chậm và yếu | Phóng to hình mà không đổi luật chơi | Biến hình phải có tốc độ, tầm đánh, năng lực và điểm yếu riêng | T | Thể loại | Validated |
+| Phóng to một con rồng xong thì hợp kỹ khác tự nhiên đánh trúng rộng hơn | Hai chiêu dùng chung một hàm va chạm, sửa số ngay trong hàm | Đổi cỡ thì truyền hệ số vào hàm dùng chung; đổi xong chạy cả bộ kiểm tra của những chiêu gọi hàm đó | A | Chung | Validated |
 | Sự kiện giữa trận không bao giờ hiện ở một số trận | Điểm mở cố định nằm ngoài vòng an toàn | Sự kiện có vị trí phải chọn chỗ theo vòng an toàn hiện tại | A | Thể loại | Validated |
 
 ## Kỹ thuật và kiểm tra

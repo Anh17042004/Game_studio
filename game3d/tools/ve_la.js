@@ -4,12 +4,12 @@ const zlib = require('zlib'), fs = require('fs'), path = require('path');
 const S = 512, W = S * 3, SS = 3;
 let sd = 7; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296 };
 const px = Buffer.alloc(W * S * 4);
-function sheet(list, shape) {
+function sheet(list, shape, thin = 1) {
 	const out = Buffer.alloc(S * S * 4);
 	for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
 		let r = 0, g = 0, a = 0;
 		for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) {
-			const u = (x + (i + .5) / SS) / S - .5, v = .5 - (y + (j + .5) / SS) / S;
+			const u = ((x + (i + .5) / SS) / S - .5) / thin, v = .5 - (y + (j + .5) / SS) / S;
 			for (let k = list.length - 1; k >= 0; k--) {
 				const l = list[k], dx = u - l.x, dy = v - l.y;
 				if (dx * dx + dy * dy > l.l * l.l * 1.1) continue;
@@ -78,3 +78,18 @@ const herb = (t, w, l) => { if (t < 0 || t > 1) return null; const d = Math.abs(
 // kênh G ở đây không phải dọc lá mà là chỗ phát sáng
 const lit = list => { const hot = sheet(list.map(l => ({ ...l, b: l.hot ? 1 : 0 })), (t, w, l) => herb(t, w, l) === null ? null : 1), base = sheet(list, herb); for (let i = 0; i < base.length; i += 4) base[i + 1] = hot[i]; return base };
 if (!process.argv[2] || process.argv[2] === 'thao') PNG('thao_ve.png', [lit(fern()), lit(bell()), lit(star())]);
+// cây ở gần: lá phong xòe bảy thùy, dải liễu rủ (thẻ cao gấp ba bề ngang nên vẽ theo tỉ lệ thật rồi nén ngang), chùm hoa liễu thưa hơn
+const maple = (t, w) => {
+	const x = t - .30, d = Math.hypot(x, w); if (t >= 0 && t < .30 && Math.abs(w) < .014) return .55; if (d > .72) return null;
+	const a = Math.atan2(w, x); let v = null;
+	for (const [e, len, wide] of [[0, .70, .15], [.62, .62, .14], [-.62, .62, .14], [1.28, .47, .12], [-1.28, .47, .12], [2.05, .27, .08], [-2.05, .27, .08]]) {
+		const q = d * Math.cos(a - e) / len, s = Math.abs(d * Math.sin(a - e)); if (q < 0 || q > 1) continue;
+		if (s < wide * Math.pow(Math.sin(Math.pow(q, .75) * Math.PI), .85) + .035 * (1 - q)) v = s < .012 ? .84 : (Math.sin(a - e) > 0 ? 1 : .92);
+	} return v;
+};
+const spread = []; for (let i = 0; i < 64; i++) { const k = i / 64, a = rnd() * 6.283, d = (1 - k * .55) * .37 * Math.sqrt(rnd()); spread.push(mk(Math.cos(a) * d, Math.sin(a) * d * .72 + .05, -Math.PI / 2 + Math.cos(a) * .9 + (rnd() - .5) * 1.5, .165 + rnd() * .06, .50 + .42 * k + rnd() * .10)) }
+const drape = (n, many) => { const L = []; for (let s = 0; s < n; s++) { const x0 = (s + .5) / n - .5, long = .62 + rnd() * .36, bow = (rnd() - .5) * .16, f = rnd() * 6.283; const at = t => [(x0 * (.16 + .74 * Math.sqrt(t)) + bow * t * t + .012 * Math.sin(t * 9 + f)) / 3, .495 - t * long];
+	for (let i = 0; i < 12; i++) { const [x, y] = at(i / 12), [x2, y2] = at((i + 1.15) / 12); L.push(mk(x, y, Math.atan2(y2 - y, x2 - x), Math.hypot(x2 - x, y2 - y), .42, { stem: 1 })) }
+	for (let i = 0; i < many; i++) { const t = Math.pow((i + rnd()) / many, .9), [x, y] = at(t), side = i % 2 ? 1 : -1; L.push(mk(x, y, -Math.PI / 2 + side * (.12 + rnd() * .34) * (1 - .4 * t), .062 + rnd() * .034 - .02 * t, .58 + rnd() * .34 - .12 * t, { w: .058 + rnd() * .022 })) } } return L };
+const willow = (t, w, l) => { if (t < 0 || t > 1) return null; if (l.stem) return Math.abs(w) * l.l > .0022 ? null : 1; return Math.abs(w) > l.w * Math.pow(Math.sin(Math.pow(t, .6) * Math.PI), .8) ? null : (w > 0 ? 1 : .88) };
+PNG('cay_ve.png', [sheet(spread, maple), sheet(drape(5, 40), willow, 3), sheet(drape(4, 34), willow, 3)]);

@@ -288,6 +288,11 @@ func _dress() -> void:
 	for e: Array in [[-7.6, -10.5, 10.6, 0.80], [8.8, -11.5, 8.7, 0.9], [5.0, -16.5, 16.2, 0.75], [-2.8, -15.0, LIP + 1.2, 0.62]]:
 		pine.append(Transform3D(Basis(Vector3.UP, _g.randf() * TAU).scaled(Vector3.ONE * float(e[3])), _out(e[0], e[1], base + float(e[2]) - 0.7)))
 	t._many(ar.veg.pine(12, 5.6), pine, true)
+	var wet: Array[Vector3] = []
+	for e: Vector2 in [Vector2(-9.2, 3.4), Vector2(9.6, 1.0), Vector2(-7.4, 9.6)]:
+		var p := _out(e.x, e.y)
+		wet.append(Vector3(p.x, ar.land(p.x, p.z), p.z))
+	t.willows(wet)
 	var hang := []
 	var b := TienCanh._facing(_f)
 	for i in 11:

@@ -37,18 +37,15 @@ const KEYS := [
 	[3.20, WIND, -1, 0], [3.30, WIND, -1, 0], [3.42, SWIPE, -1, 1], [3.54, AFTER, -1, 2], [3.72, AFTER, -1, 0],
 	[4.20, REAR, 1, 0], [4.51, REAR, 1, 0], [4.64, POUND, 1, 1], [4.72, SLAM, 1, 2], [5.20, SLAM, 1, 0], [5.70, STAND, 1, 0]]
 
-static var _mesh: ArrayMesh
+static var _mesh: ArrayMesh        # hổ nắn từ mẫu có sẵn (tools/ho_that.gd), phủ lông; báo thì vẫn tự nặn
 static var _lean: ArrayMesh        # bản ít lớp lông và thưa bờm, cho hổ sống lâu trong cảnh
-static var _lean_hair: ArrayMesh
 static var light := OS.has_feature("mobile")
 static var _cat: ArrayMesh         # thân báo: cơ thon, chân nhỏ, vuốt thu vào, nhiều lớp lông ngắn
 static var _cat_far: ArrayMesh
 static var _slim := false          # đang nặn báo
 var cat := false
+var pivot: Array[Vector3] = [Vector3(0, 1.26, -0.85), Vector3(0, 1.46, -1.16), Vector3(0, 1.42, -1.36), Vector3(0.168, 1.660, -1.645), Vector3(0, 1.36, -1.60)]      # khớp cổ, đầu, hàm, mắt phải, họng
 static var _far: ArrayMesh         # bản nhìn từ xa
-static var _far_hair: ArrayMesh
-static var _hair: ArrayMesh
-var mane := MeshInstance3D.new()
 var shade := MeshInstance3D.new()  # bóng tiếp đất
 var sk := Skeleton3D.new()
 var body := MeshInstance3D.new()
@@ -75,22 +72,17 @@ func _init(noise: Texture2D, lean := false, leopard := false) -> void:
 	body.mesh = _cat if cat else _lean if lean else _mesh
 	body.skin = skin
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/bao_gam.gdshader" if cat else "res://shaders/bach_ho.gdshader")
+	mat.shader = load("res://shaders/bao_gam.gdshader" if cat else "res://shaders/ho_trang.gdshader")
 	mat.set_shader_parameter("noise", noise)
+	if not cat:
+		mat.set_shader_parameter("skin", load("res://assets/linh_thu/ho_da.png"))
+		pivot = [Vector3(0, 1.206, -0.52), Vector3(0, 1.343, -0.917), Vector3(0, 1.236, -0.924), Vector3(0.126, 1.367, -1.188), Vector3(0, 1.137, -1.175)]
 	body.material_override = mat
-	var bom := ShaderMaterial.new()
-	bom.shader = load("res://shaders/bach_ho_bom.gdshader")
-	bom.set_shader_parameter("noise", noise)
-	mane.mesh = _lean_hair if lean else _hair
-	mane.skin = skin
-	mane.material_override = bom
-	for n: MeshInstance3D in [body, mane]:
-		n.custom_aabb = AABB(Vector3(-3, -1, -4), Vector3(6, 6, 9))
-		n.sorting_offset = -80.0
+	body.custom_aabb = AABB(Vector3(-3, -1, -4), Vector3(6, 6, 9))
+	body.sorting_offset = -80.0
 	add_child(sk)
-	for n: MeshInstance3D in [body, mane]:
-		sk.add_child(n)
-		n.skeleton = NodePath("..")
+	sk.add_child(body)
+	body.skeleton = NodePath("..")
 	var dark := ShaderMaterial.new()
 	dark.shader = load("res://shaders/bong_chan.gdshader")
 	var flat := PlaneMesh.new()
@@ -101,23 +93,14 @@ func _init(noise: Texture2D, lean := false, leopard := false) -> void:
 	shade.sorting_offset = -90.0
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
-	mane.visible = not cat
 	pose(0.0)
 
 
 static func warm() -> void:
 	if _mesh == null:
-		_mesh = _build()
-		_hair = _build_mane()
-		var full := shells
-		var full_lean := 0 if OS.has_feature("mobile") else 1
-		shells = full_lean
-		_lean = _build()
-		shells = 0
-		_far = _cut(_build() if full_lean > 0 else _lean, 7000)
-		_far_hair = _thin(_hair, 9)
-		shells = full
-		_lean_hair = _thin(_hair, 3 if OS.has_feature("mobile") else 2)
+		_far = load("res://assets/linh_thu/ho.res")
+		_mesh = _furry(_far, 3 if light else 6)
+		_lean = _furry(_far, 1 if light else 3)
 
 
 static func _warm_cat() -> void:
@@ -180,7 +163,6 @@ func near(k: bool) -> void:
 		body.mesh = _cat if k else _cat_far
 		return
 	body.mesh = _lean if k else _far
-	mane.mesh = _lean_hair if k else _far_hair
 
 
 ## Giảm còn chừng want tam giác, vẫn giữ xương.
@@ -200,42 +182,18 @@ static func _cut(m: ArrayMesh, want: int) -> ArrayMesh:
 	return o
 
 
-## Bỏ bớt sợi bờm: mỗi sợi là một dải liền, cứ n sợi giữ một, sợi còn lại to hơn chút.
-static func _thin(m: ArrayMesh, n: int) -> ArrayMesh:
-	var a := m.surface_get_arrays(0)
-	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var keep := PackedInt32Array()
-	var strand := -1
-	var last := -1
-	for i in range(0, ix.size(), 3):
-		var lo := mini(ix[i], mini(ix[i + 1], ix[i + 2]))
-		var hi := maxi(ix[i], maxi(ix[i + 1], ix[i + 2]))
-		if lo > last:                      # tam giác không dính gì tới sợi trước: sang sợi mới
-			strand += 1
-		last = maxi(last, hi)
-		if strand % n == 0:
-			keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
-	a[Mesh.ARRAY_INDEX] = keep
-	var o := ArrayMesh.new()
-	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return o
-
-
 func fade(k: float) -> void:
 	body.set_instance_shader_parameter("fade", k)
-	mane.set_instance_shader_parameter("fade", k)
 	shade.set_instance_shader_parameter("fade", k)
 
 
 func power(k: float) -> void:
 	body.set_instance_shader_parameter("power", k)
-	mane.set_instance_shader_parameter("power", k)
 
 
 ## Hướng ánh sáng ngược từ khe mây.
 func moon(d: Vector3) -> void:
-	for n: MeshInstance3D in [body, mane]:
-		(n.material_override as ShaderMaterial).set_shader_parameter("moon", d.normalized())
+	(body.material_override as ShaderMaterial).set_shader_parameter("moon", d.normalized())
 
 
 ## Bảng số của dáng tại một lúc: 8 số thân, 5 số chân trái, 5 số chân phải.
@@ -303,13 +261,13 @@ func pose(t: float, clock := -1.0) -> void:
 	var hip := Transform3D(Basis.IDENTITY, Vector3(0, -v[0] * 0.8 + bob, v[1] * 0.10)) * _about(Vector3(0, 1.10, 0.85), Basis(Vector3.RIGHT, v[1]))
 	var spine := hip * _about(Vector3(0, 1.12, 0.30), Basis(Vector3.RIGHT, v[2] * 0.5) * Basis(Vector3.UP, v[6] * 0.35 + sin(gait) * 0.05 * walk))
 	var chest := spine * _about(Vector3(0, 1.12, -0.30), Basis(Vector3.RIGHT, v[2] * 0.5 + breath) * Basis(Vector3.UP, v[6] * 0.65) * Basis(Vector3.BACK, v[7]))
-	var neck := chest * _about(Vector3(0, 1.26, -0.85), Basis(Vector3.RIGHT, v[3]) * Basis(Vector3.UP, -v[6] * 0.45))
-	var head := neck * _about(Vector3(0, 1.46, -1.16), Basis(Vector3.RIGHT, v[4] + tremble) * Basis(Vector3.UP, -v[6] * 0.45) * Basis(Vector3.BACK, -v[7] * 0.7))
-	var jaw := head * _about(Vector3(0, 1.42, -1.36), Basis(Vector3.RIGHT, (-v[5] if not cat else 0.24 - v[5]) * 0.75))
+	var neck := chest * _about(pivot[0], Basis(Vector3.RIGHT, v[3]) * Basis(Vector3.UP, -v[6] * 0.45))
+	var head := neck * _about(pivot[1], Basis(Vector3.RIGHT, v[4] + tremble) * Basis(Vector3.UP, -v[6] * 0.45) * Basis(Vector3.BACK, -v[7] * 0.7))
+	var jaw := head * _about(pivot[2], Basis(Vector3.RIGHT, (-v[5] if not cat else 0.24 - v[5]) * 0.75))
 	for i in 6:
 		sk.set_bone_pose(i, [hip, spine, chest, neck, head, jaw][i])
-	eyes = [head * Vector3(-0.168, 1.660, -1.645), head * Vector3(0.168, 1.660, -1.645)]
-	maw = head * Vector3(0, 1.36, -1.60)
+	eyes = [head * (pivot[3] * Vector3(-1, 1, 1)), head * pivot[3]]
+	maw = head * pivot[4]
 	# đuôi: sóng chạy từ gốc tới chóp, gầm thì dựng lên
 	var tail := hip
 	for i in 6:
@@ -709,87 +667,3 @@ static func _talon(h: Khoi, line: Array, rad: Array, bone: int) -> void:
 	for i in range(at, h.v.size()):
 		var k := float((i - at) / 8) / M
 		h.c[i] = Color(Color(0.20, 0.22, 0.26).lerp(Color(0.80, 0.86, 0.92), smoothstep(0.0, 0.6, k)), 0.05) if k < 0.68 else GLOW
-
-
-## Sợi bờm dẹt gắn xương; x của trọng số thứ hai là độ bay.
-static func _wisp(h: Khoi, line: Array, wide: float, a: Color, b: Color, w: Array, curl := 0.0, turn := 0.0) -> void:
-	const M := 10
-	var c := Curve3D.new()
-	c.bake_interval = 0.03
-	for i in line.size():
-		var p0: Vector3 = line[maxi(i - 1, 0)]
-		var p1: Vector3 = line[mini(i + 1, line.size() - 1)]
-		var d := (p1 - p0).normalized() / 3.0
-		c.add_point(line[i], -d * p0.distance_to(line[i]), d * p1.distance_to(line[i]))
-	var full := c.get_baked_length()
-	var rows := []
-	for i in M + 1:
-		var k := i / float(M)
-		var p := c.sample_baked(full * k, true)
-		var d := (c.sample_baked(minf(full * k + 0.02, full), true) - c.sample_baked(maxf(full * k - 0.02, 0.0), true)).normalized()
-		var x := d.cross(Vector3(p.x, p.y - 1.1, 0.01).normalized())
-		x = x.normalized() if x.length() > 0.05 else Vector3.RIGHT
-		var bend := curl * k * k * full
-		p += (x * sin(turn + k * 5.2) + d.cross(x) * cos(turn * 1.7 + k * 4.4) * 0.7) * bend
-		var r := wide * maxf(pow(1.0 - k, 0.75) * smoothstep(-0.25, 0.18, k), 0.015)
-		rows.append([p, x * r, d.cross(x) * r * 0.10, w])
-	var at := h.v.size()
-	h.skin(rows, 4, func(_p: Vector3, _a: float) -> Color: return a)
-	for i in range(at, h.v.size()):
-		var k := float((i - at) / 4) / M
-		h.c[i] = Color(a.lerp(b, smoothstep(0.0, 0.55, k)), k)
-
-
-## Bờm cổ, lông má, chùm khuỷu chân, chóp đuôi.
-static func _build_mane() -> ArrayMesh:
-	var h := Khoi.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var root := Color(0.62, 0.67, 0.76)
-	var white := Color(0.97, 0.99, 1.0)
-	var ink := Color(0.030, 0.036, 0.052)
-	for i in 620:
-		var a := rng.randf_range(-2.5, 2.5)
-		var z := rng.randf_range(-1.24, lerpf(-0.98, -0.58, smoothstep(1.7, 0.3, absf(a))))
-		var out := Vector3(sin(a), cos(a), 0)
-		var mid := Vector3(0, lerpf(1.50, 1.22, smoothstep(-1.22, -0.70, z)), z)
-		var o := mid + out * Vector3(0.31, 0.33, 0) * lerpf(0.98, 1.10, smoothstep(-1.22, -0.70, z))
-		var top := smoothstep(1.4, 0.3, absf(a))
-		var l := rng.randf_range(0.13, 0.32) * (1.0 + 0.75 * top)
-		var j := rng.randf_range(-0.10, 0.10)
-		var dark := sin(z * 34.0 + absf(a) * 2.0) > 0.45
-		_wisp(h, [o - out * 0.05, o + (out * 0.22 + Vector3(j, 0, 0.30)) * l, o + (out * 0.34 + Vector3(j, -0.10 * (1.0 - top), 0.85)) * l, o + (out * 0.42 + Vector3(-j, -0.16 * (1.0 - top) + 0.10 * top, 1.45)) * l], rng.randf_range(0.012, 0.027), ink if dark else root, ink.lightened(0.10) if dark else white, _spine_w(z), rng.randf_range(0.05, 0.17), sin(z * 9.0 + a * 3.0) * 2.0 + rng.randf_range(-0.7, 0.7))
-	for sx: float in [-1.0, 1.0]:
-		var m := Vector3(sx, 1, 1)
-		var b := CHAN + (0 if sx < 0.0 else 4)
-		# lông má vuốt nhọn xuống dưới ra sau cho mặt góc cạnh
-		for i in 96:
-			var a := lerpf(1.10, 2.55, fmod(i * 0.618, 1.0))
-			var o := Vector3(sin(a) * 0.335, 1.57 + cos(a) * 0.29, -1.30 + 0.12 * fmod(i * 0.382, 1.0))
-			var l := 0.20 + 0.15 * fmod(i * 0.27, 1.0)
-			var dark := i % 5 == 0
-			_wisp(h, [o * m, (o + Vector3(0.22 * sin(a), -0.10, 0.18) * l) * m, (o + Vector3(0.42 * sin(a), -0.42, 0.52) * l) * m, (o + Vector3(0.40 * sin(a), -0.86, 0.86) * l) * m], 0.013 + 0.010 * fmod(i * 0.71, 1.0), ink if dark else root.lightened(0.2), ink.lightened(0.08) if dark else white, [DAU, 1.0], 0.04 + 0.09 * fmod(i * 0.43, 1.0), i * 0.9)
-		# chùm lông sau khuỷu trước và khoeo sau
-		for i in 40:
-			var k := fmod(i * 0.618, 1.0)
-			var y := lerpf(0.80, 0.44, k)
-			var o := Vector3(0.31 + 0.05 * sin(i * 2.4), y, lerpf(-0.38, -0.45, k))
-			var l := lerpf(0.34, 0.18, k) * (0.65 + 0.5 * fmod(i * 0.37, 1.0))
-			_wisp(h, [o * m, (o + Vector3(0.05, -0.06, 0.34) * l) * m, (o + Vector3(0.10 * sin(i * 1.7), -0.10, 0.85) * l) * m, (o + Vector3(0.14 * sin(i * 1.7), -0.02, 1.30) * l) * m], 0.010 + 0.010 * fmod(i * 0.53, 1.0), root, white, [b, 0.4, b + 1, 0.6], 0.14, i * 1.3)
-			y = lerpf(0.52, 0.26, k)
-			o = Vector3(0.26 + 0.04 * sin(i * 2.4), y, lerpf(0.90, 1.02, k))
-			l = lerpf(0.32, 0.18, k) * (0.65 + 0.5 * fmod(i * 0.37, 1.0))
-			_wisp(h, [o * m, (o + Vector3(0.05, 0.02, 0.34) * l) * m, (o + Vector3(0.10 * sin(i * 1.7), 0.05, 0.85) * l) * m, (o + Vector3(0.14 * sin(i * 1.7), 0.16, 1.25) * l) * m], 0.010 + 0.010 * fmod(i * 0.53, 1.0), root, white, [b + 9, 1.0], 0.14, i * 1.3)
-	# chòm cằm và chóp đuôi
-	for i in 30:
-		var o := Vector3(rng.randf_range(-0.08, 0.08), 1.22, rng.randf_range(-1.72, -1.52))
-		var l := rng.randf_range(0.14, 0.26)
-		_wisp(h, [o, o + Vector3(o.x * 0.6, -0.34 * l, 0.05 * l), o + Vector3(o.x, -0.78 * l, 0.30 * l), o + Vector3(o.x * 0.6, -1.1 * l, 0.75 * l)], rng.randf_range(0.009, 0.016), root.lightened(0.2), white, [HAM, 1.0], 0.12, i * 1.1)
-	for i in 130:
-		var a := i * 2.4
-		var k := i / 130.0
-		var p := _tail(5).lerp(_tail(6), k)
-		var out := Vector3(cos(a), sin(a) * 0.8, sin(a) * -0.5)
-		var l := rng.randf_range(0.20, 0.44)
-		_wisp(h, [p, p + (out * 0.26 + Vector3(0, 0.20, 0.26)) * l, p + (out * 0.30 + Vector3(0, 0.55, 0.62)) * l, p + (out * 0.08 + Vector3(0, 1.10, 0.78)) * l], rng.randf_range(0.012, 0.024), ink, ink.lightened(0.10) if i % 7 else root, [DUOI + 5, 1.0], 0.10, a)
-	return h.boned()

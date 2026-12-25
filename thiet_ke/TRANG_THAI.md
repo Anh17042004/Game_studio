@@ -3,12 +3,13 @@
 Cập nhật: 25/12/2026, chiều.
 
 - **Giai đoạn:** 4, mở rộng nội dung Đông Thổ. Giai đoạn 2 (góc mẫu) đã duyệt, nhưng khung hình trên điện thoại chưa đạt.
-- **Bản mới nhất ở link tải:** 0.15 (25/12/2026). Mã nguồn trên nhánh `main`, APK trên nhánh `apk`.
+- **Bản mới nhất ở link tải:** 0.16 (25/12/2026). Mã nguồn trên nhánh `main`, APK trên nhánh `apk`.
 
 ## Việc tiếp theo, đúng thứ tự
-1. Đo bản 0.15 trên điện thoại thật bằng Đo máy (F4 hoặc chạm số hình/giây), sửa đúng thứ tốn nhất.
-2. Cây ở gần nhân vật, rồi đình và hành lang: thay bằng mẫu có giấy phép. Đá tảng (`tools/da_that.gd`) và vách đá (`tools/vach_that.gd`) đã thay chiều 25/12, chờ chủ dự án xem.
+1. Đo bản 0.16 trên điện thoại thật bằng Đo máy (F4 hoặc chạm số hình/giây), sửa đúng thứ tốn nhất.
+2. Đình, hành lang, cổng, đèn đá: thay bằng mẫu có giấy phép. Bản 0.16 đã thay đá tảng (`tools/da_that.gd`), vách đá (`tools/vach_that.gd`), tùng, phong, liễu (`tools/cay_that.gd`), chờ chủ dự án xem.
    Mẫu CC-BY thêm mới thì ghi cả vào trang Ghi công trong Cẩm nang (`scripts/cam_nang.gd`, `THANKS`).
+   Bản 0.16 cũng có Bạch Hổ nắn lại (`tools/ho_that.gd`) và bốn linh thú phóng to; linh thú trong cảnh đấu chiêu và hợp kỹ vẫn cỡ cũ.
 3. Bot biết vào Tiểu Thế Giới và Thủy Liêm Động.
 4. Đông Thổ lên 500 x 500 mét, tăng dần số bot từ 5.
 5. Nam Cương (góc mẫu chưa duyệt), rồi phần xã hội.

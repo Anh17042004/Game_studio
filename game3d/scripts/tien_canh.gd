@@ -716,6 +716,20 @@ func _many(mesh: Mesh, list: Array, shadow := false) -> MultiMeshInstance3D:
 	return x
 
 
+## Vài gốc liễu rủ bên bờ nước.
+func willows(at: Array[Vector3]) -> void:
+	var list := [[], []]
+	for i in at.size():
+		list[i % 2].append(Transform3D(Basis(Vector3.UP, i * 2.1 + 0.6).scaled(Vector3.ONE * (0.92 + 0.13 * (i % 3))), at[i] - Vector3(0, 0.1, 0)))
+		var c := CylinderShape3D.new()
+		c.radius = 0.42
+		c.height = 4.0
+		_solid(c, Transform3D(Basis.IDENTITY, at[i] + Vector3(0, 1.8, 0)))
+	for i in 2:
+		if not list[i].is_empty():
+			_many(ar.veg.willow(i + 1), list[i], true)
+
+
 func _green() -> void:
 	var list := [[], [], []]
 	var bush := []
@@ -786,7 +800,7 @@ func _green() -> void:
 		_many(old[p[0]], [Transform3D(Basis(Vector3.UP, spin).scaled(Vector3.ONE * p[3]), Vector3(x, ar.height(x, z) - 0.1, z))], true)
 		var c := CollisionShape3D.new()
 		var cy := CylinderShape3D.new()
-		cy.radius = 0.5 * p[3] if p[0] < 3 else 1.1
+		cy.radius = 0.6 * p[3] if p[0] < 3 else 1.1
 		cy.height = 4.0
 		c.shape = cy
 		c.position = Vector3(x, ar.height(x, z) + 1.8, z)

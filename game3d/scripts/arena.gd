@@ -519,7 +519,7 @@ func _pines() -> void:
 		if r < LIMIT:
 			var c := CollisionShape3D.new()
 			var cy := CylinderShape3D.new()
-			cy.radius = 0.32 * s
+			cy.radius = (0.55 if count % 8 in [0, 2, 5, 3] else 0.32) * s      # thân tùng cổ to hơn
 			cy.height = 5.0
 			c.shape = cy
 			c.position = Vector3(x, y + 2.3, z)

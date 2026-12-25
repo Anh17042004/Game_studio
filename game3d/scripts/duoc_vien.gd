@@ -209,6 +209,12 @@ func _water() -> void:
 	x = t._many(_lotus(), buds)
 	var pink := t._mat("sen")
 	x.material_override = pink
+	var wet: Array[Vector3] = []
+	for a: float in [0.1, 2.5, 4.6]:
+		var p := POOL + Vector2(sin(a), cos(a)) * (WIDE + 2.3)
+		if p.distance_to(HUT) > 7.0 and p.distance_to(TREE) > 9.0:
+			wet.append(Vector3(p.x, top(p.x, p.y), p.y))
+	t.willows(wet)
 	for i in 15:                           # đá cuội quanh bờ
 		var a := TAU * (i + _g.randf() * 0.5) / 15.0
 		if i % 5 == 1:

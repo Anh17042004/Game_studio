@@ -34,3 +34,12 @@ Tiểu Thế Giới, Huyền Thiên Động Phủ, khinh công, Kim Tiền Báo:
 Tiếng thác, hạc, hang (sounds/thac.wav, hac.wav, nen_hang.wav): tổng hợp bằng tools/tieng_vung.js, 25/12/2026
 Bản đồ đại lục ui/dai_luc.jpg: tự vẽ bằng tools/ve_dai_luc.gd, 25/12/2026
 Thủy Liêm Động (scripts/thuy_liem.gd, shaders/hang.gdshader): hình dựng bằng mã tự viết, 25/12/2026
+Bạch Hổ, hắc hổ canh bí cảnh (assets/linh_thu/ho.res, ho_da.png), chuyển bằng tools/ho_that.gd, tải 25/12/2026 qua Objaverse. Giấy phép ghi trên trang: CC-BY 4.0, BẮT BUỘC ghi tên tác giả:
+  "Running Tiger" của Amil (francescolima74), https://sketchfab.com/3d-models/fc2c7fd74dd04e39935803b884c77258 (đã đổi lông sang trắng, nắn theo bộ xương riêng, thêm vuốt)
+  LƯU Ý: có người khác cũng đăng mẫu cùng số mặt nên chưa xác minh được tác giả gốc. Chủ dự án chấp nhận dùng ngày 25/12/2026. Nên xem lại trước khi bán.
+
+Thân tùng cổ, phong Nhật, liễu rủ (assets/env/cay: co_tung.res, phong.res, lieu.res, vo_tung.jpg), chuyển bằng tools/cay_that.gd, tải 25/12/2026 qua Objaverse. Giấy phép ghi trên trang: CC-BY 4.0, BẮT BUỘC ghi tên tác giả:
+  "Bonsai" của Vermos, https://sketchfab.com/3d-models/8b73fd97545b468288cd9ba03c93d358 (bỏ đá, rút nhẹ, lấy đậm nhạt của vỏ)
+  "Japanese Maple Tree" của OliverMatheGames, https://sketchfab.com/3d-models/b6eb627413ed40fdb8b0a1e1c9038fa9 (rút nhẹ, bỏ mâm rễ)
+  "Willow" của evolveduk, https://sketchfab.com/3d-models/422de2372f3d46dfb314a0cd5da512fe (rút nhẹ)
+  Lá của ba mẫu không dùng, chỉ lấy chỗ mọc; ảnh lá assets/env/tex/cay_ve.png tự vẽ bằng tools/ve_la.js.

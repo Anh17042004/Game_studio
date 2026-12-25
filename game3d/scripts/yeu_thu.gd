@@ -68,10 +68,9 @@ func setup(sp: Spells, at: Vector3) -> void:
 	c.position = Vector3(0, 1.75 * size / SIZE, -0.2)
 	add_child(c)
 	ho = BachHo.new(sp._noise, true, leo)
-	ho.mane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ho.scale = Vector3.ONE * size if not leo else Vector3(0.80, 0.92, 1.0) * size
 	add_child(ho)
-	for n: MeshInstance3D in [ho.body, ho.mane]:
+	for n: MeshInstance3D in [ho.body]:
 		var a: ShaderMaterial = n.material_override
 		if not leo:
 			a.set_shader_parameter("night", 1.0)

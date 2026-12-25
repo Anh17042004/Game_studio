@@ -330,15 +330,16 @@ func _meshes() -> void:
 ## gầm rung đất, vung vuốt phải, vuốt trái, cuối cùng chồm lên bổ cả hai vuốt xé trời.
 func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 	const R := 5.0
-	const BIG := 6.2
-	const REACH := 9.1
+	const BIG := 12.5                 # cao gần 20 mét
+	const K := BIG / 6.2
+	const REACH := 9.1 * K
 	var at := s._spot(by, dir, t, 20.0)
 	var flat := u._flat(dir)
 	if t != null:
 		flat = u._flat(t.global_position - by.global_position)
 	s._omen(by, at, 0.0, 4.6, m["may_trang"], 12.0)
 	if by == arena.me:
-		by.rig.gaze(BachHo.END - 1.0, 1.55, 0.06)
+		by.rig.gaze(BachHo.END - 1.0, 2.0, 0.10, 0.0, 6.0, 2.4)
 	# của mình thì hổ đứng sau lưng địch, quay mặt về mình; của địch thì hổ sừng sững sau lưng nó
 	var way := (-flat * 0.93 - _right(flat) * 0.36).normalized() if by == arena.me else flat
 	var ho := BachHo.new(s._noise)
@@ -377,7 +378,7 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 			var x: float = [-1.0, 1.0, -0.6, 0.7][e0["bolt"]]
 			e0["bolt"] += 1
 			e0["flash"] = 1.0
-			var far: Vector3 = s.ground(e0["p"] - e0["way"] * 16.0 + _right(e0["way"]) * x * randf_range(13.0, 20.0))
+			var far: Vector3 = s.ground(e0["p"] - e0["way"] * 16.0 * K + _right(e0["way"]) * x * randf_range(20.0, 32.0))
 			bolt(far + Vector3(randf_range(-6, 6), 34, 0), far, 0.42, m["sao"], 0.40, 5)
 			arena.sound("loi", far, 0.8)
 		e0["flash"] = maxf(e0["flash"] - dt * 3.2, 0.0)
@@ -386,7 +387,7 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 		sky.set_shader_parameter("fade", smoothstep(0.0, 0.7, now) * (1.0 - smoothstep(5.2, 6.0, now)))
 		gale.set_shader_parameter("fade", smoothstep(0.6, 1.4, now) * (1.0 - gone) * (0.65 + 0.6 * exp(-absf(now - BachHo.ROARS - 0.3) * 2.5)))
 		for i in 3:
-			winds[i].transform = Transform3D(Basis(Vector3.UP, now * [3.6, -0.0, 5.0][i] + now * 2.0 * i).scaled(Vector3([9.5, 7.0, 12.0][i], [5.5, 9.0, 3.0][i], [9.5, 7.0, 12.0][i])), e0["p"])
+			winds[i].transform = Transform3D(Basis(Vector3.UP, now * [3.6, -0.0, 5.0][i] + now * 2.0 * i).scaled(Vector3([9.5, 7.0, 12.0][i], [5.5, 9.0, 3.0][i], [9.5, 7.0, 12.0][i]) * Vector3(1.7, 0.42, 1.7)), e0["p"])
 		var press := smoothstep(BachHo.INHALE, BachHo.ROARS, now) * (1.0 - gone)
 		ho.power(clampf(0.35 * press + 0.65 * exp(-absf(now - BachHo.ROARS - 0.2) * 3.5) + 0.8 * e0["flash"] * press, 0.0, 1.2))
 		var mouth: Vector3 = ho.transform * ho.maw
@@ -395,13 +396,13 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 			for q in ho.eyes:
 				var p: Vector3 = ho.transform * q
 				for j in 2:
-					s.bit(4, p + s._ball(0.22), e0["way"] * -1.5 + Vector3(0, randf_range(0.6, 3.2), 0) + s._ball(0.9), randf_range(0.18, 0.42), 0.50, 0.06, Color(0.45, 0.82, 1.0, 0.55), 0.6)
+					s.bit(4, p + s._ball(0.22 * K), e0["way"] * -1.5 + Vector3(0, randf_range(0.6, 3.2) * K, 0) + s._ball(0.9), randf_range(0.18, 0.42), 0.50 * K, 0.06, Color(0.45, 0.82, 1.0, 0.55), 0.6)
 		# sương giông cuộn dưới chân và quanh thân
 		if randf() < dt * 60.0:
 			var o := s._ball(1.0)
-			s.bit(1, s.ground(e0["p"] + Vector3(o.x, 0, o.z).normalized() * randf_range(7.0, 12.0)) + Vector3(0, 0.8 + absf(o.y) * 1.6, 0), Vector3(o.z, 0.10, -o.x).normalized() * 11.0, 1.1, 2.6, 6.0, Color(0.44, 0.43, 0.42, 0.50), 0.5)
+			s.bit(1, s.ground(e0["p"] + Vector3(o.x, 0, o.z).normalized() * randf_range(7.0, 12.0) * K) + Vector3(0, 0.8 + absf(o.y) * 1.6 * K, 0), Vector3(o.z, 0.10, -o.x).normalized() * 11.0 * K, 1.1, 2.6 * K, 6.0 * K, Color(0.44, 0.43, 0.42, 0.50), 0.5)
 		if gone > 0.0:
-			s.bit(1, e0["p"] + s._ball(7.0) + Vector3(0, 7.0, 0), Vector3(0, 3.0, 0), 1.0, 3.0, 6.0, Color(0.72, 0.84, 1.0, 0.45), 0.8)
+			s.bit(1, e0["p"] + s._ball(7.0 * K) + Vector3(0, 7.0 * K, 0), Vector3(0, 3.0, 0), 1.0, 3.0 * K, 6.0 * K, Color(0.72, 0.84, 1.0, 0.45), 0.8)
 		# thôn thiên: mây trời xoáy vào họng
 		if now > BachHo.INHALE and now < BachHo.ROARS - 0.06:
 			if not e.has("draw"):
@@ -409,9 +410,9 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 				arena.sound("gio", mouth, 0.62)
 			for i in 4:
 				var a := randf() * TAU
-				var from: Vector3 = mouth + e0["way"] * randf_range(2.0, 9.0) + Vector3(sin(a) * 11.0, 4.0 + cos(a) * 9.0, 0)
+				var from: Vector3 = mouth + (e0["way"] * randf_range(2.0, 9.0) + Vector3(sin(a) * 11.0, 4.0 + cos(a) * 9.0, 0)) * K
 				var life := randf_range(0.30, 0.48)
-				s.bit(1 if i < 3 else 4, from, (mouth - from) / life + (mouth - from).cross(e0["way"]) * 0.8, life, 3.4 if i < 3 else 0.5, 0.35, Color(0.78, 0.88, 1.0, 0.75), 0.0)
+				s.bit(1 if i < 3 else 4, from, (mouth - from) / life + (mouth - from).cross(e0["way"]) * 0.8, life, (3.4 if i < 3 else 0.5) * K, 0.35 * K, Color(0.78, 0.88, 1.0, 0.75), 0.0)
 		if now > BachHo.ROARS and not e.has("roar"):
 			e["roar"] = true
 			arena.sound("gam", mouth, 0.66)
@@ -428,10 +429,10 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 		if now > BachHo.ROARS and now < BachHo.ROARS + 0.42:
 			if now > e.get("wave", 0.0):
 				e["wave"] = now + 0.10
-				arena._ring(mouth + e0["way"] * 1.5, (e0["way"] + Vector3(0, -0.35, 0)).normalized(), 24.0, 0.75, true)
+				arena._ring(mouth + e0["way"] * 1.5 * K, (e0["way"] + Vector3(0, -0.35, 0)).normalized(), 24.0 * K, 0.75, true)
 				arena._quake(at, 1.0)
 			for i in 3:
-				s.bit(1, mouth, (e0["way"] + Vector3(0, -0.45, 0) + s._ball(0.45)).normalized() * randf_range(20.0, 32.0), 0.7, 1.0, 5.5, Color(0.80, 0.90, 1.0, 0.40), 1.6)
+				s.bit(1, mouth, (e0["way"] + Vector3(0, -0.45, 0) + s._ball(0.45)).normalized() * randf_range(20.0, 32.0) * K, 0.7, 1.0 * K, 5.5 * K, Color(0.80, 0.90, 1.0, 0.40), 1.6)
 		# chọn chỗ cào ngay khi nhấc vuốt, nên thấy vuốt giơ lên mà chạy là thoát
 		var i: int = e0["lock"]
 		if i < 3 and now >= BachHo.LOCK[i]:
@@ -451,8 +452,8 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 		var k := smoothstep(0.0, 1.0, (now - e0["t0"]) / e0["span"])
 		var pos: Vector3 = s.ground((e0["a"] as Vector3).lerp(e0["go"], k))
 		var speed: float = Vector2(pos.x - e0["p"].x, pos.z - e0["p"].z).length() / maxf(dt, 0.001)
-		ho.walk = lerpf(ho.walk, clampf(speed / 6.0, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
-		ho.gait += dt * (3.0 + speed * 0.5)
+		ho.walk = lerpf(ho.walk, clampf(speed / 6.0 / K, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
+		ho.gait += dt * (3.0 + speed / K * 0.5)
 		e0["p"] = pos
 		e0["way"] = (e0["way0"] as Vector3).slerp(e0["way1"], clampf(k * 1.4, 0.0, 1.0)).normalized() if (e0["way0"] as Vector3).dot(e0["way1"]) > -0.98 else e0["way1"]
 		ho.transform = Transform3D(s._face(e0["way"]).scaled(Vector3.ONE * BIG), pos)
@@ -472,14 +473,14 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 						pts.append(ho.transform * p)
 				tail.append({"t": x, "h": h, "p": pts})
 		ho.pose(now)
-		_streaks(trail, tail, now, 0.46)
+		_streaks(trail, tail, now, 0.46 * K)
 		if n < 3 and now > BachHo.LOCK[n]:
 			s._danger(e, e0["b"], Vector3.UP, 0.0, R * (1.0 if n < 2 else 1.25))
 			for side: int in _hands(n):
 				# linh khí dồn về vuốt đang giơ
 				var p: Vector3 = ho.transform * (ho.tips[side][randi() % 4] as Vector3)
-				var o := s._ball(3.5)
-				s.bit(4, p + o, -o * 2.6, 0.36, 0.55, 0.06, Color(0.62, 0.90, 1.0, 1.0), 0.0)
+				var o := s._ball(3.5 * K)
+				s.bit(4, p + o, -o * 2.6, 0.36, 0.55 * K, 0.06, Color(0.62, 0.90, 1.0, 1.0), 0.0)
 		if n < 3 and now >= BachHo.HIT[n]:
 			e0["n"] = n + 1
 			e.erase("danger")
@@ -490,10 +491,10 @@ func _tiger(by: Player, dir: Vector3, t: Node3D) -> void:
 			arena.sound("kiem_tran", hit, 0.6)
 			for spark in 26:
 				s.bit(4, hit + Vector3(0, 0.5, 0), (lean + s._ball(0.9) + Vector3(0, 0.6, 0)) * randf_range(8.0, 20.0), randf_range(0.3, 0.7), 0.34, 0.04, Color(0.88, 0.95, 1.0, 1.0), 1.4, 9.0)
-			_gouge(hit, lean, 9.0 if n < 2 else 13.0)
+			_gouge(hit, lean, 13.0 if n < 2 else 18.0)
 			if n == 2:
-				_gouge(hit, lean.rotated(Vector3.UP, 0.75), 10.0)
-				_rift(hit + Vector3(0, 11.0, 0) - e0["way"] * 3.0)
+				_gouge(hit, lean.rotated(Vector3.UP, 0.75), 14.0)
+				_rift(hit + Vector3(0, 16.0, 0) - e0["way"] * 3.0)
 			s._linger(by, &"bach_ho", hit, r, 1.4, 4.0)
 			_slam(by, &"bach_ho", hit, r * (0.8 if n < 2 else 1.3), 0.0, 1.3 if n < 2 else 2.4, Color(0.65, 0.85, 1.0))
 			s._wave(by, &"bach_ho", hit, 8.0 if n < 2 else 13.0, 10.0 if n < 2 else 28.0)
@@ -594,8 +595,9 @@ const V_END := 5.4
 
 
 func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
-	const BIG := 5.0
-	const R := 24.0
+	const BIG := 8.2
+	const K := BIG / 5.0
+	const R := 28.5
 	const SPEED := 14.0
 	var flat := u._flat(dir)
 	if t != null:
@@ -604,11 +606,11 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 	# của mình thì Huyền Vũ trồi lên sau lưng địch, quay mặt về mình; của địch thì sừng sững sau lưng nó
 	var f := -flat if by == arena.me else flat
 	var side := f.cross(Vector3.UP).normalized()
-	var home := s.ground(at - f * 17.0 if by == arena.me else by.global_position - flat * 12.0)
-	var foot := s.ground(home + f * 7.5)
+	var home := s.ground(at - f * 26.5 if by == arena.me else by.global_position - flat * 19.5)
+	var foot := s.ground(home + f * 7.5 * K)
 	s._omen(by, at, 0.0, 4.6, u._m["may_lam"], 32.0)
 	if by == arena.me:
-		by.rig.gaze(V_END - 1.0, 1.85, 0.07)
+		by.rig.gaze(V_END - 1.0, 2.0, 0.10, 0.0, 6.0, 2.4)
 	arena.sound("nuoc", foot, 0.6)
 	var vu := HuyenVu.new(s._noise)
 	s.add_child(vu)
@@ -630,7 +632,7 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 	var wave := s._node(g["song"], m["song"], foot)
 	wave.visible = false
 	nodes.append(wave)
-	var pool := {"n": s._patch(home + f * 3.0, 13.0, s._mats["ao"], V_END - 0.2, 0.10)}
+	var pool := {"n": s._patch(home + f * 3.0 * K, 13.0 * K, s._mats["ao"], V_END - 0.2, 0.10)}
 	var e0 := {"flash": 0.0}
 	s._add(by, nodes, V_END, func(e: Dictionary, dt: float) -> void:
 		var now: float = e["t"]
@@ -652,15 +654,15 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 		var lunge := smoothstep(V_HIT + 0.25, V_HIT + 0.45, now) * (1.0 - smoothstep(V_HIT + 1.2, V_HIT + 1.9, now))
 		vu.fade(smoothstep(0.15, 0.45, now) * (1.0 - gone))
 		vu.power(0.42 + 0.80 * roar + 0.45 * draw + 1.1 * after + 0.35 * lunge)
-		vu.transform = Transform3D(s._face(f).scaled(Vector3.ONE * BIG), home + Vector3(0, -17.0 * (1.0 - rise) - 2.5 * gone, 0))
+		vu.transform = Transform3D(s._face(f).scaled(Vector3.ONE * BIG), home + Vector3(0, -17.0 * K * (1.0 - rise) - 2.5 * K * gone, 0))
 		vu.pose({"now": now, "pitch": 0.05 * roar + 0.25 * draw - 0.06 * after, "lift": 0.10 * draw - 0.07 * after, "neck": 0.16 * roar + 0.02 * draw - 0.12 * after, "reach": 0.5 * roar + 0.4 * after, "nod": 0.04 * roar - 0.24 * draw - 0.08 * after - 0.05, "turn": 0.16 * sin(now * 1.3 + 2.4) * (1.0 - draw),
 			"open": maxf(maxf(roar, 0.65 * draw), 0.22 + 0.5 * after), "step": [draw, draw * 0.86], "coil": smoothstep(V_ROAR, V_HIT, now) * (1.0 - smoothstep(V_HIT + 0.2, V_HIT + 0.35, now)), "strike": lunge, "hiss": maxf(maxf(0.30, 0.7 * roar), lunge)})
 		# ---- nước dạt ra khi trồi lên, hàn khí là là mặt đất ----
 		if now < V_ROAR + 0.2:
 			for i in 5:
 				var a := randf() * TAU
-				var o := side * sin(a) * 9.5 + f * cos(a) * 11.0
-				s.bit(2, s.ground(home + o * randf_range(0.7, 1.05)) + Vector3(0, 0.2, 0), o.normalized() * 3.5 + Vector3(0, randf_range(6.0, 14.0) * (0.4 + rise), 0), randf_range(0.8, 1.3), 1.1, 2.8, Color(0.50, 0.72, 0.84, 0.65), 0.6, 11.0)
+				var o := (side * sin(a) * 9.5 + f * cos(a) * 11.0) * K
+				s.bit(2, s.ground(home + o * randf_range(0.7, 1.05)) + Vector3(0, 0.2, 0), o.normalized() * 3.5 + Vector3(0, randf_range(6.0, 14.0) * (0.4 + rise), 0), randf_range(0.8, 1.3), 1.1 * K, 2.8 * K, Color(0.50, 0.72, 0.84, 0.65), 0.6, 11.0)
 			if rise > 0.35 and rise < 0.98:
 				# nước chảy tràn khỏi vành mai
 				for i in 4:
@@ -669,7 +671,7 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 		if randf() < dt * 45.0 and gone < 0.6:
 			var a := randf() * TAU
 			var o := side * sin(a) + f * cos(a)
-			s.bit(1, s.ground(home + f * 4.0 + o * randf_range(5.0, 17.0)) + Vector3(0, 0.5, 0), o * randf_range(1.0, 2.5) + Vector3(0, 0.12, 0), 2.2, 3.2, 6.5, Color(0.46, 0.62, 0.74, 0.30), 0.3)
+			s.bit(1, s.ground(home + (f * 4.0 + o * randf_range(5.0, 17.0)) * K) + Vector3(0, 0.5, 0), o * randf_range(1.0, 2.5) + Vector3(0, 0.12, 0), 2.2, 3.2 * K, 6.5 * K, Color(0.46, 0.62, 0.74, 0.30), 0.3)
 		if randf() < dt * 14.0 and now > V_ROAR and gone < 0.4:
 			s.bit(4, vu.transform * Vector3(randf_range(-1.3, 1.3), 2.2, randf_range(-1.2, 1.4)), Vector3(0, 1.2, 0) + s._ball(0.8), 1.4, 0.22, 0.04, Color(0.45, 0.85, 1.0, 0.9), 0.4)
 		var mouth: Vector3 = vu.transform * vu.maw
@@ -682,7 +684,7 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 		if now > V_ROAR and now < V_ROAR + 0.45:
 			if now > e.get("ring", 0.0):
 				e["ring"] = now + 0.14
-				arena._ring(mouth - f * 16.0, f, 34.0, 0.8, true)   # sau lưng, để không che mặt
+				arena._ring(mouth - f * 16.0 * K, f, 34.0 * K, 0.8, true)   # sau lưng, để không che mặt
 			for i in 2:
 				s.bit(1, mouth, (f + Vector3(0, -0.75, 0) + s._ball(0.4)).normalized() * randf_range(14.0, 24.0), 0.8, 0.8, 3.6, Color(0.62, 0.84, 0.98, 0.20), 1.6)
 		# rắn phun hàn khí
@@ -695,14 +697,14 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 				e["spit"] = true
 				arena.sound("gio", from, 1.25)
 		if now < V_HIT:
-			s._danger(e, foot, Vector3.UP, 0.0, 8.0)
+			s._danger(e, foot, Vector3.UP, 0.0, 8.0 * K)
 			return
 		if not e.has("go"):
 			e["go"] = true
 			e.erase("danger")
 			e0["flash"] = 1.0
-			s._linger(by, &"huyen_vu", home + f * 3.0, 11.5, V_END - V_HIT - 0.9, 4.0, Vector3.ZERO, 0.0, 2.0)
-			_slam(by, &"huyen_vu", foot, 7.0, 0.0, 2.6, Color(0.35, 0.75, 1.0))
+			s._linger(by, &"huyen_vu", home + f * 3.0 * K, 11.5 * K, V_END - V_HIT - 0.9, 4.0, Vector3.ZERO, 0.0, 2.0)
+			_slam(by, &"huyen_vu", foot, 7.0 * K, 0.0, 2.6, Color(0.35, 0.75, 1.0))
 			arena.sound("nuoc_vo", foot, 0.6)
 			arena.sound("no", foot, 0.6)
 			by.guard(80.0, 6.0)
@@ -713,7 +715,7 @@ func _turtle(by: Player, dir: Vector3, t: Node3D) -> void:
 					var a := TAU * i / 16.0
 					s.bit(2, q + Vector3(sin(a), 0.3, cos(a)), Vector3(sin(a) * 6.0, randf_range(6.0, 12.0), cos(a) * 6.0), 1.0, 0.9, 2.6, Color(0.66, 0.86, 0.96, 0.8), 0.8, 11.0)
 		# ---- vòng sóng ----
-		var r := 3.0 + (now - V_HIT) * SPEED
+		var r := 7.5 + (now - V_HIT) * SPEED
 		var h := 3.1 * (1.0 - smoothstep(R * 0.60, R, r))
 		wave.visible = r < R
 		wave.transform = Transform3D(Basis.from_scale(Vector3(r, maxf(h * 1.15, 0.05), r)), foot)

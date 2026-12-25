@@ -11,11 +11,13 @@ const INK := {
 	"yeu": [Color(0.014, 0.070, 0.066), Color(0.060, 0.205, 0.120), Color(0.40, 0.54, 0.17)],      # cổ thụ Nam Cương
 	"la": [Color(0.15, 0.275, 0.185), Color(0.32, 0.445, 0.205), Color(0.60, 0.635, 0.30)],
 	"phong": [Color(0.13, 0.022, 0.035), Color(0.47, 0.070, 0.050), Color(0.88, 0.29, 0.12)],
+	"lieu": [Color(0.11, 0.215, 0.135), Color(0.30, 0.43, 0.185), Color(0.62, 0.68, 0.31)],
 	"hoa": [Color(0.46, 0.27, 0.35), Color(0.74, 0.48, 0.52), Color(0.95, 0.78, 0.76)]}
 
 var ar: Arena
 var rock: ShaderMaterial               # đá tảng
 var bark: ShaderMaterial
+var gnarl: ShaderMaterial              # vỏ tùng cổ, vẽ sẵn theo đúng thân
 var cane: ShaderMaterial               # thân trúc
 var far := {}
 var light := {}                        # cây -> bản ít lá hơn cho đồ họa thấp
@@ -36,13 +38,17 @@ func _init(a: Arena) -> void:
 			far[n] = [load("res://assets/env/da/%s_dac_xa.res" % n), m]
 	stones["tru"] = [load("res://assets/env/da/tru_dac.res"), stones["vach_khoi"][1]]
 	ar._barks.append(bark)
+	gnarl = _mat("than_tung", {"vo": load("res://assets/env/cay/vo_tung.jpg")})
+	ar._barks.append(gnarl)
 	cane = _mat("than_truc")
 	ar._barks.append(cane)
 	grass_mat = _mat("co", {"tex": load("res://assets/env/tex/co_ve.png")})
 	ar._leaves.append(grass_mat)
 	for k: String in INK:
 		var c: Array = INK[k]
-		_ink[k] = _mat("leaf", {"tex": load("res://assets/env/tex/%s_ve.png" % ("truc" if k == "truc" else "la")), "low": c[0], "mid": c[1], "high": c[2], "gust": {"thong": 0.07, "truc": 0.20, "than": 0.22, "co_thu": 0.16, "yeu": 0.30}.get(k, 0.11)})
+		_ink[k] = _mat("leaf", {"tex": load("res://assets/env/tex/%s_ve.png" % {"truc": "truc", "phong": "cay", "lieu": "cay"}.get(k, "la")), "low": c[0], "mid": c[1], "high": c[2], "gust": {"thong": 0.07, "truc": 0.20, "than": 0.22, "co_thu": 0.16, "yeu": 0.30, "lieu": 0.34}.get(k, 0.11)})
+		if k == "lieu":
+			_ink[k].set_shader_parameter("hang", 1.0)
 		ar._leaves.append(_ink[k])
 
 
@@ -71,11 +77,11 @@ static func _card(k: TienCanh.Khoi, g: RandomNumberGenerator, at: Vector3, n: Ve
 	k.ix.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
 
 
-func _join(wood: TienCanh.Khoi, leaf: TienCanh.Khoi, ink: String) -> ArrayMesh:
+func _join(wood: TienCanh.Khoi, leaf: TienCanh.Khoi, ink: String, skin := bark) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	if wood != null:
 		m = wood.mesh()
-		m.surface_set_material(0, bark)
+		m.surface_set_material(0, skin)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = leaf.v
@@ -117,6 +123,8 @@ func _sparse(m: ArrayMesh) -> ArrayMesh:
 ## Tùng: thân uốn, tán xếp từng tầng mây. h dưới 7 thì vặn vẹo như cổ thụ, cao hơn thì thẳng dần.
 ## big: phóng to cả thân lẫn tán mà chùm lá vẫn nhỏ, cho cây cổ thụ nghìn năm.
 func pine(sd: int, h: float, big := 1.0) -> ArrayMesh:
+	if big == 1.0 and sd in [5, 21, 23]:
+		return ancient(sd, h)
 	var g := RandomNumberGenerator.new()
 	g.seed = sd
 	var old := clampf((9.0 - h) / 2.6, 0.0, 1.0)
@@ -241,6 +249,8 @@ static func limb(k: TienCanh.Khoi, pts: PackedVector3Array, r0: float, r1: float
 
 ## Cây tán tròn bồng bềnh: xanh ("la") hoặc hoa đào ("hoa").
 func tree(sd: int, ink: String) -> ArrayMesh:
+	if ink == "phong":
+		return maple(sd)
 	var g := RandomNumberGenerator.new()
 	g.seed = sd
 	var src: Mesh = load("res://assets/env/cay/than_%d.res" % (sd % 5 + 1))
@@ -262,6 +272,17 @@ func tree(sd: int, ink: String) -> ArrayMesh:
 	var far_ := 0.1
 	for p in spots:
 		far_ = maxf(far_, (p - mid).length())
+	var half := Vector3.ONE * 0.1
+	for p in spots:
+		half = half.max((p - mid).abs())
+	var round_ := func(p: Vector3) -> Vector3:      # tán mẫu vuông góc: kéo các góc vào cho tròn
+		var l := ((p - mid) / half).length()
+		return p if l < 0.76 else mid + (p - mid) * (0.86 + 0.14 * (1.0 - exp(-(l - 0.9) * 2.0)) + 0.10 * sin(p.x * 1.9 + sd) * sin(p.y * 2.2) + 0.08 * sin(p.z * 2.1 + p.y)) / l
+	for i in wood.v.size():
+		if wood.v[i].y > mid.y - half.y * 0.7:
+			wood.v[i] = (round_.call((wood.v[i] + Vector3(0, 0.12, 0)) / small) as Vector3) * small - Vector3(0, 0.12, 0)
+	for i in spots.size():
+		spots[i] = round_.call(spots[i])
 	var many := mini(spots.size(), 190)
 	for q in many:                         # mỗi chùm lá mọc đúng chỗ cành của cây mẫu
 		var p := spots[int(q * spots.size() / float(many))]
@@ -271,6 +292,124 @@ func tree(sd: int, ink: String) -> ArrayMesh:
 		var ao := clampf(0.44 + 0.30 * up + 0.34 * out.length() + 0.16 * lump, 0.0, 1.0)
 		_card(leaf, g, (p + Vector3(0, 0.15, 0)) * small, (out * 1.5 + Vector3(0, 0.55, 0) + Vector3(g.randf_range(-0.2, 0.2), 0, g.randf_range(-0.2, 0.2))).normalized(), g.randf_range(1.30, 1.75) * small, 0 if ink != "hoa" else 2, ao, 0.55, g.randf() * TAU)
 	return _join(wood, leaf, ink)
+
+
+## Lấy thân nặn sẵn (tools/cay_that.gd): phóng theo k, lật gương để hai cây khác dáng nhau.
+func _trunk(src: Mesh, k: Vector3, sink := 0.0) -> TienCanh.Khoi:
+	var a := src.surface_get_arrays(0)
+	var w := TienCanh.Khoi.new()
+	w.v = a[Mesh.ARRAY_VERTEX]
+	w.n = a[Mesh.ARRAY_NORMAL]
+	for i in w.v.size():
+		w.v[i] = w.v[i] * k - Vector3(0, sink, 0)
+		w.n[i] = (w.n[i] / k).normalized()
+	w.uv = a[Mesh.ARRAY_TEX_UV]
+	w.c = a[Mesh.ARRAY_COLOR]
+	w.ix = a[Mesh.ARRAY_INDEX]
+	if k.x * k.y * k.z < 0.0:
+		w.ix.reverse()
+	return w
+
+
+## Tùng cổ nghìn năm: thân vặn chữ S có mảng gỗ chết trắng, tán từng tầng kim lá.
+func ancient(sd: int, h: float) -> ArrayMesh:
+	var g := RandomNumberGenerator.new()
+	g.seed = sd
+	var src: Mesh = load("res://assets/env/cay/co_tung.res")
+	var s := h / 5.7
+	var k: Vector3 = {5: Vector3(0.98, 1.08, 0.86), 21: Vector3(-0.98, 1.08, 0.90), 23: Vector3(1.05, 0.98, -0.98)}[sd] * s
+	var wood := _trunk(src, k)
+	var leaf := TienCanh.Khoi.new()
+	var spots: PackedVector3Array = src.get_meta("la")
+	var hubs := PackedVector3Array([spots[0]])      # gom chỗ lá thành từng tầng tách hẳn nhau
+	while hubs.size() < 13:
+		var best := 0.0
+		var pick := spots[0]
+		for p in spots:
+			var near := INF
+			for c in hubs:
+				near = minf(near, ((p - c) * Vector3(1, 1.7, 1)).length())
+			if near > best:
+				best = near
+				pick = p
+		hubs.append(pick)
+	for turn in 4:
+		var sum := []
+		for c in hubs:
+			sum.append([Vector3.ZERO, 0])
+		for p in spots:
+			var at := 0
+			for i in hubs.size():
+				if ((p - hubs[i]) * Vector3(1, 1.7, 1)).length() < ((p - hubs[at]) * Vector3(1, 1.7, 1)).length():
+					at = i
+			sum[at][0] += p
+			sum[at][1] += 1
+		for i in hubs.size():
+			if sum[i][1] > 0:
+				hubs[i] = sum[i][0] / sum[i][1]
+	for i in hubs.size():
+		var c := hubs[i] * k * Vector3(1.5, 1.0, 1.25)
+		var wide := g.randf_range(0.95, 1.30) * s
+		var many := 15
+		for q in many:
+			var r := sqrt((q + 0.5) / many)
+			var w := q * 2.39996 + i * 1.7
+			var o := Vector3(sin(w), 0, cos(w)) * r
+			var lift := (1.0 - r * r) * 0.36 + g.randf_range(-0.05, 0.05)
+			var low := q % 5 == 4
+			var at := c + o * wide * (0.8 if low else 1.0) + Vector3(0, -0.12 if low else lift, 0) * s
+			_card(leaf, g, at, (o * 0.9 + (Vector3.DOWN if low else Vector3.UP)).normalized(), g.randf_range(0.66, 0.98) * s, 1, 0.05 if low else clampf(0.28 + lift * 2.1 + g.randf_range(-0.14, 0.14), 0.0, 1.0), 0.4, g.randf_range(-0.45, 0.45))
+	var m := _join(wood, leaf, "thong", gnarl)
+	m.set_meta("lean", atan2(-1.0 * signf(k.z), 0.0))
+	return m
+
+
+## Phong Nhật: cành xòe ngang thành tán ô, lá bảy thùy từng tầng rủ nhẹ ở mép.
+func maple(sd: int) -> ArrayMesh:
+	var g := RandomNumberGenerator.new()
+	g.seed = sd
+	var src: Mesh = load("res://assets/env/cay/phong.res")
+	var k := Vector3(1.0, 1.0, 1.0) if sd % 2 == 1 else Vector3(-0.92, 1.14, 0.92)
+	var wood := _trunk(src, k)
+	var leaf := TienCanh.Khoi.new()
+	var spots: PackedVector3Array = src.get_meta("la")
+	var many := mini(spots.size(), 300)
+	for q in many:
+		var p := spots[int(q * spots.size() / float(many))]
+		var r := Vector2(p.x, p.z).length() / 4.6
+		var lump := sin(p.x * 1.9 + sd) * sin(p.y * 3.1) * sin(p.z * 1.7 + 1.3)
+		var ao := clampf(0.10 + 0.085 * p.y + 0.18 * r + 0.24 * lump + g.randf_range(-0.10, 0.10), 0.0, 1.0)
+		var n := (Vector3(p.x, 0, p.z).normalized() * r * 1.2 * Vector3(signf(k.x), 1, 1) + Vector3(0, 0.9 + lump, 0)).normalized()
+		_card(leaf, g, (p + Vector3(g.randf_range(-0.2, 0.2), 0.06, g.randf_range(-0.2, 0.2))) * k, n, g.randf_range(1.05, 1.55), 0, ao, 0.55, g.randf_range(-0.6, 0.6))
+	return _join(wood, leaf, "phong")
+
+
+## Liễu rủ bên nước: từng dải lá dài buông thẳng, ngọn dải đung đưa nhiều hơn gốc.
+func willow(sd: int) -> ArrayMesh:
+	var g := RandomNumberGenerator.new()
+	g.seed = sd
+	var src: Mesh = load("res://assets/env/cay/lieu.res")
+	var k := Vector3(1.0, 0.92, 1.0) if sd % 2 == 1 else Vector3(-1.0, 1.0, 1.06)
+	var wood := _trunk(src, k)
+	var leaf := TienCanh.Khoi.new()
+	var spots: PackedVector3Array = src.get_meta("la")
+	var long: PackedFloat32Array = src.get_meta("dai")
+	var mid := Vector3.ZERO
+	for p in spots:
+		mid += p / spots.size()
+	for q in spots.size():
+		var p := spots[q]
+		var tall := clampf(long[q] * 1.1, 1.3, 2.9) * g.randf_range(0.65, 1.2)
+		tall = minf(tall, p.y * k.y - g.randf_range(0.8, 2.0))      # chừa lối đi dưới tán
+		var out := Vector3(p.x - mid.x, 0, p.z - mid.z)
+		var ao := clampf(0.22 + 0.14 * out.length() + 0.06 * (p.y - mid.y) + g.randf_range(-0.26, 0.26), 0.0, 1.0)
+		var o := leaf.v.size()
+		_card(leaf, g, (p + Vector3(g.randf_range(-0.2, 0.2), g.randf_range(-0.25, 0.30), g.randf_range(-0.2, 0.2))) * k, (out.normalized() * Vector3(signf(k.x), 1, 1) * 0.75 + Vector3(g.randf_range(-0.4, 0.4), 0.75, g.randf_range(-0.4, 0.4))).normalized(), 1.0, 1 + q % 2, ao, 0.3, 0.0)
+		for i in 4:
+			var up := i >= 2
+			leaf.uv2[o + i] = Vector2(leaf.uv2[o + i].x * tall * 0.36, 0.0 if up else -tall)
+			leaf.c[o + i] = Color(0.25 if up else 1.0, ao * (1.0 if up else 0.72), leaf.c[o + i].b)
+	return _join(wood, leaf, "lieu")
 
 
 ## Khóm trúc: chừng sáu thân cao vút, ngọn cong rủ, lá mọc từ lưng chừng trở lên.

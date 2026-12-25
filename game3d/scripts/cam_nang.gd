@@ -29,6 +29,10 @@ const KEYS := [
 
 const THANKS := [
 	["Vách đá", "\"Cliff 1\" và \"Rockcliff\" của DJMaesen", "CC BY 4.0, đã cắt gọn và tô lại màu\ncreativecommons.org/licenses/by/4.0"],
+	["Bạch Hổ", "\"Running Tiger\" của Amil (francescolima74)", "CC BY 4.0, đã đổi màu lông và nắn lại dáng"],
+	["Tùng cổ", "\"Bonsai\" của Vermos", "CC BY 4.0, đã bỏ đá, rút nhẹ và thay tán lá"],
+	["Phong Nhật", "\"Japanese Maple Tree\" của OliverMatheGames", "CC BY 4.0, đã rút nhẹ và thay tán lá"],
+	["Liễu rủ", "\"Willow\" của evolveduk", "CC BY 4.0, đã rút nhẹ và thay tán lá"],
 	["Đá tảng", "Mossy Rock Environment Pack, OpenGameArt", "CC0"],
 	["Cây, động tác, nhân vật phụ", "Quaternius", "CC0"],
 	["Đất, vải, trời", "Poly Haven", "CC0"],
