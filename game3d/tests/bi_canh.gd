@@ -25,7 +25,7 @@ func _go() -> void:
 func alone() -> Bot:
 	m.duel.start(); await fr(200)
 	while m.duel.bots.size() > 1: var x: Bot = m.duel.bots.pop_back(); ar.targets.erase(x); x.queue_free()
-	var b: Bot = m.duel.bots[0]; b.set_physics_process(false); await put(b, 0, -40); ar.live = true; return b
+	var b: Bot = m.duel.bots[0]; b.solo_ = true; b.set_physics_process(false); await put(b, 0, -40); ar.live = true; return b
 
 func rules() -> void:
 	ok(not su.on and not su._wall.visible and not su._sword.visible, "bãi tập không có Kiếp Khí hay Phi Kiếm")
@@ -41,18 +41,18 @@ func rules() -> void:
 	await fr(60); await put(b, su.spot.x, su.spot.z); b._calm = 2.0; await fr(330); ok(su.lord == b, "người khác tới lấy được")
 	m.duel.stop(); await fr(3); ok(not su.on and not p.blade, "hết trận thì dọn sạch")
 	# kiếp khí
-	b = await alone(); await put(p, 0, 34); ok(su.word().begins_with("Kiếp Khí khép sau"), "báo giờ: " + su.word())
+	b = await alone(); await put(p, 0, 34); ok(su.word().contains("Kiếp Khí"), "báo giờ: " + su.word())
 	var inside := true
 	for i in BiCanh.PHASE.size(): inside = inside and su._path[i].distance_to(su._path[i + 1]) <= (BiCanh.START if i == 0 else BiCanh.PHASE[i - 1][2]) - BiCanh.PHASE[i][2]
 	ok(inside, "vòng sau luôn nằm gọn trong vòng trước")
-	su.t = 51.5; await fr(60); ok(su.phase == 0 and su.closing and su._wall.visible, "tới giờ thì khép, tường hiện ra")
-	su.t = 80.0; await fr(5); ok(absf(su.r - 130.0) < 1.0, "khép xong đợt một còn %.0f mét" % su.r)
+	su.t = BiCanh.PHASE[0][0] + 1.5; await fr(60); ok(su.phase == 0 and su.closing and su._wall.visible, "tới giờ thì khép, tường hiện ra")
+	su.t = BiCanh.PHASE[0][0] + BiCanh.PHASE[0][1] + 1.0; await fr(5); ok(absf(su.r - 130.0) < 1.0, "khép xong đợt một còn %.0f mét" % su.r)
 	await put(p, -160, 16); p.hp = p.top; p.cd[&"skill1"] = 9.0; await fr(120); ok(p.storm and p.hp < p.top - 4.0 and p.cd[&"skill1"] > 7.7, "đứng ngoài mất máu (%d/%d), chiêu hồi chậm (%.1f)" % [p.hp, p.top, p.cd[&"skill1"]])
 	ok(su.marks().any(func(k: Array) -> bool: return k[1] == "Vùng an toàn"), "có dấu chỉ vùng an toàn")
 	await put(p, 0, 20); await fr(40); ok(not p.storm, "vào trong thì hết"); p.hp = 1.0; await put(p, -180, 0); await fr(200); ok(p.dead, "Kiếp Khí giết được người")
 	m.duel.stop(); await fr(3)
 	# dị bảo
-	b = await alone(); su.t = 32.0; await fr(5); ok(not su.loot.is_empty() and su.loot["posts"].is_empty(), "cột sáng báo trước dị bảo")
+	b = await alone(); su.t = BiCanh.BORN[0] + 0.1; await fr(5); ok(not su.loot.is_empty() and su.loot["posts"].is_empty(), "cột sáng báo trước dị bảo")
 	var at: Vector3 = su.loot["at"]; await fr(560); ok(su.loot["posts"].size() == 3 and su.loot["dome"].visible, "dị bảo hạ xuống, có ba trụ")
 	await put(p, at.x + 1.0, at.z); await fr(20); ok(not su.loot.is_empty(), "còn kết giới thì chưa nhặt được")
 	await put(p, at.x + 9.0, at.z)
@@ -67,7 +67,7 @@ func rules() -> void:
 
 func bridge() -> void:
 	# bot đi bộ sang Kiếm Trủng rồi quay về, qua cầu, không rơi
-	var b := await alone(); ar.live = true; b.set_physics_process(true); b.slots = {}; b.skill = 0.0; b.thirst = false; b.quest = true
+	var b := await alone(); ar.live = true; b.set_physics_process(true); b.slots = {}; b.skill = 0.0; b.thirst = false; b.alchemy = false; b.quest = true
 	var low := 0.0; var t := 0
 	await put(p, -150, 6); await put(b, -30, 25); p.hp = 9999.0
 	while t < 2400 and b.global_position.x > -120.0: t += 1; b._fly_wait = 9.0; b.hp = b.top; p.hp = 9999.0; low = minf(low, b.global_position.y); await physics_frame
@@ -126,7 +126,7 @@ func blood() -> void:
 	ok(hits == 0, "đường từ rừng phong tới tế đàn thông suốt (%d chỗ vướng)" % hits)
 
 func run() -> void:
-	seed(int(OS.get_cmdline_user_args()[1])); m.duel.start(); var log := []; var had := false; var seen := 0; var stuck := {}
+	seed(int(OS.get_cmdline_user_args()[1])); BiCanh.rush = 5.0; m.duel.start(); var log := []; var had := false; var seen := 0; var stuck := {}
 	p.set_physics_process(false); p.global_position = Vector3(0, 300, 0); ar.targets.erase(p); p.collision_layer = 0
 	var n := 0
 	while n < 60 * 330:

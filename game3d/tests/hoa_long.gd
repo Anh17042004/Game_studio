@@ -72,7 +72,7 @@ func fly() -> void:
 
 func run() -> void:
 	# cả năm bot đều Nguyên Anh: phải có con hóa rồng, trận vẫn chạy hết
-	m.duel.start(); await fr(200); var seen := {}; var inside := {}; var fell := 0; var t := 0
+	BiCanh.rush = 5.0; m.duel.start(); await fr(200); var seen := {}; var inside := {}; var fell := 0; var t := 0
 	for b: Bot in m.duel.bots: ar.tu.set_realm(b, 3); b.hp = b.top * 0.6
 	p.global_position = ar.spells.ground(Vector3(0, 0, 60)); var worst := 0.0
 	while m.duel.running and m.duel.result == "" and t < 60 * 100:

@@ -1,7 +1,7 @@
 shader_type spatial;
 // Tán lá vẽ tay: từng chùm lá luôn quay mặt về máy quay nên tán bồng, sáng tối theo khối cả tán chứ không theo từng lá.
 // VERTEX: tâm chùm; UV2: góc của chùm; COLOR: r độ rung, g sáng tối trong tán, b ngả màu.
-render_mode cull_disabled, specular_disabled, skip_vertex_transform;
+render_mode cull_disabled, specular_disabled, skip_vertex_transform, alpha_to_coverage;
 uniform sampler2D tex : filter_linear_mipmap, repeat_disable;
 uniform vec3 low : source_color = vec3(0.09, 0.27, 0.23);
 uniform vec3 mid : source_color = vec3(0.22, 0.47, 0.27);
@@ -14,6 +14,7 @@ uniform vec4 eye = vec4(0.0);          // máy quay lùi xa ngắm chiêu: xyz l
 uniform vec3 watch = vec3(0.0);        // người đang được ngắm
 varying vec3 tone;
 varying vec3 at;
+varying float ash;                      // Kiếm Trủng: lá ngả bạc theo sương, không rực xanh
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float size = length(MODEL_MATRIX[1].xyz);
@@ -26,6 +27,7 @@ void vertex() {
 		d.y -= blast.z * 0.25;
 	}
 	at = w + d * COLOR.r;
+	ash = smoothstep(-88.0, -102.0, w.x) * smoothstep(150.0, 120.0, abs(w.z));
 	float r = sin(TIME * 1.9 + w.x * 2.1 + w.y * 1.3) * 0.05;
 	vec2 q = UV2 * size;
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz + vec3(q.x - q.y * r, q.y + q.x * r, 0.0);
@@ -44,18 +46,21 @@ void fragment() {
 		if (open > 0.02 + 0.96 * fract(52.9829 * fract(dot(FRAGCOORD.xy, vec2(0.06711, 0.00584))))) discard;
 	}
 	vec4 t = texture(tex, UV);
-	float k = tone.x * 0.62 + tone.y * 0.34 + (t.r - 0.72) * 0.95 + (t.g - 0.5) * 0.12;
+	float k = tone.x * 0.62 + tone.y * 0.34 + (t.r - 0.72) * 0.68 + (t.g - 0.5) * 0.12;
 	vec3 c = mix(low, mid, smoothstep(0.18, 0.56, k));
 	c = mix(c, high, smoothstep(0.52, 1.0, k));
+	c = mix(c, vec3(dot(c, vec3(0.30, 0.52, 0.18))) * vec3(0.44, 0.53, 0.50), ash * 0.85);
 	ALBEDO = c * (0.93 + 0.16 * tone.z);
 	ALPHA = t.a;
-	ALPHA_SCISSOR_THRESHOLD = cut;
+	ALPHA_SCISSOR_THRESHOLD = cut * 0.9;
+	ALPHA_ANTIALIASING_EDGE = cut;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex, 0));
 	NORMAL = normalize(NORMAL);
 	ROUGHNESS = 1.0;
 }
 void light() {
 	float l = dot(NORMAL, LIGHT);
 	float r = mix(smoothstep(-0.55, 0.85, l), smoothstep(-0.05, 0.22, l), 0.40);
-	float rim = pow(max(dot(-VIEW, LIGHT), 0.0), 3.0) * 0.26;          // nắng xuyên qua lá khi nhìn ngược sáng
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * (r + rim) * (LIGHT_IS_DIRECTIONAL ? mix(0.45, 1.0, ATTENUATION) : ATTENUATION);
+	float rim = pow(max(dot(-VIEW, LIGHT), 0.0), 3.0) * mix(0.42, 0.10, ash);          // nắng xuyên qua lá khi nhìn ngược sáng
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * (r + rim) * (LIGHT_IS_DIRECTIONAL ? mix(0.60, 1.0, ATTENUATION) : ATTENUATION);
 }

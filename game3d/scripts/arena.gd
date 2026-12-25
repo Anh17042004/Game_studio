@@ -6,9 +6,9 @@ const ENV := "res://assets/env/"
 const SIZE := 240.0
 const CELL := 2.0
 const LIMIT := 74.0
-const NANG := 1.75                         # độ mạnh của nắng, của bóng râm và của sương xa
-const SHADE := 0.46
-const SKYLIGHT := Color(0.44, 0.56, 0.86)  # bóng đổ ngả xanh lạnh
+const NANG := 1.68                         # độ mạnh của nắng, của bóng râm và của sương xa
+const SHADE := 0.72
+const SKYLIGHT := Color(0.60, 0.68, 0.86)  # bóng đổ ngả xanh lạnh
 const MIST := 1.15
 const PLAZA := 21.0                      # bán kính quảng trường lát đá
 
@@ -30,6 +30,10 @@ var rig: CameraRig
 var spells := Spells.new()
 var tu := TuLuyen.new()
 var lt := LinhThach.new()              # linh thạch và Cổng Truyền Tống
+var bay := BayThu.new()                # báo nhỏ rải rác và nội đan của chúng
+var ky := KyNgo.new()                  # Thần Thức và những chỗ kỳ ngộ ẩn
+var dong: ThuyLiem                         # hang sau thác, cạnh rừng trúc phía tây
+var tg := TieuGioi.new()               # khe nứt không gian dẫn vào Huyền Thiên Động Phủ
 var bt := BiTang.new()                 # Bí Tàng và Hắc Diệm Hổ ở Tiên Sơn
 var ld := LinhDuoc.new()               # linh dược và đan lô ở Cổ Dược Viên
 var home: DongPhu                      # của để dành, để biết có Linh Nhãn không
@@ -52,6 +56,7 @@ var veg: CayCo
 var trung: KiemTrung
 var chi: HuyetTri
 var duoc: DuocVien
+var thien: HuyenThien                      # tiểu thế giới, nằm tách hẳn ở xa
 
 
 func _ready() -> void:
@@ -60,12 +65,15 @@ func _ready() -> void:
 	noise.frequency = 0.018
 	noise.fractal_octaves = 4
 	tien = TienCanh.new(self)
+	dong = ThuyLiem.new(self)
+	dong.plan()
 	trung = KiemTrung.new(self)
 	trung.plan()
 	chi = HuyetTri.new(self)
 	chi.plan()
 	duoc = DuocVien.new(self)
 	duoc.plan()
+	thien = HuyenThien.new(self)
 	_light()
 	_effects()
 	spells.arena = self
@@ -74,6 +82,8 @@ func _ready() -> void:
 	add_child(trung)
 	add_child(chi)
 	add_child(duoc)
+	add_child(thien)
+	add_child(dong)
 	veg = CayCo.new(self)
 	_terrain()
 	_props()
@@ -83,6 +93,8 @@ func _ready() -> void:
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("noise", spells._noise)
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sun", sun.global_basis.z.normalized())
 	tien.build()
+	dong.build()
+	_cells()
 	spells.add_child(tu)
 	tu.setup(spells)
 	add_child(su)
@@ -93,7 +105,21 @@ func _ready() -> void:
 	ld.setup(spells)
 	add_child(bt)
 	bt.setup(spells)
+	add_child(bay)
+	bay.setup(spells)
+	add_child(ky)
+	add_child(tg)
+	ky.setup(spells)
+	thien.build()
+	tg.setup(spells)
+	dong.setup(spells)
 	_jades()
+	Nhe.weld(self, _loose)
+	_loose.clear()
+	var parts := []
+	for l in _lamps:
+		parts.append_array(l.find_children("*", "MeshInstance3D", true, false))
+	_lamp_thin = Nhe.weld(self, parts, 700)
 
 
 func _tex(n: String, k := "diffuse") -> Texture2D:
@@ -132,9 +158,9 @@ func _light() -> void:
 	env.tonemap_exposure = 1.04
 	env.set("tonemap_agx_white", 5.0)                           # vùng sáng lên được trắng hẳn, không xỉn xám
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.70, 0.78, 0.86)
+	env.fog_light_color = Color(0.76, 0.82, 0.87)
 	env.fog_light_energy = MIST
-	env.fog_density = 0.0016
+	env.fog_density = 0.0032
 	env.fog_sky_affect = 0.35
 	env.fog_sun_scatter = 0.45
 	env.fog_height = -9.0
@@ -144,23 +170,27 @@ func _light() -> void:
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.15
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.09
-	env.adjustment_saturation = 1.10
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.13
 	we.environment = env
 	add_child(we)
 	sun.rotation = Vector3(-0.60, -1.30, 0)                     # nắng sớm chếch từ phía tây: mặt này ấm, mặt kia lạnh
-	sun.light_color = Color(1.0, 0.82, 0.58)
+	sun.light_color = Color(1.0, 0.87, 0.68)
 	sun.light_energy = NANG
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 48.0
 	sun.directional_shadow_split_1 = 0.22
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.4
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.70
+	sun.shadow_bias = 0.12
+	sun.shadow_normal_bias = 2.6          # thấp hơn thì bóng tự in thành sọc lên phiến đá nằm nghiêng
 	add_child(sun)
 
 
 func height(x: float, z: float) -> float:
+	if z > 500.0:
+		return thien.over(x, z) if z > 800.0 else dong.over(x, z)
 	var r := Vector2(x, z).length()
 	if z < -70.0 and r > 74.5:
 		var o := tien.over(x, z)
@@ -183,6 +213,11 @@ func height(x: float, z: float) -> float:
 
 ## Mặt đất của riêng bí cảnh chính.
 func land(x: float, z: float) -> float:
+	return dong.dig(x, z, raw(x, z))
+
+
+## Địa hình gốc, chưa san cho Thủy Liêm Động.
+func raw(x: float, z: float) -> float:
 	var r := Vector2(x, z).length()
 	var n := noise.get_noise_2d(x, z)
 	var h := (n * 5.0 + 0.6) * smoothstep(PLAZA + 1.5, 44.0, r)
@@ -196,6 +231,8 @@ func land(x: float, z: float) -> float:
 
 ## Đi bộ từ a tới b mà khác bờ thì trả về chỗ phải tới trước: ra khỏi vùng đang đứng đã, rồi mới vào vùng kia. INF: đi thẳng được.
 func way(a: Vector3, b: Vector3) -> Vector3:
+	if a.z > 500.0 or b.z > 500.0:
+		return Vector3.INF
 	var lands := [trung, chi, duoc]
 	var here: Node3D = trung if a.x < KiemTrung.FROM + 1.0 else chi if a.x > HuyetTri.FROM - 1.0 else duoc if a.z > DuocVien.FROM - 1.0 else null
 	if here != null:
@@ -217,6 +254,8 @@ func solid(p: Vector3) -> bool:
 
 ## Có đất của Tiên Sơn, Kiếm Trủng hay cầu ở đây không.
 func outer(x: float, z: float) -> bool:
+	if z > 500.0:
+		return true
 	return tien.over(x, z) > -100.0 or trung.over(x, z) > -100.0 or chi.over(x, z) > -100.0 or duoc.over(x, z) > -100.0 or (z > LIMIT - 6.0 and z < DuocVien.FROM + 1.0 and absf(x) < DuocVien.HALF) or (absf(x) > LIMIT - 6.0 and x > KiemTrung.FROM - 1.0 and x < HuyetTri.FROM + 1.0 and absf(z) < KiemTrung.HALF)
 
 
@@ -249,36 +288,74 @@ func bloom(k: float) -> void:
 	tien.base = Vector4(0.46, 0.66, 0.60, 0.45 * k)
 	_tone()
 
+var _spring := 0.0
+var _cave := 0.0
+
+
+## Trong hang thì không có nắng, chỉ còn ánh linh tuyền và giếng trời.
+func cave(k: float) -> void:
+	_cave = k
+	sun.visible = k < 0.5
+	_tone()
+
+
+
+## Vào Huyền Thiên Động Phủ: trời hồng tím, nắng mật ong, sương sáng nhẹ.
+func spring(k: float) -> void:
+	_spring = k
+	var m: ShaderMaterial = env.sky.sky_material
+	m.set_shader_parameter("top", Color(0.27, 0.49, 0.68).lerp(Color(0.30, 0.42, 0.72), k))
+	m.set_shader_parameter("mid", Color(0.52, 0.72, 0.83).lerp(Color(0.72, 0.60, 0.80), k))
+	m.set_shader_parameter("haze", Color(0.85, 0.89, 0.91).lerp(Color(1.0, 0.84, 0.84), k))
+	_tone()
+
+
 var _storm := 0.0
 func _tone() -> void:
 	var k := _valley
 	var d := _storm
-	env.fog_density = lerpf(lerpf(0.0016, 0.0085, k), 0.017, d)
-	env.fog_light_color = Color(0.70, 0.78, 0.86).lerp(Color(0.60, 0.66, 0.72), k).lerp(Color(0.24, 0.20, 0.36), d)
+	env.fog_density = lerpf(lerpf(0.0032, 0.0085, k), 0.017, d)
+	env.fog_light_color = Color(0.76, 0.82, 0.87).lerp(Color(0.60, 0.66, 0.72), k).lerp(Color(0.24, 0.20, 0.36), d)
 	env.fog_sky_affect = lerpf(lerpf(0.35, 0.62, k), 0.80, d)
-	env.adjustment_saturation = lerpf(lerpf(1.10, 0.90, k), 0.72, d)
-	env.ambient_light_energy = lerpf(SHADE, SHADE * 1.15, k) * lerpf(1.0, 0.72, d)
+	env.adjustment_saturation = lerpf(lerpf(1.13, 0.94, k), 0.72, d)
+	env.ambient_light_energy = lerpf(SHADE, SHADE * 0.90, k) * lerpf(1.0, 0.72, d)
 	sun.light_energy = lerpf(NANG, NANG * 0.66, k) * lerpf(1.0, 0.45, d)
-	sun.light_color = Color(1.0, 0.82, 0.58).lerp(Color(0.93, 0.90, 0.84), k).lerp(Color(0.66, 0.60, 0.90), d)
+	sun.light_color = Color(1.0, 0.87, 0.68).lerp(Color(0.93, 0.90, 0.84), k).lerp(Color(0.66, 0.60, 0.90), d)
 	var b := _blood * (1.0 - 0.7 * d)
 	env.fog_density = lerpf(env.fog_density, 0.0085, b)
 	env.fog_light_color = env.fog_light_color.lerp(Color(0.215, 0.125, 0.175), b)
 	env.fog_sky_affect = lerpf(env.fog_sky_affect, 0.25, b)
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, 0.86, b)
 	env.ambient_light_color = SKYLIGHT.lerp(Color(0.52, 0.47, 0.72), b)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, SHADE * 1.5, b)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, SHADE * 0.88, b)
 	sun.light_energy = lerpf(sun.light_energy, NANG * 0.80, b)
 	sun.light_color = sun.light_color.lerp(Color(1.0, 0.66, 0.52), b)
 	var g := _bloom * (1.0 - 0.7 * d)
 	env.fog_density = lerpf(env.fog_density, 0.0075, g)
-	env.fog_light_color = env.fog_light_color.lerp(Color(0.36, 0.56, 0.50), g)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.50, 0.68, 0.62), g)
 	env.fog_sky_affect = lerpf(env.fog_sky_affect, 0.55, g)
-	env.adjustment_saturation = lerpf(env.adjustment_saturation, 1.14, g)
+	env.adjustment_saturation = lerpf(env.adjustment_saturation, 1.12, g)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.42, 0.66, 0.70), g)
-	env.ambient_light_energy = lerpf(env.ambient_light_energy, SHADE * 1.15, g)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, SHADE * 1.05, g)
 	sun.light_energy = lerpf(sun.light_energy, NANG * 0.78, g)
 	sun.light_color = sun.light_color.lerp(Color(1.0, 0.88, 0.62), g)
-	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("murk", maxf(maxf(k, d), 0.25 * g))
+	if _spring > 0.0:
+		env.fog_density = 0.0038
+		env.fog_light_color = Color(0.94, 0.78, 0.82)
+		env.fog_sky_affect = 0.30
+		env.adjustment_saturation = 1.06
+		env.ambient_light_color = Color(0.74, 0.62, 0.86)
+		env.ambient_light_energy = SHADE * 0.95
+		sun.light_color = Color(1.0, 0.86, 0.68)
+		sun.light_energy = NANG * 0.95
+	if _cave > 0.0:
+		env.fog_density = 0.011
+		env.fog_light_color = Color(0.10, 0.26, 0.30)
+		env.fog_sky_affect = 0.10
+		env.adjustment_saturation = 1.10
+		env.ambient_light_color = Color(0.34, 0.60, 0.70)
+		env.ambient_light_energy = SHADE * 0.95
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("murk", maxf(maxf(k, d), 0.25 * g) * (1.0 - _spring))
 	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("blood", _blood * (1.0 - d))
 
 
@@ -365,7 +442,7 @@ func _rocks() -> void:
 		var s := rng.randf_range(0.6, 1.4) * (1.0 + smoothstep(35.0, 66.0, r) * 1.5)
 		var x := sin(a) * r
 		var z := cos(a) * r
-		if minf(absf(x), absf(z)) < 6.5 or tien.lane(x, z) or trung.lane(x, z) or trung.grove(x, z) or chi.lane(x, z) or chi.grove(x, z):
+		if minf(absf(x), absf(z)) < 6.5 or tien.lane(x, z) or trung.lane(x, z) or trung.grove(x, z) or chi.lane(x, z) or chi.grove(x, z) or dong.zone(x, z) or dong.lane(x, z):
 			continue
 		if duoc.lane(x, z) or duoc.grove(x, z):
 			rng.randf()
@@ -391,8 +468,17 @@ var _barks: Array[ShaderMaterial] = []
 func blast(at: Vector3, k: float, now: float) -> void:
 	for m in _leaves:
 		m.set_shader_parameter("blast", Vector4(at.x, at.z, k, now))
-	for b in _barks:                   # thân cây sát ống kính cũng mờ đi
-		b.set_shader_parameter("hide", 1.0 if k > 0.0 else 0.0)
+	thin_barks(k > 0.0)                # thân cây sát ống kính cũng mờ đi
+
+
+var _thin := false
+func thin_barks(on: bool) -> void:
+	if on == _thin:
+		return
+	_thin = on
+	for b in _barks:
+		var n := b.shader.resource_path.get_file().get_basename().trim_suffix("_an")
+		b.shader = load("res://shaders/%s.gdshader" % (n + "_an" if on else n))
 
 
 ## Máy quay lùi xa ngắm chiêu thì vén những tán cây nằm giữa ống kính và nhân vật.
@@ -404,8 +490,7 @@ func part(eye: Vector3, watch: Vector3, k: float) -> void:
 	for m in _leaves:
 		m.set_shader_parameter("eye", Vector4(eye.x, eye.y, eye.z, k))
 		m.set_shader_parameter("watch", watch)
-	for b in _barks:
-		b.set_shader_parameter("hide", 1.0 if k > 0.5 else 0.0)
+	thin_barks(k > 0.5)
 
 
 func _pines() -> void:
@@ -426,7 +511,7 @@ func _pines() -> void:
 		if absf(height(x + 1, z) - y) + absf(height(x, z + 1) - y) > 1.5:
 			continue
 		var s := rng.randf_range(0.75, 1.25)
-		if trung.grove(x, z) or trung.lane(x, z) or chi.grove(x, z) or chi.lane(x, z) or duoc.grove(x, z) or duoc.lane(x, z):      # chỗ của rừng trúc, rừng phong
+		if dong.zone(x, z) or dong.lane(x, z) or trung.grove(x, z) or trung.lane(x, z) or chi.grove(x, z) or chi.lane(x, z) or duoc.grove(x, z) or duoc.lane(x, z):      # chỗ của rừng trúc, rừng phong
 			rng.randf()
 			count += 1
 			continue
@@ -440,7 +525,7 @@ func _pines() -> void:
 			c.position = Vector3(x, y + 2.3, z)
 			trunks.add_child(c)
 		count += 1
-	var kinds := [veg.pine(21, 9.0), veg.tree(31, "la"), veg.pine(5, 6.4), veg.tree(33, "hoa")]
+	var kinds := [veg.pine(21, 7.0), veg.tree(31, "la"), veg.pine(5, 6.4), veg.tree(33, "hoa")]
 	for k in 8:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -471,9 +556,9 @@ func _grass() -> void:
 				var r := Vector2(x, z).length()
 				if r < PLAZA + 0.3 or r > 74.0 or minf(absf(x), absf(z)) < 3.5:
 					continue
-				if noise.get_noise_2d(x * 4.0, z * 4.0) < -0.46:
+				if noise.get_noise_2d(x * 4.0, z * 4.0) < -0.46 or (x < -40.0 and z < -24.0 and dong.pond(x, z) < 1.04):
 					continue
-				var s := rng.randf_range(0.65, 1.35)
+				var s := rng.randf_range(0.65, 1.35) * lerpf(0.42, 1.22, smoothstep(-0.28, 0.32, noise.get_noise_2d(x * 1.3 + 40.0, z * 1.3)))      # chỗ rậm chỗ thưa
 				list.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.1, s, s * 1.1)), Vector3(x - o.x, height(x, z) - 0.04, z - o.z)))
 			if list.is_empty():
 				continue
@@ -493,6 +578,21 @@ func _grass() -> void:
 			grass.append(mi)
 
 
+## Cắt phong cảnh trải dài thành ô, rồi sửa lại danh sách cây có hai mức lá cho khớp.
+func _cells() -> void:
+	var made := Nhe.tile(tien)
+	for i in range(leafy.size() - 1, -1, -1):
+		if made.has(leafy[i][0]):
+			var full: Mesh = leafy[i][1]
+			for x: GeometryInstance3D in made[leafy[i][0]]:
+				leafy.append([x, full])
+			leafy.remove_at(i)
+
+
+var _lamps: Array[Node3D] = []           # đèn lồng mẫu quét: đồ họa thấp vẽ bản gộp giản lược
+var _lamp_thin: Array[Node3D] = []
+var _loose: Array[MeshInstance3D] = []     # khối đứng yên quanh sân, dựng xong thì gộp lại vẽ một lần
+
 func _block(parent: Node3D, size: Vector3, at: Vector3, mat: Material, solid := true, round_top := 0.0) -> void:
 	var mi := MeshInstance3D.new()
 	if round_top > 0.0:
@@ -510,6 +610,8 @@ func _block(parent: Node3D, size: Vector3, at: Vector3, mat: Material, solid := 
 	mi.material_override = mat
 	mi.position = at
 	parent.add_child(mi)
+	if parent == self:
+		_loose.append(mi)
 	if solid:
 		var s := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
@@ -537,6 +639,7 @@ func _props() -> void:
 			l.position = p + Vector3(0, 0.46 + h, 0)
 			l.rotation.y = a
 			add_child(l)
+			_lamps.append(l)
 	lantern.free()
 	var wood := StandardMaterial3D.new()
 	wood.albedo_texture = _tex("oak_wood_planks")
@@ -629,8 +732,21 @@ func puff(at: Vector3, n: int) -> void:
 		_dot(at + Vector3(0, 0.12, 0), Vector3(sin(a) * randf_range(0.8, 2.2), randf_range(0.2, 0.9), cos(a) * randf_range(0.8, 2.2)), randf_range(0.45, 0.8), 0.35, Color(0.62, 0.60, 0.54, 0.30), 3.0, 1.1)
 
 
+## Mặt nước ở đây cao bao nhiêu, -INF là không có nước.
+func water(x: float, z: float) -> float:
+	if z > 500.0 or (x < -40.0 and x > -60.0 and z < -24.0 and z > -42.0):
+		return dong.water(x, z)
+	if x > HuyetTri.FROM and Vector2(x, z).distance_to(HuyetTri.C) < 32.0 and height(x, z) < HuyetTri.SURF - 0.12:
+		return HuyetTri.SURF
+	if z > DuocVien.FROM and Vector2(x, z).distance_to(DuocVien.POOL) < DuocVien.WIDE + 1.0 and height(x, z) < DuocVien.SURF - 0.05:
+		return DuocVien.SURF
+	return -INF
+
+
+## Vệt khói trắng của người đang độn thuật.
 func trail(at: Vector3) -> void:
-	for i in 3:
+	spells.bit(1, at + Vector3(randf_range(-0.2, 0.2), randf_range(0.5, 1.4), randf_range(-0.2, 0.2)), Vector3.ZERO, 0.5, 0.42, 0.95, Color(0.94, 0.97, 1.0, 0.36), 2.0)
+	for i in 2:
 		_dot(at + Vector3(randf_range(-0.35, 0.35), randf_range(0.2, 1.7), randf_range(-0.35, 0.35)), Vector3.ZERO, 0.38, 0.13, Color(0.78, 0.90, 1.0, 0.55), 0.0, -0.1)
 
 
@@ -995,6 +1111,8 @@ func _hit(d: Node3D, s: Dictionary) -> bool:
 	var dmg: float = s["dmg"] * (s["by"] as Player).power * (s["by"] as Player).rank * ((s["by"] as Player).might() if s["kind"] != &"phap_thien" else 1.0)
 	if (s["by"] as Player).blade and s["kind"] in [&"slash", &"wave", &"attack", &"palm"]:
 		dmg *= 1.35                        # có Bổn Mệnh Phi Kiếm trợ lực
+	if s["by"] is Bot and d is Bot and su.on and su.phase < 3 and not (s["by"] as Bot).solo_:
+		dmg *= 0.4                         # bot với bot thì thăm dò là chính, để dành đòn quyết định cho lúc cuối
 	if (s["by"] as Player).fury_t > 0.0:
 		dmg *= 1.25
 	if (s["by"] as Player).fierce:
@@ -1002,7 +1120,7 @@ func _hit(d: Node3D, s: Dictionary) -> bool:
 	if not d.hurt(dmg, s["dir"], s["by"], s.get("pierce", 0.0)):
 		return false
 	if d is Player:
-		tu.gain(s["by"], dmg * 0.12)
+		tu.gain(s["by"], dmg * 0.35)
 		if (s["by"] as Player).leech and (s["by"] as Player).alive():
 			su.drink(s["by"], d, dmg)
 	var at: Vector3 = d.aim() - (s["dir"] as Vector3) * 0.3
@@ -1087,6 +1205,8 @@ func keep_inside(b: CharacterBody3D) -> void:
 	if q != p:
 		b.position.x = q.x
 		b.position.z = q.y
+	if b.position.z > 500.0:
+		return
 	if b.position.y < TienCanh.FALL:
 		_fished(b)
 
@@ -1121,23 +1241,45 @@ func _fished(b: CharacterBody3D) -> void:
 	sound("gio", b.position, 0.8)
 
 
-const SHARP := [0.7, 0.85, 1.0]    # độ nét cảnh 3D của ba mức
-const BLUR := 0.42                 # mờ nhất được phép hạ xuống
+const SHARP := [0.8, 0.9, 1.0]    # độ nét cảnh 3D của ba mức
+const LONG := [1360, 1600, 1920]   # cạnh dài tối đa của cảnh 3D trên điện thoại
+const BLUR := 0.6                  # mờ nhất được phép hạ xuống: thấp hơn nữa thì hình vỡ thành ô vuông
+const THIN := 1040.0               # trên điện thoại cạnh dài không bao giờ dưới chừng này điểm ảnh
 var _bumpy: Array[StandardMaterial3D] = []
 var _stones: Array[GeometryInstance3D] = []
 var _beat := 1.0 / 60.0            # nhịp khung hình trung bình
 var _since := 0.0
 var _cap := 1.0                   # nét hơn mức này thì vừa mới bị giật
 var _cap_t := 0.0
+var _try := []                    # [nhịp trước khi hạ, độ nét trước khi hạ]: hạ rồi mà không mượt hơn thì trả lại
+var _calm_t := 0.0                # đã biết lỗi chậm không nằm ở độ nét: thôi không hạ nữa một lúc
+
+
+var fixed := false                 # đang đo máy: giữ nguyên độ nét
+
+## Độ nét lúc bắt đầu. Trên điện thoại cạnh dài của cảnh 3D không vượt quá LONG điểm ảnh, như các game lớn vẫn làm.
+func sharp() -> float:
+	if not OS.has_feature("mobile"):
+		return SHARP[fine]
+	var s := get_window().size
+	return clampf(float(LONG[fine]) / maxf(s.x, s.y), least(), 1.0)
+
+
+func least() -> float:
+	if not OS.has_feature("mobile"):
+		return BLUR
+	var s := get_window().size
+	return clampf(THIN / maxf(s.x, s.y), 0.4, 1.0)
 
 
 ## Tự giữ mượt: máy đuối thì hạ độ nét cảnh 3D từng nấc, khỏe lại thì nâng lên. Chữ và nút bấm luôn nét.
 func steady(dt: float) -> void:
-	if fine == 2:
+	if fine == 2 or fixed:
 		return
 	_beat = lerpf(_beat, minf(dt, 0.1), 0.06)
 	_since += dt
 	_cap_t -= dt
+	_calm_t -= dt
 	if _cap_t <= 0.0:
 		_cap = 1.0
 	if _since < 0.8:
@@ -1145,16 +1287,30 @@ func steady(dt: float) -> void:
 	var vp := get_viewport()
 	var now := vp.scaling_3d_scale
 	var to := now
+	if not _try.is_empty():
+		if _since < 1.8:
+			return
+		var was: float = _try[0]
+		var back: float = _try[1]
+		_try = []
+		if _beat > was * 0.95:             # mờ đi mà không nhanh hơn: máy nghẽn ở chỗ khác, giữ hình nét
+			vp.scaling_3d_scale = back
+			_calm_t = 45.0
+			_since = 0.0
+			return
+	if _calm_t > 0.0:
+		return
 	if _beat > 1.0 / 30.0:
 		to = now - 0.12
 	elif _beat > 1.0 / 46.0:
 		to = now - 0.06
 	elif _beat < 1.0 / 56.0 and _since > 3.0:
 		to = minf(now + 0.05, _cap - 0.04)
-	to = clampf(to, BLUR, SHARP[fine])
+	to = clampf(to, least(), sharp())
 	if absf(to - now) < 0.01:
 		return
 	if to < now:
+		_try = [_beat, now]
 		_cap = now
 		_cap_t = 20.0
 	vp.scaling_3d_scale = to
@@ -1162,25 +1318,38 @@ func steady(dt: float) -> void:
 
 
 ## 0 thấp, 1 vừa, 2 cao.
+## Tắt quầng sáng thì khung hình không còn giữ được vùng sáng quá 1, thang AgX kéo trắng thành xám: mức thấp phải dùng thang khác.
+func _film(q: int) -> void:
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX if q > 0 else Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.04 if q > 0 else 0.90
+	env.tonemap_white = 1.0
+
+
 func quality(q: int) -> void:
 	fine = q
 	sun.shadow_enabled = q > 0
 	env.glow_enabled = q > 0
+	_film(q)
 	sun.directional_shadow_max_distance = 48.0 if q == 2 else 26.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	var vp := get_viewport()
-	vp.scaling_3d_scale = SHARP[q]
+	vp.scaling_3d_scale = sharp()
 	vp.mesh_lod_threshold = [5.0, 2.0, 1.0][q]
 	_ground_mat.set_shader_parameter("nhe", q == 0)
+	(env.sky.sky_material as ShaderMaterial).shader = load("res://shaders/troi_tinh.gdshader" if q == 0 else "res://shaders/troi.gdshader")
 	tien.quality(q)
 	for b: Array in leafy:                 # đồ họa thấp dùng cây ít lá hơn
 		b[0].multimesh.mesh = veg.light[b[1]] if q == 0 else b[1]
+	for l in _lamps:
+		l.visible = q > 0 or _lamp_thin.is_empty()
+	for l in _lamp_thin:
+		l.visible = q == 0
 	for m in _bumpy:                   # độ lồi lõm của đá, gỗ, vỏ cây: nhìn ở màn nhỏ gần như không thấy
 		m.normal_enabled = q > 0
 	for r in _stones:
 		r.visibility_range_end = [62.0, 80.0, 95.0][q]
 	Engine.max_fps = 60 if OS.has_feature("mobile") else 0
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][q]
+	vp.msaa_3d = Viewport.MSAA_4X          # chip điện thoại khử răng cưa ngay trong bộ nhớ ô nên gần như không tốn thêm
 	spells.cap = [150, 280, 420][q]
 	for g in grass:
 		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.27, 0.62, 1.0][q])

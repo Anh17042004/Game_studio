@@ -8,7 +8,7 @@ T=$(mktemp -d)
 for k in chung kiem phep; do (
 if [ -n "$1" ]; then C=(xvfb-run -a -s "-screen 0 1280x720x24" $G); else C=($G --headless --fixed-fps 60); fi
 timeout 80 "${C[@]}" --path . --audio-driver Dummy -s tests/play.gd -- "${1:--}" $k > "$T/$k.txt" 2>&1; m=$?
-grep -E "ĐẠT|HỎNG|KẾT|ảnh|SCRIPT|SHADER|gd:|ERROR: [^0-9P]" "$T/$k.txt"
+grep -E "ĐẠT|HỎNG|KẾT|ảnh|SCRIPT|Lambda capture|SHADER|gd:|ERROR: [^0-9P]" "$T/$k.txt"
 if ! grep -q "KẾT QUẢ" "$T/$k.txt"; then echo "HỎNG  phần $k tắt ngang (mã $m), nhật ký: $T/$k.txt"; touch "$T/giu"; fi
 ) & done; wait
 [ -e "$T/giu" ] && exit 1

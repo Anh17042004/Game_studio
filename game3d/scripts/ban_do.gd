@@ -62,6 +62,10 @@ func _draw() -> void:
 
 
 func _me() -> Vector2:
+	if player.arena.tg.guest == player:    # ở tiểu thế giới: bản đồ đứng yên tại khe nứt
+		return Vector2(player.arena.tg._khe.position.x, player.arena.tg._khe.position.z)
+	if player.arena.dong.guest == player:
+		return ThuyLiem.POOL
 	return Vector2(player.global_position.x, player.global_position.z)
 
 
@@ -167,6 +171,8 @@ func _things() -> Array:
 			o.append([Vector2(m[0].x, m[0].z), m[2], true, m[1]])
 	elif not duel.running:
 		o.append([Vector2(KiemTrung.C.x, KiemTrung.C.y), Color(0.66, 0.88, 1.0), false, ""])
+	for e: Array in ar.ky.dots():
+		o.append(e)
 	for q: Vector3 in ar.tu.wells:
 		o.append([Vector2(q.x, q.z), Color(0.45, 0.95, 0.85, 0.9), false, ""])
 	if ar.wire == null:

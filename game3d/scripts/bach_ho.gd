@@ -40,6 +40,11 @@ const KEYS := [
 static var _mesh: ArrayMesh
 static var _lean: ArrayMesh        # bản ít lớp lông và thưa bờm, cho hổ sống lâu trong cảnh
 static var _lean_hair: ArrayMesh
+static var light := OS.has_feature("mobile")
+static var _cat: ArrayMesh         # thân báo: cơ thon, chân nhỏ, vuốt thu vào, nhiều lớp lông ngắn
+static var _cat_far: ArrayMesh
+static var _slim := false          # đang nặn báo
+var cat := false
 static var _far: ArrayMesh         # bản nhìn từ xa
 static var _far_hair: ArrayMesh
 static var _hair: ArrayMesh
@@ -55,7 +60,8 @@ var maw := Vector3.ZERO            # giữa họng
 var tips: Array[Array] = [[], []]  # đầu vuốt trái, phải trong toạ độ riêng
 
 
-func _init(noise: Texture2D, lean := false) -> void:
+func _init(noise: Texture2D, lean := false, leopard := false) -> void:
+	cat = leopard
 	for i in BONES:
 		sk.add_bone("x%d" % i)
 	var skin := Skin.new()
@@ -64,10 +70,12 @@ func _init(noise: Texture2D, lean := false) -> void:
 		skin.set_bind_bone(i, i)
 		skin.set_bind_pose(i, Transform3D.IDENTITY)
 	warm()
-	body.mesh = _lean if lean else _mesh
+	if cat:
+		_warm_cat()
+	body.mesh = _cat if cat else _lean if lean else _mesh
 	body.skin = skin
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/bach_ho.gdshader")
+	mat.shader = load("res://shaders/bao_gam.gdshader" if cat else "res://shaders/bach_ho.gdshader")
 	mat.set_shader_parameter("noise", noise)
 	body.material_override = mat
 	var bom := ShaderMaterial.new()
@@ -93,6 +101,7 @@ func _init(noise: Texture2D, lean := false) -> void:
 	shade.sorting_offset = -90.0
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
+	mane.visible = not cat
 	pose(0.0)
 
 
@@ -111,8 +120,65 @@ static func warm() -> void:
 		_lean_hair = _thin(_hair, 3 if OS.has_feature("mobile") else 2)
 
 
+static func _warm_cat() -> void:
+	if _cat != null:
+		return
+	var full := shells
+	_slim = true
+	shells = 0
+	var whole := _build()
+	_cat = _furry(_cut(whole, 7000 if light else 14000), 3 if light else 7)      # rút gọn thân trước rồi mới phủ lông: phủ trước thì rút mất cả đầu lẫn chân
+	_cat_far = _cut(whole, 5000)
+	_slim = false
+	shells = full
+
+
+## Phủ n lớp lông lên một thân đã rút gọn, bỏ những đỉnh không còn dùng.
+static func _furry(m: ArrayMesh, n: int) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var to := {}
+	var used := PackedInt32Array()
+	for i in ix.size():
+		if not to.has(ix[i]):
+			to[ix[i]] = used.size()
+			used.append(ix[i])
+		ix[i] = to[ix[i]]
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		var x: Variant = a[k]
+		var wide := 4 if k == Mesh.ARRAY_BONES or k == Mesh.ARRAY_WEIGHTS else 1
+		var one: Variant = x.duplicate()
+		one.resize(used.size() * wide)
+		for i in used.size():
+			for j in wide:
+				one[i * wide + j] = x[used[i] * wide + j]
+		var o: Variant = one.duplicate()
+		for l in range(1, n + 1):
+			if k == Mesh.ARRAY_TEX_UV2:
+				for i in used.size():
+					one[i] = Vector2(one[i].x, l / float(n))
+			o.append_array(one)
+		all[k] = o
+	var c: PackedColorArray = all[Mesh.ARRAY_COLOR]
+	var idx := ix.duplicate()
+	for l in range(1, n + 1):
+		for i in range(0, ix.size(), 3):
+			if minf(c[ix[i]].a, minf(c[ix[i + 1]].a, c[ix[i + 2]].a)) > 0.11:
+				for j in 3:
+					idx.append(ix[i + j] + used.size() * l)
+	all[Mesh.ARRAY_INDEX] = idx
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return r
+
+
 ## Đổi bản gần và bản xa.
 func near(k: bool) -> void:
+	if cat:
+		body.mesh = _cat if k else _cat_far
+		return
 	body.mesh = _lean if k else _far
 	mane.mesh = _lean_hair if k else _far_hair
 
@@ -239,7 +305,7 @@ func pose(t: float, clock := -1.0) -> void:
 	var chest := spine * _about(Vector3(0, 1.12, -0.30), Basis(Vector3.RIGHT, v[2] * 0.5 + breath) * Basis(Vector3.UP, v[6] * 0.65) * Basis(Vector3.BACK, v[7]))
 	var neck := chest * _about(Vector3(0, 1.26, -0.85), Basis(Vector3.RIGHT, v[3]) * Basis(Vector3.UP, -v[6] * 0.45))
 	var head := neck * _about(Vector3(0, 1.46, -1.16), Basis(Vector3.RIGHT, v[4] + tremble) * Basis(Vector3.UP, -v[6] * 0.45) * Basis(Vector3.BACK, -v[7] * 0.7))
-	var jaw := head * _about(Vector3(0, 1.42, -1.36), Basis(Vector3.RIGHT, -v[5] * 0.75))
+	var jaw := head * _about(Vector3(0, 1.42, -1.36), Basis(Vector3.RIGHT, (-v[5] if not cat else 0.24 - v[5]) * 0.75))
 	for i in 6:
 		sk.set_bone_pose(i, [hip, spine, chest, neck, head, jaw][i])
 	eyes = [head * Vector3(-0.168, 1.660, -1.645), head * Vector3(0.168, 1.660, -1.645)]
@@ -462,7 +528,10 @@ static func _long(h: Khoi, rows: Array, n: int, paint: Callable, x := 0.0, bone 
 static func _limb(h: Khoi, thin: Array, n: int, paint: Callable) -> void:
 	var rows := _dense(thin, 4)
 	var o := []
+	var fit := 0.88 if _slim else 1.0
 	for i in rows.size():
+		rows[i][1] *= fit
+		rows[i][2] *= fit
 		var d: Vector3 = (rows[mini(i + 1, rows.size() - 1)][0] - rows[maxi(i - 1, 0)][0]).normalized()
 		var x := Vector3.RIGHT
 		var z := x.cross(d).normalized()
@@ -496,12 +565,12 @@ static func _build() -> ArrayMesh:
 		_long(h, [[-1.525, 1.662, 0.005, 0.005], [-1.580, 1.662, 0.053, 0.024], [-1.622, 1.659, 0.045, 0.021], [-1.643, 1.654, 0.004, 0.004]], 14, func(_p: Vector3, _a: float) -> Color: return GLOW, sx * 0.170, DAU, 3, sx * 0.36)
 		_long(h, [[-1.48, 1.670, 0.01, 0.01], [-1.555, 1.666, 0.074, 0.036], [-1.597, 1.663, 0.064, 0.029], [-1.605, 1.661, 0.01, 0.01]], 10, func(_p: Vector3, _a: float) -> Color: return Color(0.03, 0.03, 0.04, 0.05), sx * 0.171, DAU, 3, sx * 0.36)
 		_long(h, [[-1.13, 1.82, 0.01, 0.01], [-1.16, 1.840, 0.080, 0.092], [-1.200, 1.846, 0.070, 0.086], [-1.215, 1.835, 0.040, 0.052], [-1.19, 1.825, 0.01, 0.01]], 18, func(p: Vector3, _a: float) -> Color: return Color(0.035, 0.04, 0.055, 0.10) if p.z > -1.19 else Color(0.62, 0.60, 0.66, 0.10), sx * 0.235, DAU, 4, sx * -0.35)
-		_cone(h, [Vector3(sx * 0.105, 1.38, -1.75), Vector3(sx * 0.108, 1.27, -1.77), Vector3(sx * 0.10, 1.14, -1.735)], [0.036, 0.027, 0.002], BONE, [DAU, 1.0])
+		_cone(h, [Vector3(sx * 0.105, 1.38, -1.75), Vector3(sx * 0.108, 1.27 if not _slim else 1.33, -1.77), Vector3(sx * 0.10, 1.14 if not _slim else 1.275, -1.735)], [0.036 if not _slim else 0.024, 0.027 if not _slim else 0.016, 0.002], BONE, [DAU, 1.0])
 		_cone(h, [Vector3(sx * 0.082, 1.31, -1.70), Vector3(sx * 0.085, 1.39, -1.72), Vector3(sx * 0.082, 1.47, -1.70)], [0.024, 0.017, 0.002], BONE, [HAM, 1.0])
 		_long(h, [[-1.40, 1.750, 0.02, 0.01], [-1.50, 1.716, 0.086, 0.030], [-1.59, 1.692, 0.084, 0.027], [-1.655, 1.668, 0.040, 0.016], [-1.665, 1.664, 0.004, 0.004]], 14, func(_p: Vector3, _a: float) -> Color: return FUR, sx * 0.155, DAU, 3, sx * 0.38)
 		for i in 4:
 			_cone(h, [Vector3(sx * 0.02 * (i + 0.6), 1.36, -1.80 + i * 0.006), Vector3(sx * 0.02 * (i + 0.6), 1.32, -1.80)], [0.012, 0.004], BONE, [DAU, 1.0], 4)
-			_cone(h, [Vector3(sx * 0.16, 1.45 - i * 0.022, -1.76 + i * 0.02), Vector3(sx * 0.38, 1.46 - i * 0.05, -1.70 + i * 0.03), Vector3(sx * 0.58, 1.40 - i * 0.08, -1.56 + i * 0.03)], [0.006, 0.004, 0.001], Color(1, 1, 1, 0.05), [DAU, 1.0], 3)
+			_cone(h, [Vector3(sx * 0.16, 1.45 - i * 0.022, -1.76 + i * 0.02), Vector3(sx * 0.38, 1.46 - i * 0.05, -1.70 + i * 0.03), Vector3(sx * 0.58, 1.40 - i * 0.08, -1.56 + i * 0.03)], [0.006, 0.004, 0.001] if not _slim else [0.0028, 0.002, 0.0006], Color(1, 1, 1, 0.05), [DAU, 1.0], 3)
 		var m := Vector3(sx, 1, 1)
 		# chân trước
 		var b := CHAN + (0 if sx < 0.0 else 4)
@@ -532,12 +601,17 @@ static func _build() -> ArrayMesh:
 
 ## Bàn chân: mu bàn, bốn ngón tròn, bốn vuốt cong phát sáng.
 static func _paw(h: Khoi, x: float, z: float, k: float, bone: int, claw: int) -> void:
-	var white := func(_p: Vector3, _a: float) -> Color: return Color(0.93, 0.96, 1.0, 0.12)
+	var coat := Color(0.84, 0.88, 0.95, 0.6) if _slim else Color(0.93, 0.96, 1.0, 0.12)
+	var white := func(_p: Vector3, _a: float) -> Color: return coat
+	if _slim:
+		k *= 0.80
 	_long(h, [[z + 0.10, 0.09, 0.02, 0.02], [z + 0.05, 0.095, 0.10 * k, 0.085], [z - 0.08, 0.10, 0.145 * k, 0.095], [z - 0.20, 0.085, 0.145 * k, 0.08], [z - 0.27, 0.07, 0.04, 0.03]], 18, white, x, bone, 3)
 	for i in 4:
 		var tx := x + (i - 1.5) * 0.074 * k
 		var far := absf(i - 1.5) * 0.03
 		_long(h, [[z - 0.14 + far, 0.07, 0.01, 0.01], [z - 0.19 + far, 0.072, 0.046, 0.062], [z - 0.27 + far, 0.065, 0.046, 0.058], [z - 0.325 + far, 0.055, 0.008, 0.01]], 12, white, tx, bone, 2)
+		if _slim:
+			continue                       # báo đi thì vuốt thu vào trong
 		var cx := x + (i - 1.5) * 0.078 * k
 		var cz := z + far
 		_talon(h, [Vector3(cx, 0.080, cz - 0.27), Vector3(cx, 0.112, cz - 0.35), Vector3(cx, 0.090, cz - 0.43), Vector3(cx, 0.030, cz - 0.475), Vector3(cx, -0.045, cz - 0.470)], [0.026, 0.030, 0.025, 0.015, 0.001], claw)
@@ -585,6 +659,8 @@ static func _muscle(h: Khoi) -> void:
 		up += 0.007 * sin(q.z * 40.0 + q.y * 6.0) * smoothstep(-0.32, -0.16, q.z) * smoothstep(0.40, 0.20, q.z) * smoothstep(0.84, 0.96, q.y) * smoothstep(1.32, 1.18, q.y)
 		up += 0.010 * sin(q.y * 95.0 + q.z * 40.0) * smoothstep(-1.60, -1.66, q.z) * smoothstep(-1.82, -1.76, q.z) * smoothstep(1.50, 1.54, q.y) * smoothstep(0.03, 0.06, q.x)
 		up *= 1.32 if q.z > -1.1 else 1.0
+		if _slim:
+			up *= 0.42 if q.z > -1.1 else 0.8
 		h.v[i] = p + nm[i] * up
 		var c := h.c[i]
 		var k := clampf(1.0 + up * 9.0, 0.42, 1.08)

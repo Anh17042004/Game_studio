@@ -50,3 +50,34 @@ save('nen_duoc', a => {
 	for (let i = 0; i < 6; i++) bird(a, u() * L, 1700 + 900 * u(), .12 + .1 * u(), 2 + Math.floor(u() * 3));
 	for (let i = 0; i < 4; i++) bell(a, u() * L, [523.3, 659.3, 784, 1046.5][i], .07, 1.2);
 }, .12);
+// hang đá: hơi gió rất trầm, giọt nước rơi có tiếng vọng
+save('nen_hang', a => {
+	wind(a, t => 130 + 40 * slow(t, 1, 0), .3, t => .5 + .2 * slow(t, 2, 1));
+	for (let i = 0; i < 20; i++) { const at = u() * L, f = 700 + 900 * u(), g = .35 + .45 * u(); for (let e = 0; e < 6; e++) drop(a, at + e * (.17 + .02 * e), f * (1 - .01 * e), g * Math.pow(.52, e)); }
+	for (let i = 0; i < 5; i++) bell(a, u() * L, [392, 523.3, 587.3, 784, 880][i], .06, .7);
+}, .085);
+// thác: ba lớp nước ầm, xối, bụi
+save('thac', a => {
+	wind(a, t => 170 + 40 * slow(t, 3, 0), .7, t => 1.1 + .15 * slow(t, 5, 1));
+	wind(a, t => 620 + 120 * slow(t, 4, 2), .9, t => .55 + .08 * slow(t, 7, 1));
+	wind(a, t => 2600 + 500 * slow(t, 5, 1), .9, t => .20 + .05 * slow(t, 9, 3));
+}, .2);
+// hạc: tiếng kèn ngân có rung, đuôi vọng núi. Nốt chính quanh 890 Hz
+function once(n, len, f) {
+	const M = Math.floor(len * R), a = new Float64Array(M); f(a, M);
+	let m = 0; for (const x of a) m = Math.max(m, Math.abs(x));
+	const b = Buffer.alloc(44 + M * 2);
+	b.write('RIFF', 0); b.writeUInt32LE(36 + M * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(R, 24); b.writeUInt32LE(R * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(M * 2, 40);
+	for (let i = 0; i < M; i++) b.writeInt16LE(Math.round(a[i] / m * 26000), 44 + i * 2);
+	fs.writeFileSync(`sounds/${n}.wav`, b); console.log(n, len, 'giây');
+}
+once('hac', 3.4, (a, M) => {
+	const say = (at, d, f0, g) => { let p = 0; for (let i = 0; i < d * R; i++) { const t = i / R, k = t / d;
+		const f = f0 * (.80 + .22 * Math.min(1, k * 7) - .10 * k * k) * (1 + .012 * Math.sin(T * 27 * t)); p += T * f / R;
+		let x = 0; for (let h = 1; h < 8; h++) x += Math.sin(p * h + h * .7) * [0, .55, 1, .75, .42, .26, .15, .08][h];
+		const e = Math.min(1, t * 45) * Math.pow(1 - k, .55) * (.74 + .26 * Math.sin(T * 27 * t));
+		const s = Math.floor(at * R) + i; if (s < M) a[s] += (x + rnd() * .10) * e * g; } };
+	say(0, .62, 890, 1); say(.74, .30, 940, .75);
+	for (const [d, g] of [[.31, .30], [.47, .22], [.83, .15], [1.27, .10]]) { const q = Math.floor(d * R); for (let i = M - 1; i >= q; i--) a[i] += a[i - q] * g; }
+	let l = 0; for (let i = 0; i < M; i++) { l += .42 * (a[i] - l); a[i] = l * Math.min(1, (M - i) / R / .4); }
+});

@@ -162,13 +162,14 @@ func hunt() -> void:
 	var dead := -1
 	var got := -1
 	var back := -1
+	h.solo_ = true
 	ar.su.set_physics_process(false)           # khoan khép vòng
 	for t in 60 * 100:
 		await physics_frame
 		h.hp = maxf(h.hp, h.top * 0.6)
 		if up < 0 and h.global_position.z < -100.0 and h.is_on_floor(): up = t / 60
 		if dead < 0 and not y.alive(): dead = t / 60
-		if got < 0 and bt.opened: got = t / 60
+		if got < 0 and bt.opened: got = t / 60; h.realm = 3      # khỏi ở lại ngồi thiền trên đảo
 		if got >= 0 and back < 0 and h.global_position.z > -76.0 and h.is_on_floor(): back = t / 60
 		if back >= 0: break
 	ok(up >= 0 and up < 30, "lên tới Tiên Sơn sau %d giây" % up)
@@ -177,6 +178,7 @@ func hunt() -> void:
 	ok(back >= 0, "về lại bí cảnh sau %d giây" % back)
 
 func run() -> void:
+	BiCanh.rush = 5.0
 	m.duel.start()
 	var foes := {}
 	var lead := 0
@@ -185,7 +187,7 @@ func run() -> void:
 	ar.targets.erase(p)
 	var log := []
 	var was := [true, false]
-	while t < 60 * 230 and m.duel.running and m.duel.result == "":
+	while t < 60 * 330 and m.duel.running and m.duel.result == "":
 		t += 1
 		await physics_frame
 		p.hp = p.top

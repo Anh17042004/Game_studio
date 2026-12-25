@@ -40,6 +40,8 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Động Phủ: đổi linh thạch lấy đan phù, cơ duyên, màu áo (ngoài trận) | O |
 | Hóa hình Thanh Long hoặc Bạch Hổ: ở cảnh giới Nguyên Anh, hoặc ở bãi tập | G |
 | Đổi hình sẽ hóa: rồng hay hổ | V |
+| Thần Thức: dò yêu thú, người và di tích ẩn quanh mình | C |
+| Khinh công | Nhảy thêm trên không để đạp gió, chạy thẳng vào vách để leo, chạy nhanh qua mặt nước |
 | Đổi qua lại giữa hai bộ chiêu | X |
 | Hợp kỹ | Tung R, bấm X, tung R lần nữa trong 6 giây. Hiện có 17 cặp, xem bảng trong thiet_ke/NGU_HANH_VA_CHIEU_THUC.md mục Hợp kỹ |
 | Đấu chiêu | Khi địch tung tuyệt kỹ hay hợp kỹ vào mình, bấm R trong khoảng 1,8 giây lúc hiện chữ Đối chiêu (chiêu nào cũng được), rồi bấm chuột trái liên tục |
@@ -49,6 +51,7 @@ Dùng bản Godot thường, không phải bản .NET (tên file có chữ `mono
 | Đấu tay đôi với bạn chung wifi | P: một người Tạo phòng, người kia nhập mã năm số, cả hai bấm Sẵn sàng. Điện thoại và Windows đấu được với nhau, hai máy phải cùng bản |
 | Đổi mức đồ họa | F1 |
 | Toàn màn hình (khi game chạy ở cửa sổ riêng) | F11 |
+| Đo máy (xem thứ gì làm chậm) | F4 |
 | Hiện lại con trỏ chuột | Esc |
 
 ## Tu luyện trong trận
@@ -74,6 +77,11 @@ Lần mở đầu tiên có màn hình chờ khá lâu: game chạy thử trư�
 | Huyết Trì | Đông | Đứng 4 giây trên tế đàn: Huyết Phách Châu, đánh trúng là hút máu |
 | Cổ Dược Viên | Nam | Hái ba gốc linh dược, luyện Hoàn Hồn Đan ở đan lô, cứu mạng một lần |
 | Tiên Sơn | Bắc | Hạ Hắc Diệm Hổ, mở Bí Tàng lấy Hổ Phách Lệnh |
+| Sân tập | Sau lưng mỏm đá lúc mở game, đi theo đường đá | Hình nhân để thử chiêu |
+| Ngắm cảnh | Đứng yên 5 giây ở nơi vắng địch | Bạch y cất kiếm, chắp tay sau lưng, máy quay lùi ra, nút mờ đi. Động vào là trở lại ngay |
+| Bản đồ đại lục | Nút Đại lục ở bãi tập, phím N | Xem năm vực, cấm địa và biển; bấm Vào bí cảnh ở Đông Thổ để vào trận. Các vực khác chưa mở |
+| Thủy Liêm Động | Sau thác nước cạnh rừng trúc phía tây | Bước xuyên qua màn nước, tắm linh tuyền hồi máu, hạ Thủy Vân Báo để lấy Thủy Vân Tâm Pháp: mọi chiêu hồi nhanh hơn 15% |
+| Tiểu Thế Giới | Khe nứt ở chân Tiên Sơn, mở từ phút 7:20 trong 90 giây | Qua một trong ba phép thử của tàn hồn để nhận truyền thừa, rồi chạy thoát trước khi nơi đó sụp |
 
 Kiếp Khí khép dần năm đợt, đứng ngoài thì mất máu. Muốn mang linh thạch về Động Phủ thì thắng trận, hoặc đứng 6 giây trong Cổng Truyền Tống khi cổng mở. Đấu với bạn qua wifi không có những thứ này.
 

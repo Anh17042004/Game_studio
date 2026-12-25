@@ -25,6 +25,8 @@ var _dodge_t := -1.0
 var _dodge_dir := 1.0
 var _clear := true
 var _turn := 0.0
+var solo_ := false                 # bài kiểm tra muốn bot đánh ngay như trận ngắn
+var _idle := false                 # địch còn xa, đang lo việc của mình
 var quest := false                 # có ý sang Kiếm Trủng lấy Phi Kiếm
 var thirst := false                # có ý sang Huyết Trì lấy Huyết Phách Châu
 var hunter := false                # có ý lên Tiên Sơn săn hổ, mở Bí Tàng
@@ -33,10 +35,18 @@ var _want := Vector3.INF           # linh châu, linh mạch, dị bảo hay Phi
 var _pick := 0.0
 var _far_isle := false             # đang phải bay qua lại giữa bí cảnh và Tiên Sơn
 var _aim_y := 0.0
+var _jam := 0                     # mấy nhịp liền không nhích được
+var _free_at := Vector3.INF        # chỗ thoáng gần nhất vừa đi qua
 var _mark := Vector3.INF           # chỗ đứng lần xem trước, để biết mình có đang vướng không
 var _mark_n := 0
 var _detour := 0.0
 var _detour_t := 0.0
+var _plan := 0                     # đang rảnh thì làm gì: 0 nhặt linh châu, 1 tới linh mạch, 2 săn báo, 3 dạo chơi
+var _plan_t := 0.0
+var _stroll := Vector3.INF
+
+
+var twin := false                  # Tâm Ma trong Tiểu Thế Giới: chỉ biết đánh, không đi đâu
 
 
 func _init() -> void:
@@ -52,11 +62,55 @@ func _notification(what: int) -> void:
 func _physics_process(dt: float) -> void:
 	if lag_t > 0.0 or clash:
 		wish = Vector2.ZERO
-	elif not dead and arena.live:
+	elif not dead and (arena.live or twin):
 		_think(dt)
 	else:
 		wish = Vector2.ZERO
 	super(dt)
+
+
+func _roams() -> bool:
+	return wish.length() > 0.4 and not sit and stun_t <= 0.0 and bound_t <= 0.0 and pin_t <= 0.0 and kiep.is_empty() and charge == &""
+
+
+## Cách bao xa thì mới tìm tới đánh. Đầu trận ai nấy lo tu luyện, càng về cuối càng hiếu chiến.
+func eager() -> float:
+	var su := arena.su
+	if not su.on or solo_ or su.phase > 2:
+		return INF
+	var want: float = [11.0, 13.0, 15.0, 22.0][su.phase + 1]
+	if su.phase < 0:                       # mới vào bí cảnh ai cũng còn dò đường, rồi mới dần để ý nhau
+		want = lerpf(4.5, want, clampf((su.t - 60.0) / 240.0, 0.0, 1.0))
+	return want if hp > top * 0.55 else want * 0.45      # đang bị thương thì tránh đánh nhau
+
+
+## Chưa có ai đáng đánh thì đi làm việc của mình.
+func _errand() -> Vector3:
+	_plan_t -= 0.3
+	if _plan_t <= 0.0 or _stroll.distance_to(global_position) < 4.0:
+		_plan_t = randf_range(18.0, 34.0)
+		_plan = [0, 0, 1, 1, 2, 2, 3].pick_random() if realm < 3 else 3
+		for i in 12:
+			var a := randf() * TAU
+			var p := arena.spells.ground(Vector3(sin(a), 0, cos(a)) * randf_range(16.0, 64.0))
+			if arena.su.room(p) > 12.0 and arena.solid(p):
+				_stroll = p
+				break
+	var to := Vector3.INF
+	match _plan:
+		0: to = arena.tu.seek(self, 70.0)
+		1:
+			var best := 170.0
+			for i in arena.tu.wells.size():
+				var w := arena.tu.wells[i]
+				if (i == 3 and realm == 0) or arena.su.room(w) < 10.0:
+					continue               # chưa ngự kiếm thì không lên được Tiên Sơn
+				var d := w.distance_to(global_position) + (25.0 if arena.tu.taken(w, self) else 0.0)
+				if d < best:
+					best = d
+					to = w
+		2: to = arena.bay.nearest(self, 130.0)
+	return to if to != Vector3.INF else _stroll
 
 
 func _choose() -> void:
@@ -83,6 +137,8 @@ func _choose() -> void:
 				continue
 		if t is Player and not (t as Player).kiep.is_empty() and skill > 0.35:
 			s -= 16.0                      # có người đang độ kiếp: tới phá
+		if arena.tg.inside(t) or arena.dong.guest == t:             # đã bước sang tiểu thế giới, không cảm nhận được nữa
+			continue
 		if s < best:
 			best = s
 			pick = t
@@ -97,11 +153,19 @@ func _think(dt: float) -> void:
 	if not kiep.is_empty():
 		wish = Vector2.ZERO
 		return
-	if foe == null:
-		wish = Vector2.ZERO
+	if foe == null:                        # đối thủ cuối cùng đang ở trong hang hay tiểu thế giới: đi làm việc của mình
+		if not arena.su.on or solo_ or sit or long != null or ho != null:
+			wish = Vector2.ZERO
+			return
+		_tick -= dt
+		if _tick <= 0.0:
+			_tick = 0.3
+			_want = _errand()
+			_steer(rig.forward() * 30.0)
 		return
 	var to: Vector3 = foe.aim() - aim()
 	var far := to.length()
+	_idle = not twin and foe is Player and (far > eager() or _flee > 0.0) and _calm > 3.0
 	rig.yaw = lerp_angle(rig.yaw, atan2(-to.x, -to.z), 1.0 - exp(-lerpf(5.0, 12.0, skill) * dt))
 	rig.pitch = lerpf(rig.pitch, asin(clampf(to.y / maxf(far, 0.1), -1.0, 1.0)), 1.0 - exp(-8.0 * dt))
 	_side_t -= dt
@@ -110,13 +174,15 @@ func _think(dt: float) -> void:
 		_side = -_side if randf() < 0.7 else _side
 	_flee -= dt
 	_pick -= dt
-	if _pick <= 0.0:
+	if _pick <= 0.0 and not twin:
 		_pick = 0.3
 		if _cultivate(far):
 			return
 		var job := arena.su.lure(self, far)
 		if job != Vector3.INF:
 			_want = job
+		elif _idle and _want == Vector3.INF:
+			_want = _errand()
 	if sit:
 		wish = Vector2.ZERO
 		return
@@ -133,8 +199,9 @@ func _think(dt: float) -> void:
 		_clear = _open(aim(), foe.aim())
 		_steer(to)
 		_soar_choice(to)
-	_fight(far, dt)
-	if realm == 3 and cd[&"long"] <= 0.0 and far < 40.0 and (hp < top * 0.7 or randf() < 0.1 * dt) and is_on_floor():
+	if not _idle:
+		_fight(far, dt)
+	if not _idle and realm == 3 and cd[&"long"] <= 0.0 and far < 40.0 and (hp < top * 0.7 or randf() < 0.1 * dt) and is_on_floor():
 		form = &"long" if randf() < 0.5 else &"ho"
 		press(&"long")
 
@@ -206,8 +273,9 @@ func _cultivate(far: float) -> bool:
 func _steer(to: Vector3) -> void:
 	var far := Vector2(to.x, to.z).length()
 	var like := lerpf(2.4, 11.0, near)
-	if hp < top * 0.3 and _flee < -9.0 and randf() < 0.25:
-		_flee = randf_range(1.8, 3.2)
+	var frail := 0.45 if arena.su.on and not solo_ and arena.su.phase < 3 else 0.3      # đầu trận còn dài, thua thế thì rút sớm và rút xa
+	if hp < top * frail and _flee < (-9.0 if frail < 0.4 else -3.0) and randf() < (0.25 if frail < 0.4 else 0.6):
+		_flee = randf_range(1.8, 3.2) if frail < 0.4 else randf_range(5.0, 8.0)
 	var w: Vector2
 	if _flee > 0.0:
 		w = Vector2(_side * 0.5, 1.0)
@@ -268,6 +336,19 @@ func _steer(to: Vector3) -> void:
 			if is_on_floor():
 				press(&"jump")
 				release_jump()
+			_jam += 1
+			if _jam >= 4 and _free_at.distance_to(global_position) < 12.0:        # vướng hơn ba giây: lọt vào kẽ đá rồi, về chỗ thoáng gần nhất
+				_jam = 0
+				arena.puff(global_position, 8)
+				global_position = _free_at + Vector3(0, 0.3, 0)
+				velocity = Vector3.ZERO
+				reset_physics_interpolation()
+		elif _mark.distance_to(global_position) > 2.0:
+			_jam = 0
+			if _mark.distance_to(global_position) > 14.0:    # vừa bị đưa đi chỗ khác, chỗ cũ không còn dùng được
+				_free_at = Vector3.INF
+			elif is_on_floor():
+				_free_at = _mark
 		_mark = global_position
 	_detour_t -= 0.15
 	if _detour_t > 0.0:

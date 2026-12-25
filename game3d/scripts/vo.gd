@@ -30,7 +30,12 @@ static func _moves() -> Dictionary:
 	# ngồi kiết già: hông hạ sát đất, hai gối mở ra hai bên, bàn chân bắt chéo trước bụng, tay kết ấn trước đan điền
 	var lotus := {"p": Vector3(0, -0.78, 0), "y": 0.0, "x": 0.02, "r": Vector3(-0.030, 0.36, 0.25), "l": Vector3(0.030, 0.36, 0.25), "er": Vector3(-1, -0.5, -0.2), "el": Vector3(1, -0.5, -0.2),
 		"fr": Vector3(0.17, 0.00, 0.30), "fl": Vector3(-0.17, 0.03, 0.36), "kr": Vector3(-1.0, 0.05, 0.55), "kl": Vector3(1.0, 0.05, 0.55), "up": true, "h": -0.06}
+	# chắp tay sau lưng ngắm cảnh: ngực mở, cằm hơi nâng, tay phải nằm trong tay trái ngang thắt lưng
+	var gaze := {"p": Vector3(0, -0.005, 0.0), "y": 0.0, "x": -0.035, "r": Vector3(-0.060, 1.035, -0.205), "l": Vector3(0.050, 1.015, -0.235), "er": Vector3(-1, 0.0, -0.45), "el": Vector3(1, 0.0, -0.45), "fr": Vector3(-0.115, 0, -0.02), "fl": Vector3(0.125, 0, 0.05), "up": true, "rear": true, "h": 0.06}
+	var sigh := gaze.duplicate()                     # một nhịp thở
+	sigh.merge({"x": -0.060, "r": Vector3(-0.060, 1.047, -0.202), "l": Vector3(0.050, 1.027, -0.232), "h": 0.09}, true)
 	return {
+		"Ngam": [12.0, [[0.0, gaze], [3.0, sigh], [6.0, gaze], [9.0, sigh], [12.0, gaze]]],
 		"Thien": [40.0, [[0.0, lotus], [20.0, lotus], [40.0, lotus]]],
 		"Trieu_Tinh": [5.8, [[0.0, stand], [0.55, stars], [5.5, stars], [5.8, stand]]],
 		"Khai_Thien": [2.60, [[0.0, stand], [0.34, sheath], [0.48, sheath], [0.66, sky], [2.15, sky], [2.60, stand]]],
@@ -99,6 +104,9 @@ static func teach(ap: AnimationPlayer, skel: Skeleton3D) -> void:
 			if n in ["Dam", "Nen", "Giam", "Gio_Kiem", "Giang"]:
 				for i: int in fist:
 					skel.set_bone_pose_rotation(i, fist[i])
+			elif n == "Ngam":                 # ngón tay khum hờ
+				for i: int in fist:
+					skel.set_bone_pose_rotation(i, skel.get_bone_rest(i).basis.get_rotation_quaternion().slerp(fist[i], 0.30))
 			_place(skel, _mix(keys[at][1], keys[at + 1][1], u))
 			for i in skel.get_bone_count():
 				a.rotation_track_insert_key(tr[i], t, skel.get_bone_pose_rotation(i))
@@ -132,7 +140,7 @@ static func _mix(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
 		if a.has(k) or b.has(k):
 			var f: String = "f" + k[1]
 			o[k] = lerp(a.get(k, Vector3(a[f].x * 1.2, 0.0, 1.0)), b.get(k, Vector3(b[f].x * 1.2, 0.0, 1.0)), u)
-	for k in ["blade", "up"]:
+	for k in ["blade", "up", "rear"]:
 		if a.has(k) or b.has(k):
 			o[k] = [a.get(k), b.get(k), u]
 	return o
@@ -147,6 +155,8 @@ static func _place(s: Skeleton3D, k: Dictionary) -> void:
 	var pel := s.find_bone("pelvis")
 	var root := s.get_bone_global_pose(s.get_bone_parent(pel))
 	var p := s.get_bone_global_pose(pel)
+	if k.has("rear"):                  # đứng thẳng chân, không giữ thế trùng gối của dáng cầm kiếm
+		p.origin = s.get_bone_global_rest(pel).origin
 	s.set_bone_pose_position(pel, root.affine_inverse() * (p.origin + k["p"]))
 	_turn(s, pel, Basis(Vector3.UP, k["y"] * 0.35) * Basis(Vector3.RIGHT, k["x"] * 0.25) * p.basis)
 	for n: String in ["spine_01", "spine_02", "spine_03"]:
@@ -171,6 +181,9 @@ static func _place(s: Skeleton3D, k: Dictionary) -> void:
 			var up := Vector3(0, 1, 0.12).normalized()
 			var bx := up * x
 			var by := Vector3(x, 0, 0)
+			if k.has("rear"):              # sau lưng: ngón tay vắt ngang, lòng bàn tay quay ra sau
+				bx = Vector3(-0.72, -1.0 * x, 0.0).normalized()
+				by = Vector3(0, 0, 1)
 			var g := Basis(bx, by, bx.cross(by)) * s.get_bone_global_rest(i).basis
 			_turn(s, i, Basis(s.get_bone_global_pose(i).basis.orthonormalized().get_rotation_quaternion().slerp(g.orthonormalized().get_rotation_quaternion(), calm)))
 	for w: Array in [["_r", k["fr"]], ["_l", k["fl"]]]:

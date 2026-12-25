@@ -61,10 +61,12 @@ func run(main: Node3D, share: Callable) -> void:
 	arena.puff(Vector3(0, 1, 10), 6)
 	arena.dawn(Vector3(0.3, 1, 0.2), 0.3)
 	me.hero.board.visible = true
+	arena.thin_barks(true)
 	for x in me.hero._arcs:
 		x.visible = true
 	await _draw(tree)
 	arena.dawn(Vector3.UP, 0.0)
+	arena.thin_barks(false)
 	await _draw(tree)
 	me.hero.board.visible = false
 	_scenery(false)
@@ -182,15 +184,25 @@ func run(main: Node3D, share: Callable) -> void:
 	arena.su.warm(cam.global_position + Vector3(-12, -3, 0))
 	arena.lt.warm(cam.global_position + Vector3(-14, -3, 5))
 	arena.bt.beast.position = cam.global_position + Vector3(-12, -3, -3)
+	var cat := arena.bay.beasts[0]
+	cat.visible = true
+	cat.position = cam.global_position + Vector3(-11, -3, 1)
 	arena.bt._beam.position = cam.global_position + Vector3(-14, -3, -4)
 	arena.bt._beam.visible = true
 	arena.ld.warm(cam.global_position + Vector3(-13, -3, 2))
+	arena.dong._hall.visible = true
+	arena.dong._hall.position = cam.global_position + Vector3(0, -6, -22)
+	arena.tg.warm(cam.global_position + Vector3(-10, -4, 0))
 	await _draw(tree)
 	arena.su.close()
 	arena.lt.close()
 	arena.ld.unwarm()
+	arena.tg.unwarm()
+	arena.dong._hall.visible = false
+	arena.dong._hall.position = Vector3(ThuyLiem.C.x, 0, ThuyLiem.C.y)
 	arena.bt._beam.position = arena.bt.spot
 	arena.bt._reset()
+	cat.leave()
 	# trả mọi thứ về như lúc vừa mở
 	sp.clear()
 	sp.tinh.glass.clear()

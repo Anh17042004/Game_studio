@@ -484,12 +484,13 @@ func _step(by: Player, dir: Vector3, t: Node3D) -> void:
 	const WAIT := 0.21              # tới nơi rồi mới chém
 	const LIFE := 1.15
 	var from := by.global_position
+	var foe := {"at": t}                   # giữ trong bảng: mục tiêu biến mất giữa chừng thì hàm bên dưới không báo lỗi
 	var aim := func() -> Array:
 		var flat := u._flat(dir)
 		var to := from + flat * FAR
-		if is_instance_valid(t) and t.global_position.distance_to(from) < 18.0:
-			flat = u._flat(t.global_position - from)
-			to = t.global_position + flat * 1.9
+		if is_instance_valid(foe["at"]) and foe["at"].global_position.distance_to(from) < 18.0:
+			flat = u._flat(foe["at"].global_position - from)
+			to = foe["at"].global_position + flat * 1.9
 		# không xuyên vật cản: dừng ngay trước mặt đá
 		var w := s._wall(from + Vector3(0, 1.2, 0), to + Vector3(0, 1.2, 0))
 		if not w.is_empty():
@@ -534,7 +535,7 @@ func _step(by: Player, dir: Vector3, t: Node3D) -> void:
 			var to: Vector3 = got[0]
 			var flat: Vector3 = got[1]
 			e0["to"] = to
-			_blink(by, from, to, flat, t, ghosts, e["nodes"])
+			_blink(by, from, to, flat, foe["at"] if is_instance_valid(foe["at"]) else null, ghosts, e["nodes"])
 			warp1.position = to + Vector3(0, 1.1, 0)
 			warp1.visible = true
 			s._danger(e, to, Vector3.UP, 0.0, R)

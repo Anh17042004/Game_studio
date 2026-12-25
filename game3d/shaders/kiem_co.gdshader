@@ -26,13 +26,13 @@ void vertex() {
 }
 void fragment() {
 	vec2 uv = UV * big + own * 7.0;
-	float a = texture(noise, uv * vec2(0.10, 0.065)).r, b = texture(noise, uv * vec2(0.62, 0.40) + 0.4).r;
+	float a = texture(noise, uv * vec2(0.16, 0.022)).r, b = texture(noise, uv * vec2(0.85, 0.11) + 0.4).r;      // vệt thép kéo dọc lưỡi, không loang lổ
 	float pit = texture(noise, uv * 1.7 + 0.13).r;
 	float crack = min(texture(cells, uv * vec2(0.085, 0.055) + own).r, 0.4);
 	float k = a * 0.62 + b * 0.38;
-	vec3 c = mix(dark, light, smoothstep(0.30, 0.66, k));
+	vec3 c = mix(dark, light, 0.18 + 0.62 * smoothstep(0.32, 0.66, k));
 	c *= 1.0 - 0.20 * smoothstep(0.54, 0.72, pit) * (1.0 - 0.5 * shine);                            // rỗ
-	c = mix(c, light * vec3(1.35, 1.10, 0.86), smoothstep(0.52, 0.72, b) * 0.22 * (1.0 - shine));      // loang màu
+	c = mix(c, light * vec3(1.35, 1.10, 0.86), smoothstep(0.52, 0.72, texture(noise, uv * vec2(0.30, 0.18)).r) * 0.22 * (1.0 - shine));      // loang màu
 	c *= 0.62 + 0.58 * COLOR.r;
 	c = mix(c, light * 1.28, smoothstep(0.86, 1.0, COLOR.r) * (0.35 + 0.35 * b));                 // gờ lưỡi mòn sáng
 	c *= mix(0.45, 1.0, smoothstep(0.004, 0.040, crack));
@@ -44,15 +44,15 @@ void fragment() {
 	c = mix(c, meadow(noise, wp.xz + wp.y) * (0.75 + 0.55 * b), g);
 	vec3 e = vec3(0.0);
 	if (COLOR.g > 0.5 && runes > 0.0) {
-		// chữ triện: mỗi ô vài nét ngang dọc chọn ngẫu nhiên
-		vec2 q = vec2(UV.x * 6.0, UV.y * 1.15), id = vec2(0.0, floor(q.y));
-		vec2 f = vec2(q.x, fract(q.y) - 0.5);
-		float ink = 0.0, w = 0.055, soft = 0.03 + fwidth(q.y);
-		for (int i = 0; i < 5; i++) {
-			float r = h2(vec2(id.y * 3.1 + own * 9.0, float(i)));
-			float line = r < 0.5 ? max(abs(f.y - (float(i) * 0.15 - 0.30)), abs(f.x) - 0.34 * (0.5 + r)) : max(abs(f.x - (r - 0.75) * 1.3), abs(f.y) - 0.30 * r);
-			ink = max(ink, smoothstep(w + soft, w, line));
-		}
+		// vân mây khắc nối nhau dọc rãnh: mỗi nhịp hai móc cuộn đảo chiều, một sợi chỉ uốn xuyên suốt
+		vec2 q = vec2(UV.x * 7.0, UV.y * 1.05);
+		float s = mod(floor(q.y), 2.0) * 2.0 - 1.0;
+		vec2 f = vec2(q.x * s, fract(q.y) - 0.5);
+		float soft = 0.03 + fwidth(q.y);
+		float hook = max(abs(length(f - vec2(0.12, 0.10)) - 0.25), -(f.y - 0.10 + f.x * 0.8) - 0.12);
+		float curl = max(abs(length(f - vec2(0.17, 0.14)) - 0.10), f.x - 0.24);
+		float vine = abs(q.x + 0.26 * cos(UV.y * 1.05 * PI));
+		float ink = smoothstep(0.050 + soft, 0.030, min(min(hook, curl), vine));
 		ink *= smoothstep(0.12, 0.25, COLOR.b) * (1.0 - g);
 		c *= 1.0 - 0.55 * ink;
 		float breathe = 0.5 + 0.5 * sin(TIME * 0.9 + own * 30.0 - UV.y * 0.5);

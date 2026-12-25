@@ -4,10 +4,12 @@ extends Node3D
 ## Đấu tay đôi với bạn và bãi tập không có những thứ này.
 
 ## Mỗi đợt: giây bắt đầu khép, khép trong bao lâu, bán kính sau khi khép, máu mất mỗi giây khi đứng ngoài.
-const PHASE := [[52.0, 26.0, 130.0, 3.0], [94.0, 22.0, 84.0, 4.0], [132.0, 20.0, 50.0, 6.0], [168.0, 18.0, 26.0, 9.0], [200.0, 16.0, 11.0, 14.0]]
+## Trận dài chừng 18 phút: năm phút đầu yên để đi săn, tìm đồ, tu luyện; phút 6 tới 13 tranh báu; sau đó dồn về một chỗ quyết chiến.
+const PHASE := [[360.0, 70.0, 130.0, 3.0], [570.0, 60.0, 84.0, 4.0], [760.0, 55.0, 50.0, 6.0], [920.0, 50.0, 26.0, 9.0], [1050.0, 45.0, 11.0, 14.0]]
+static var rush := 1.0                     # bài kiểm tra cho đồng hồ trận chạy nhanh lên
 const START := 215.0
 const TALL := 78.0
-const BORN := [32.0, 100.0]                # dị bảo xuất thế lúc nào
+const BORN := [210.0, 480.0, 800.0]                # dị bảo xuất thế lúc nào
 const HERALD := 9.0                        # cột sáng báo trước bao lâu
 const TAKE := 5.0                          # đứng trên đàn kiếm bấy nhiêu giây thì thu phục được phi kiếm
 const NEAR := 6.0
@@ -16,7 +18,7 @@ const GIFTS := [["Huyền Quy Giáp", "Hộ thể thêm 110 trong 45 giây"], ["
 
 const SIP := 4.0                           # đứng trên tế đàn bấy nhiêu giây thì lấy được huyết châu
 const DRAW := 0.14                         # huyết châu hút lại bấy nhiêu phần sát thương gây ra
-const SOAK := 9.0                          # tu vi mỗi giây khi đứng trong hồ máu, ngồi thiền thì gấp rưỡi
+const SOAK := 8.0                          # tu vi mỗi giây khi đứng trong hồ máu, ngồi thiền thì gấp rưỡi
 const BURN := 0.022                        # hồ máu ăn mòn bấy nhiêu phần máu mỗi giây
 
 var arena: Arena
@@ -221,7 +223,7 @@ func _process(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	if not on or not arena.live:
 		return
-	t += dt
+	t += dt * rush
 	var alive: Array = arena.targets.filter(func(p: Node3D) -> bool: return p is Player and (p as Player).alive())
 	_shrink(dt, alive)
 	_claim(dt, alive)
@@ -290,12 +292,12 @@ func _smite(p: Player) -> void:
 
 
 func outside(p: Vector3) -> bool:
-	return on and phase >= 0 and Vector2(p.x, p.z).distance_to(c) > r
+	return on and phase >= 0 and p.z < 500.0 and Vector2(p.x, p.z).distance_to(c) > r
 
 
 ## Còn cách mép an toàn bao xa, âm là đang ở ngoài.
 func room(p: Vector3) -> float:
-	return r - Vector2(p.x, p.z).distance_to(c) if on and phase >= 0 else 999.0
+	return r - Vector2(p.x, p.z).distance_to(c) if on and phase >= 0 and p.z < 500.0 else 999.0
 
 
 ## Chỗ nên chạy tới: tâm vòng kế tiếp.
@@ -310,7 +312,7 @@ func word() -> String:
 	var i := phase + 1
 	if i >= PHASE.size():
 		return "Kiếp Khí đã khép hết"
-	return "Kiếp Khí khép sau %d:%02d" % [int(PHASE[i][0] - t) / 60, int(PHASE[i][0] - t) % 60]
+	return ("Kiếp Khí khép sau %d:%02d" if i > 0 or t > 240.0 else "Tầm bảo, tu luyện  ·  Kiếp Khí tới sau %d:%02d") % [int(PHASE[i][0] - t) / 60, int(PHASE[i][0] - t) % 60]
 
 
 func _draw_wall() -> void:
@@ -680,7 +682,7 @@ func _grant(p: Player) -> void:
 	p.hp = minf(p.hp + p.top * 0.35, p.top)
 	p.stones += 10
 	if p.realm >= 0 and p.realm < 3:
-		arena.tu.gain(p, TuLuyen.NEED[p.realm] * 0.6)
+		arena.tu.gain(p, TuLuyen.NEED[p.realm] * 0.4)
 	arena.sound("ngoc", at, 0.8)
 	arena.sound("chuong", at, 1.4)
 	for i in 30:
@@ -741,6 +743,9 @@ func lure(b: Bot, far: float) -> Vector3:
 	var hoard := arena.bt.lure(b, far)
 	if hoard != Vector3.INF:
 		return hoard
+	var prey := arena.bay.lure(b, far)
+	if prey != Vector3.INF:
+		return prey
 	var herb := arena.ld.lure(b, far)
 	if herb != Vector3.INF:
 		return herb
@@ -756,6 +761,10 @@ func marks() -> Array:
 	var o := []
 	if not on:
 		return o
+	if arena.dong.guest != null:
+		return arena.dong.marks()
+	if arena.tg.guest != null:             # ở tiểu thế giới thì chuyện bên ngoài không liên quan
+		return arena.tg.marks()
 	if lord == null and not outside(spot):
 		o.append([spot + Vector3(0, 5.4, 0), "Phi Kiếm", Color(0.66, 0.88, 1.0)])
 	if fiend == null and not outside(pearl):
@@ -764,4 +773,4 @@ func marks() -> Array:
 		o.append([(loot["at"] as Vector3) + Vector3(0, 3.6, 0), "Dị bảo" if loot["wait"] <= 0.0 else "Dị bảo  %d" % ceili(loot["wait"]), Color(1.0, 0.82, 0.46)])
 	if arena.me.storm:
 		o.append([safe() + Vector3(0, 2.0, 0), "Vùng an toàn", Color(0.62, 1.0, 0.76)])
-	return o + arena.bt.marks() + arena.ld.marks() + arena.lt.marks()
+	return o + arena.dong.marks() + arena.tg.marks() + arena.ky.marks() + arena.bt.marks() + arena.ld.marks() + arena.lt.marks()

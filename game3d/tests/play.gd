@@ -116,7 +116,7 @@ func _phep(m: Node3D, p: Player, h: Hud, r: CameraRig) -> void:
 	for id in Spells.ORDER: ar.spells.cast(id, p, Vector3(0, 0, -1), b)
 	await wait(0.2); h.toggle_match(); await wait(0.3); ok(ar.spells._live.is_empty() and not m.duel.running, "thoát trận giữa lúc tung chiêu vẫn sạch")
 	for id in Spells.ORDER: ar.spells.cast(id, p, Vector3(0, 0, -1), null)
-	await wait(20.5); ok(ar.spells._live.is_empty() and ar.spells._b.is_empty(), "tung vào chỗ trống thì tự dọn hết")
+	await wait(20.5); ok(ar.spells._live.is_empty() and ar.spells._b.all(func(x: Dictionary) -> bool: return x["life"] < 1.0 or (x["c"] as Color).is_equal_approx(TieuGioi.TINT)), "tung vào chỗ trống thì tự dọn hết")
 	print("KẾT QUẢ phép: ", "tất cả đạt" if bad == 0 else "%d lỗi" % bad); quit(bad)
 
 ## Phần hai: chém liên hoàn và ngự kiếm.

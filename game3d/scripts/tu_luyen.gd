@@ -8,7 +8,7 @@ signal rose(who: Player, goal: int)        # lên cảnh giới
 signal broke(who: Player, goal: int)       # độ kiếp thất bại
 
 const NAMES := ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh"]
-const NEED := [40.0, 60.0, 90.0]           # tu vi cần để lên bậc kế tiếp
+const NEED := [260.0, 620.0, 800.0]           # tu vi cần để lên bậc kế tiếp
 const TOP := [240.0, 300.0, 350.0, 410.0]  # máu tối đa
 const RANK := [0.85, 1.0, 1.12, 1.25]      # hệ số sát thương
 const TINT := [Color(0.55, 0.95, 0.75), Color(0.36, 0.72, 1.0), Color(1.0, 0.76, 0.34), Color(0.70, 0.50, 1.0)]
@@ -20,7 +20,10 @@ const BLAST := 9.0                         # thiên lôi lan ra chừng này mé
 const FRAIL := 0.2                         # mất quá chừng này phần máu vì địch thì độ kiếp hỏng
 const ORBS := 36                           # mười viên cuối mọc bên Kiếm Trủng
 const WEST := 26
-const ORB := 8.0
+const ORB := 9.0
+const SIT := 1.2                           # tu vi mỗi giây khi thiền; linh mạch nhanh gấp năm
+const RICH := 6.0
+const PEAK := 9.0
 const WELL := 4.5                          # bán kính linh mạch
 const AWE := 9.0
 const SKY := 34.0
@@ -136,6 +139,8 @@ func full(p: Player) -> bool:
 func gain(p: Player, v: float) -> void:
 	if not on or p.dead or p.realm < 0 or p.realm > 2 or full(p) or not p.kiep.is_empty():
 		return
+	if p is Bot:                           # bot không biết mệt, bớt đi cho ngang người chơi
+		v *= lerpf(0.42, 0.72, (p as Bot).skill)
 	p.tu = minf(p.tu + v, NEED[p.realm])
 	if full(p):
 		if p == arena.me:
@@ -148,7 +153,7 @@ func gain(p: Player, v: float) -> void:
 ## Hạ người thì đoạt một nửa tu vi của họ.
 func slain(who: Player, by: Node3D) -> void:
 	if on and by is Player and by != who:
-		gain(by, 12.0 + who.tu * 0.5)
+		gain(by, 90.0 + who.tu * 0.5)
 	who.tu = 0.0
 
 
@@ -191,6 +196,11 @@ func at_well(p: Player) -> bool:
 	return false
 
 
+## Linh mạch này có người khác đang ngồi.
+func taken(w: Vector3, but: Player) -> bool:
+	return arena.targets.any(func(q: Node3D) -> bool: return q is Player and q != but and q.alive() and q.global_position.distance_to(w) < WELL + 3.0)
+
+
 func on_peak(p: Player) -> bool:
 	return at_well(p) and p.global_position.z < -90.0
 
@@ -220,10 +230,10 @@ func _physics_process(dt: float) -> void:
 		return
 	_mist -= dt
 	for p: Player in who:
-		gain(p, dt)
+		gain(p, dt * 0.12)
 		if p.sit:
 			var rich := at_well(p)
-			gain(p, dt * (17.5 if on_peak(p) else 10.0 if rich else 3.5))
+			gain(p, dt * (PEAK if on_peak(p) else RICH if rich else SIT))
 			if _mist <= 0.0:
 				var way := Vector3(randf_range(-1, 1), randf_range(-0.1, 0.8), randf_range(-1, 1)).normalized()
 				s.bit(4, p.aim() + way * 3.4, -way * 3.6, 0.85, 0.30 if rich else 0.20, 0.04, Color(0.35, 0.95, 1.0, 1.0) if rich else Color(0.55, 1.0, 0.85, 0.9), 0.0)
@@ -253,7 +263,7 @@ func _eat(p: Player, o: Dictionary) -> void:
 	if p.realm > 2 or full(p):
 		return
 	o["live"] = false
-	o["wait"] = randf_range(16.0, 24.0)
+	o["wait"] = randf_range(40.0, 70.0)
 	gain(p, ORB)
 	if p == arena.me:
 		arena.sound("ngoc", o["at"], randf_range(1.35, 1.6))

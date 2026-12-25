@@ -42,12 +42,12 @@ func gate() -> void:
 	ok(not lt.on, "bãi tập không có linh thạch"); h.stones = 200; h.buy(&"hoi_xuan"); h.buy(&"ho_than"); h.buy(&"tu_khi"); h.buy(&"than_hanh")
 	m.duel.start(); await fr(5); ok(lt.rocks.size() > 26, "mọc %d chùm linh thạch" % lt.rocks.size()); ok(p.shield == 90.0 and p.pill and p.tu > 20.0 and p.swift_t > 40.0 and h.pack.is_empty(), "đan phù có tác dụng và đã tiêu")
 	for b: Bot in m.duel.bots: b.set_physics_process(false)
-	await fr(190); var o: Dictionary = lt.rocks[0]; var at: Vector3 = o["at"]; await put(p, at.x + 1.2, at.z); await fr(30); ok(p.stones == 2, "lại gần thì nhặt được %d" % p.stones)
+	await fr(190); var o: Dictionary = lt.rocks[0]; var at: Vector3 = o["at"]; var had: int = p.stones; await put(p, at.x + 1.2, at.z); await fr(30); ok(not o["live"] and p.stones >= had + int(o["worth"]), "lại gần thì nhặt được, %d thành %d" % [had, p.stones])
 	p.shield = 0.0; p.hp = 100.0; p.hurt(40.0, Vector3.FORWARD, m.duel.bots[0]); ok(p.hp > 130.0 and not p.pill, "Hồi Xuân Đan tự hồi, còn %d" % p.hp)
 	var b: Bot = m.duel.bots[0]; b.stones = 14; await put(b, 0, -40); b.hurt(9999.0, Vector3.FORWARD, p); await fr(90); var near := lt.rocks.filter(func(r: Dictionary) -> bool: return (r["at"] as Vector3).distance_to(b.global_position) < 7.0); var sum := 0
 	for r: Dictionary in near: sum += r["worth"]
 	ok(sum >= 14 and near.all(func(r: Dictionary) -> bool: return absf((r["at"] as Vector3).y - ar.height(r["at"].x, r["at"].z)) < 0.3), "địch gục rơi ra %d linh thạch, nằm trên đất" % sum)
-	lt.t = 97.5; await fr(5); ok(lt.gate != Vector3.INF and lt.warn > 0.0, "chân trận hiện ra trước"); ok(ar.su.marks().any(func(k: Array) -> bool: return (k[1] as String).begins_with("Cổng")), "có dấu chỉ đường tới cổng")
+	lt.t = LinhThach.OPEN[0][0] - LinhThach.HERALD + 0.2; await fr(5); ok(lt.gate != Vector3.INF and lt.warn > 0.0, "chân trận hiện ra trước"); ok(ar.su.marks().any(func(k: Array) -> bool: return (k[1] as String).begins_with("Cổng")), "có dấu chỉ đường tới cổng")
 	lt.warn = 0.1; await fr(80); ok(lt._ring.visible and lt._rise > 0.9, "cổng trồi lên")
 	await put(p, lt.gate.x, lt.gate.z); p._calm = 9.0; await fr(200); ok(lt.going.get(p, 0.0) > 3.0, "đang mở lối %.1f giây" % lt.going.get(p, 0.0))
 	p.hurt(3.0, Vector3.FORWARD, m.duel.bots[1]); await fr(10); ok(lt.going.get(p, 9.0) < 0.2, "bị đánh thì đếm lại từ đầu")
@@ -57,7 +57,7 @@ func gate() -> void:
 	m.duel.stop(); await fr(5); ok(not lt.on and lt.gate == Vector3.INF and not lt._ring.visible, "hết trận thì dọn sạch")
 
 func run() -> void:
-	m.duel.start(); p.set_physics_process(false); p.global_position = Vector3(0, 300, 0); ar.targets.erase(p); p.collision_layer = 0
+	BiCanh.rush = 5.0; m.duel.start(); p.set_physics_process(false); p.global_position = Vector3(0, 300, 0); ar.targets.erase(p); p.collision_layer = 0
 	var n := 0; var log := []; var top := 0
 	ar.lt.left_.connect(func(q: Player) -> void: log.append("%s thoát lúc %d mang %d" % [q.title, ar.lt.t, q.stones]))
 	while n < 60 * 330:

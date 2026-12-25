@@ -83,7 +83,11 @@ func _ready() -> void:
 	bt.connect_node("full_rate", 0, "full_clip")
 	bt.connect_node("fly", 0, "air")
 	bt.connect_node("fly", 1, "stand")
-	bt.connect_node("full", 0, "fly")
+	bt.add_node("ngam", _clip("Ngam"))
+	bt.add_node("view", AnimationNodeBlend2.new())
+	bt.connect_node("view", 0, "fly")
+	bt.connect_node("view", 1, "ngam")
+	bt.connect_node("full", 0, "view")
 	bt.connect_node("full", 1, "full_rate")
 	bt.connect_node("act_rate", 0, "act_clip")
 	bt.connect_node("act", 0, "full")
@@ -300,6 +304,28 @@ func stop_full() -> void:
 	tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 
+## Người ở xa hoặc sau lưng máy quay thì cử động thưa nhịp hơn cho nhẹ, tổng thời gian vẫn đúng.
+var _owe := 0.0
+var _skip := 0
+func pace(far: float, seen: bool, dt: float) -> void:
+	var n := 6 if not seen else (1 if far < 24.0 else (2 if far < 48.0 else 4))
+	var own := tree.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if n == 1:
+		if own:
+			tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+			tree.advance(_owe)
+			_owe = 0.0
+		return
+	if not own:
+		tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_owe += dt
+	_skip += 1
+	if _skip >= n:
+		_skip = 0
+		tree.advance(_owe)
+		_owe = 0.0
+
+
 ## Gọi mỗi khung hình với vận tốc thật để chân khớp tốc độ và áo bay đúng chiều.
 func drive(vel: Vector3, on_floor: bool, dt: float) -> void:
 	var flat := Vector2(vel.x, vel.z).length()
@@ -307,8 +333,12 @@ func drive(vel: Vector3, on_floor: bool, dt: float) -> void:
 	_air = move_toward(_air, 0.0 if on_floor else 1.0, dt * (9.0 if on_floor else 6.0))
 	tree.set("parameters/loco/blend_position", _speed)
 	tree.set("parameters/air/blend_amount", _air)
+	_view = move_toward(_view, view, dt * (0.9 if view > _view else 5.0))
+	tree.set("parameters/view/blend_amount", smoothstep(0.0, 1.0, _view))
 	_effects(vel, dt)
-	var local := global_basis.orthonormalized().inverse() * -vel
+	var gust := Time.get_ticks_msec() * 0.001
+	var wind := Vector3(1.8, 0.2, 0.8) * (0.75 + 0.35 * sin(gust * 0.9) + 0.22 * sin(gust * 2.3)) * _view      # đứng ngắm cảnh thì gió lùa áo tóc
+	var local := global_basis.orthonormalized().inverse() * (wind - vel)
 	local.y = clampf(local.y, -3.0, 5.0) * 0.6
 	sway = sway.lerp(local.limit_length(9.0), 1.0 - exp(-7.0 * dt))
 	_flash = maxf(_flash - dt * 6.0, 0.0)
@@ -334,7 +364,7 @@ func _effects(vel: Vector3, dt: float) -> void:
 	# ngự kiếm: kiếm từ tay bay xuống chân và lớn dần
 	_fly = move_toward(_fly, 1.0 if _flying else 0.0, dt * 4.5)
 	tree.set("parameters/fly/blend_amount", smoothstep(0.0, 1.0, _fly))
-	sword.visible = _fly < 0.15 and not bare
+	sword.visible = _fly < 0.15 and not bare and _view < 0.12
 	board.visible = _fly >= 0.15
 	var yaw := global_rotation.y
 	var turn := clampf(wrapf(yaw - _last_yaw, -PI, PI) / maxf(dt, 0.001), -4.0, 4.0)
@@ -342,7 +372,8 @@ func _effects(vel: Vector3, dt: float) -> void:
 	var fwd := global_basis.orthonormalized().z
 	var goal := Vector2(clampf(fwd.dot(vel) / 14.0, -0.6, 1.4) * 0.24 - clampf(vel.y / 12.0, -1.0, 1.0) * 0.18, -turn * 0.11) * _fly
 	_bank = _bank.lerp(goal, 1.0 - exp(-7.0 * dt))
-	rotation.x = _bank.x
+	_tilt = lerpf(_tilt, tilt, 1.0 - exp(-14.0 * dt))
+	rotation.x = _bank.x + _tilt
 	rotation.z = _bank.y
 	if board.visible:
 		var bob := sin(Time.get_ticks_msec() * 0.0026) * 0.05 * _fly
@@ -356,6 +387,10 @@ func _effects(vel: Vector3, dt: float) -> void:
 		position.y = lift
 
 
+var tilt := 0.0                    # ngả cả người, khi chạy dựng trên vách
+var _tilt := 0.0
+var view := 0.0                    # 1 là chắp tay sau lưng ngắm cảnh
+var _view := 0.0
 var bare := false                  # tay không, khi đấu chiêu hay ngồi thiền
 var lift := 0.0                    # ngồi thiền thì lơ lửng cách đất một chút
 

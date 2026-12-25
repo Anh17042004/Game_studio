@@ -251,6 +251,56 @@ func _altar() -> void:
 		k.box(Transform3D(b, p + b * Vector3(0, h, 0)), Vector3(1.0, 0.2, 1.0), W)
 		t._box(Vector3(0.9, h, 0.9), p + Vector3(0, h * 0.5, 0))
 	t._show(k.mesh(), t._cung, true)
+	_fires()
+
+
+## Bốn chảo lửa đồng trên trụ quanh đàn: điểm ấm duy nhất giữa thung lũng lạnh.
+func _fires() -> void:
+	var bowl := TienCanh.Khoi.new()
+	var fire := TienCanh.Khoi.new()
+	var bits := TienCanh.Khoi.new()
+	var g := RandomNumberGenerator.new()
+	g.seed = 77
+	for i: int in [0, 2, 5, 6]:
+		var a := TAU * (i + 0.5) / 8.0
+		var p := Vector3(C.x + sin(a) * (YARD - 1.2), 0, C.y + cos(a) * (YARD - 1.2))
+		p.y = top(p.x, p.z) + float([1.9, 1.2, 2.2, 1.6, 0.8, 2.2, 1.9, 1.4][i]) + 0.1
+		bowl.cyl(Transform3D(Basis.IDENTITY, p), 0.20, 0.26, 0.16, 12, Color(0.55, 0.0, 0.4, 1.0))
+		bowl.cyl(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.16, 0)), 0.26, 0.58, 0.26, 12, Color(0.75, 0.0, 0.5, 1.0))
+		bowl.cyl(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.42, 0)), 0.62, 0.60, 0.07, 12, Color(1.0, 0.0, 0.5, 1.0))
+		for q in 2:                        # hai lớp lửa lồng nhau
+			var o := fire.v.size()
+			for r in 7:
+				var v := r / 6.0
+				var w := (0.50 - 0.18 * q) * (0.75 + 0.8 * v - 1.35 * v * v)
+				for s in 11:
+					var b := TAU * s / 10.0
+					var d := Vector3(sin(b), 0, cos(b))
+					fire.v.append(p + Vector3(0, 0.40 + v * (1.75 - 0.35 * q), 0) + d * w)
+					fire.n.append(d)
+					fire.uv.append(Vector2(s / 10.0 + i * 0.13 + q * 0.4, v))
+					fire.c.append(Color.WHITE)
+			for r in 6:
+				for s in 10:
+					var j := o + r * 11 + s
+					fire.ix.append_array([j, j + 1, j + 11, j + 1, j + 12, j + 11])
+		for n in 9:                        # tàn lửa lượn quanh
+			var o := bits.v.size()
+			var c := Color(g.randf(), g.randf(), 0)
+			for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				bits.v.append(p + Vector3(g.randf_range(-0.2, 0.2), 1.2 + n * 0.45, g.randf_range(-0.2, 0.2)))
+				bits.n.append(Vector3.UP)
+				bits.uv.append(e)
+				bits.c.append(c)
+			for v in range(1, 4):
+				bits.v[o + v] = bits.v[o]
+			bits.ix.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+	t._show(bowl.mesh(), _rust)
+	var x := t._show(fire.mesh(), t._mat("cot_lua", {"fade": 1.0, "tint": Color(1.0, 0.90, 0.72)}))
+	x.visibility_range_end = 120.0
+	x = t._show(bits.mesh(), t._mat("dom_dom", {"one": Vector3(1.0, 0.46, 0.12), "two": Vector3(1.0, 0.70, 0.30), "big": 0.7}))
+	x.extra_cull_margin = 4.0
+	x.visibility_range_end = 60.0
 
 
 # ---------- kiếm ----------
@@ -301,9 +351,10 @@ static func sword(sd: int, style: int, sharp := 9, broken := false) -> ArrayMesh
 		var l: float = q * (1.0 - ys[i][1])
 		var r: float = q * (1.0 - ys[i][2])
 		var jag := 0.0 if not broken or i > 0 else 0.5
-		var c := q * 0.62                  # vát lưỡi hẹp, sống phẳng, rãnh giữa
-		rows.append(PackedVector3Array([Vector3(-c, y + jag, th), Vector3(-0.17 * w, y, th * 0.55), Vector3(0.17 * w, y + jag * 0.6, th * 0.55), Vector3(c, y, th), Vector3(r, y - jag, 0),
-			Vector3(c, y, -th), Vector3(0.17 * w, y + jag * 0.6, -th * 0.55), Vector3(-0.17 * w, y, -th * 0.55), Vector3(-c, y + jag, -th), Vector3(-l, y - jag * 0.4, 0)]))
+		var c := q * 0.34                  # sống hẹp, vát dài ra lưỡi: nhìn nghiêng vẫn ra kiếm chứ không ra cột đá
+		var e := th * 0.72
+		rows.append(PackedVector3Array([Vector3(-c, y + jag, e), Vector3(-0.17 * w, y, e * 0.55), Vector3(0.17 * w, y + jag * 0.6, e * 0.55), Vector3(c, y, e), Vector3(r, y - jag, 0),
+			Vector3(c, y, -e), Vector3(0.17 * w, y + jag * 0.6, -e * 0.55), Vector3(-0.17 * w, y, -e * 0.55), Vector3(-c, y + jag, -e), Vector3(-l, y - jag * 0.4, 0)]))
 	_loft(k, rows, [0.62, 0.34, 0.34, 0.62, 1.0, 0.62, 0.34, 0.34, 0.62, 1.0], [0, 1, 0, 0, 0, 0, 1, 0, 0, 0], 10.0)
 	if broken:
 		return k.mesh()
@@ -452,13 +503,16 @@ func _rocks() -> void:
 		var x := C.x + sin(a) * r
 		var z := C.y + cos(a) * r
 		var h := _g.randf_range(8.0, 13.0) + 6.0 * back
-		_crag(wall, Vector3(x, top(x, z) - 3.0, z), h, _g.randf_range(4.2, 6.4) + 2.0 * back, a, j * 31.0)
+		var wide := _g.randf_range(4.2, 6.4) + 2.0 * back
+		_crag(wall, Vector3(x, top(x, z) - 3.0, z), h, wide, a, j * 31.0)
 		if j % 2 == 0:
 			_crag(wall, Vector3(x + cos(a) * 5.5 - sin(a) * 2.0, top(x, z) - 3.0, z - sin(a) * 5.5 - cos(a) * 2.0), h * 0.55, 3.6, a, j * 31.0 + 9.0)
 	_crag(wall, Vector3(C.x - 39.0, BASE - 4.0, 1.0), 42.0, 8.5, -PI / 2, 700.0)      # núi đá sau hai thanh khổng lồ
 	var m := wall.mesh()
 	t._show(m, t.cliff, true)
-	t._solid(m.create_trimesh_shape())
+	for h: ConvexPolygonShape3D in _hulls:       # mỗi phiến là một khối đặc, không lọt vào kẽ giữa các phiến được
+		t._solid(h)
+	_hulls.clear()
 	for j in 40:                           # đá vỡ rải hai bên đường và quanh sân
 		var a := _g.randf() * TAU
 		var r := _g.randf_range(YARD + 2.0, R - 6.0)
@@ -503,33 +557,175 @@ func _rocks() -> void:
 		if r < YARD + 0.5 or (x > C.x and absf(z) < 3.6) or ar.noise.get_noise_2d(x * 4.0, z * 4.0) < -0.05:
 			continue
 		tufts.append(t._tuft(x, top(x, z), z, a, r / edge(a)))
+	var keep := [_g.state, t._g.state]     # rải thêm mà không làm xê dịch những thứ dựng sau
+	for j in 7600:
+		var a := _g.randf() * TAU
+		var r := sqrt(_g.randf_range(0.08, 1.0)) * edge(a) * 0.98
+		var x := C.x + sin(a) * r
+		var z := C.y + cos(a) * r
+		if r < YARD + 1.2 or (x > C.x and absf(z) < 5.0) or ar.noise.get_noise_2d(x * 3.1 + 40.0, z * 3.1) < -0.16 + 0.22 * _g.randf():
+			continue
+		tufts.append(t._tuft(x, top(x, z), z, a, r / edge(a)))
 	t._grass(ar.grass[0].multimesh.mesh, tufts)
+	# lau trắng mọc từng vạt ven đường và chân vách
+	var reeds := []
+	for j in 5200:
+		var a := _g.randf() * TAU
+		var r := sqrt(_g.randf_range(0.10, 0.94)) * edge(a)
+		var x := C.x + sin(a) * r
+		var z := C.y + cos(a) * r
+		if r < YARD + 2.0 or (x > C.x and absf(z) < 5.6) or Vector2(x, z).distance_to(POOL) < 5.0 or ar.noise.get_noise_2d(x * 2.3 - 70.0, z * 2.3 + 15.0) < 0.17:
+			continue
+		var s := _g.randf_range(0.75, 1.30)
+		reeds.append(Transform3D(Basis(Vector3.UP, _g.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, top(x, z) - 0.08, z)))
+	_g.state = keep[0]
+	t._g.state = keep[1]
+	t._grass(_reed(), reeds)
 
 
-## Một ngọn đá dựng: cột đá nứt dọc, đỉnh phẳng lệch, hơi đổ vào trong thung lũng.
+## Khóm lau: vài cọng cao ngang ngực, bông trắng rủ theo gió.
+func _reed() -> ArrayMesh:
+	var g := RandomNumberGenerator.new()
+	g.seed = 12
+	var k := TienCanh.Khoi.new()
+	for i in 7:
+		var a := i * 2.4 + g.randf_range(-0.3, 0.3)
+		var h := g.randf_range(1.05, 1.75)
+		var way := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-way.z, 0, way.x)
+		var foot := way * g.randf_range(0.04, 0.26)
+		var at := func(u: float) -> Vector3: return foot + way * (0.10 * u + 0.34 * pow(u, 3.0)) * h * 0.7 + Vector3(0, h * (u - 0.16 * pow(u, 4.0)), 0)
+		var tone := g.randf()
+		var strip := func(us: Array, ws: Array, uv: float, flat: Vector3) -> void:
+			var o := k.v.size()
+			for q in us.size():
+				for e: float in [-1.0, 1.0]:
+					k.v.append(at.call(us[q]) + flat * e * float(ws[q]))
+					k.n.append(Vector3.UP)
+					k.uv.append(Vector2(uv, 0))
+					k.c.append(Color(minf(us[q], 1.0) * 1.15, tone, 1.0))
+			for q in us.size() - 1:
+				k.ix.append_array([o + q * 2, o + q * 2 + 1, o + q * 2 + 2, o + q * 2 + 1, o + q * 2 + 3, o + q * 2 + 2])
+		strip.call([0.0, 0.45, 0.80], [0.007, 0.006, 0.004], 1.5, side)
+		for q in 9:                        # bông lau: chùm tua mảnh tỏa dần rồi rủ về một phía
+			var o := k.v.size()
+			var from: Vector3 = at.call(0.70 + q * 0.030)
+			var fan := side * ((q % 3) - 1.0) * 0.55 + way * (0.55 + 0.1 * (q % 2)) + Vector3(0, 1.0 - q * 0.05, 0)
+			var len := h * (0.23 - q * 0.010)
+			for r in 4:
+				var u := r / 3.0
+				var mid := from + fan * len * u + (way * 0.35 - Vector3(0, 0.75, 0)) * len * u * u
+				for e: float in [-1.0, 1.0]:
+					k.v.append(mid + (side if q % 2 == 0 else Vector3(way.x * 0.6, 0.8, way.z * 0.6)) * e * [0.004, 0.013, 0.011, 0.001][r])
+					k.n.append(Vector3.UP)
+					k.uv.append(Vector2(0.1, 0))
+					k.c.append(Color(0.80 + 0.40 * u, tone, 1.0))
+			for r in 3:
+				k.ix.append_array([o + r * 2, o + r * 2 + 1, o + r * 2 + 2, o + r * 2 + 1, o + r * 2 + 3, o + r * 2 + 2])
+		if i % 2 == 0:                     # lá dài gập xuống
+			var o := k.v.size()
+			var b := side * (1.0 if i % 4 == 0 else -1.0) + way * 0.4
+			for q in 4:
+				var u := q / 3.0
+				for e: float in [-1.0, 1.0]:
+					k.v.append(foot + b * u * 0.55 + Vector3(0, h * (0.10 + 0.62 * u - 0.44 * u * u), 0) + way * e * 0.012 * (1.0 - u * 0.9))
+					k.n.append(Vector3.UP)
+					k.uv.append(Vector2(1.5, 0))
+					k.c.append(Color(0.15 + u * 0.6, tone, 1.0))
+			for q in 3:
+				k.ix.append_array([o + q * 2, o + q * 2 + 1, o + q * 2 + 2, o + q * 2 + 1, o + q * 2 + 3, o + q * 2 + 2])
+	var m := k.mesh()
+	m.surface_set_material(0, ar.veg.grass_mat)
+	return m
+
+
+## Ốp khối đá nặn quanh thân ngọn đá, phía quay vào thung lũng, để vách có thớ có khe chứ không tròn trơn.
+func _face(add: Callable, c: Vector3, h: float, w: float, n: int) -> void:
+	var g := RandomNumberGenerator.new()
+	g.seed = int(absf(c.x * 13.0 + c.z * 7.0))
+	var way := atan2(C.x - c.x, C.y - c.z)
+	var box: Vector3 = (ar.veg.stones["vach_khoi"][0] as Mesh).get_aabb().size
+	for i in n:
+		var a := way + (i - (n - 1) * 0.5) * 1.05
+		var q := Vector3(sin(a), 0, cos(a))
+		var rows := maxi(1, roundi(h / (w * 2.6)))
+		for r in rows:
+			var tall := h / rows * g.randf_range(1.02, 1.14) / box.x      # khối dựng đứng: cạnh dài thành chiều cao
+			var s := w * g.randf_range(1.15, 1.4) / box.y
+			var up := (r + 0.5) / rows
+			var b := TienCanh._facing(q) * Basis(Vector3.RIGHT, g.randf_range(-0.03, 0.10)) * Basis(Vector3.BACK, PI / 2 + (PI if g.randf() < 0.5 else 0.0) + g.randf_range(-0.08, 0.08))
+			add.call("vach_khoi", Transform3D(b * Basis.from_scale(Vector3(tall, s, s)), c + q * (w * (1.02 - 0.20 * up) - box.z * s * 0.30) + Vector3(0, h * up * 0.97, 0)))
+
+
+## Một cụm phiến đá dựng như lưỡi kiếm: nứt dọc thành từng phiến mỏng cao thấp khác nhau, đầu vát chéo.
 func _crag(k: TienCanh.Khoi, c: Vector3, h: float, w: float, a: float, sd: float) -> void:
+	var g := RandomNumberGenerator.new()
+	g.seed = int(sd * 7.0) + 3
+	var out := Vector3(sin(a), 0, cos(a))
+	var side := Vector3(cos(a), 0, -sin(a))
+	var n := 6 if h < 30.0 else 9
+	for j in n:
+		var t_ := (j + 0.5) / n * 2.0 - 1.0
+		var tall := h * (1.12 - 0.50 * absf(t_) ** 1.3) * g.randf_range(0.70, 1.12) if j != n / 2 else h * 1.22
+		var at := c + side * (t_ * w * 1.05) + out * g.randf_range(-0.42, 0.42) * w
+		_blade(k, at, tall, w * g.randf_range(0.34, 0.50), w * g.randf_range(0.62, 0.95), a + g.randf_range(-0.45, 0.45), out * g.randf_range(-0.10, 0.02) + side * (t_ * 0.07 + g.randf_range(-0.04, 0.04)), sd + j * 17.0, g)
+	for j in 3:                             # chân cụm: khối vỡ thấp che chỗ phiến cắm xuống đất
+		_blade(k, c - out * w * g.randf_range(0.7, 1.05) + side * w * (j - 1) * 0.85, h * g.randf_range(0.16, 0.34), w * 0.42, w * 0.50, a + g.randf_range(-0.8, 0.8), -out * 0.12, sd + 200.0 + j * 9.0, g)
+	# gieo _g đúng số lần cũ, để đá và cây rải sau đó trên cả bản đồ không xê dịch
+	_g.randf_range(0.02, 0.12)
+	for j in 3:                             # bụi cây bám bậc đá thấp
+		_g.randi_range(1, 3)
+		_g.randi_range(0, 23)
+		_g.randf_range(0.9, 1.6)
+		_tops.append(t._put(c - out * w * g.randf_range(0.75, 1.0) + side * w * g.randf_range(-0.8, 0.8) + Vector3(0, h * g.randf_range(0.10, 0.22), 0), g.randf_range(0.8, 1.3)))
+
+
+## Một phiến: tiết diện dẹt có góc, bậc nứt ngang, đỉnh vát.
+func _blade(k: TienCanh.Khoi, c: Vector3, h: float, thin: float, wide: float, a: float, lean: Vector3, sd: float, g: RandomNumberGenerator) -> void:
+	const NU := 11
+	const NV := 9
 	var P := PackedVector3Array()
 	var K := PackedColorArray()
-	var lean := Vector3(-sin(a), 0, -cos(a)) * _g.randf_range(0.02, 0.12)
-	for r in 17:
-		var u := 1.0 - r / 16.0
-		for i in 25:
-			var b := TAU * (i % 24) / 24.0
-			var q := Vector3(sin(b), 0, cos(b))
-			var f := (1.15 - 0.42 * u) * pow(maxf(1.0 - pow(u, 9.0), 0.0), 0.5)
-			var s := Vector3(q.x * w * 1.5, h * u * 0.28, q.z * w * 1.5) + Vector3(sd, sd * 0.37, 0)
+	var x := Vector3(cos(a), 0, -sin(a))
+	var z := Vector3(sin(a), 0, cos(a))
+	var cut := g.randf_range(0.22, 0.42) * (1.0 if g.randf() < 0.5 else -1.0)
+	var step1 := g.randf_range(0.42, 0.70)      # vai đá: từ đây lên thu hẹp hẳn
+	for r in NV + 1:
+		var u := 1.0 - r / float(NV)
+		var f := lerpf(1.16, 0.84, u) * (1.0 - 0.20 * smoothstep(step1 - 0.03, step1 + 0.03, u))
+		if r == 0:
+			f *= 0.05
+		elif r == 1:
+			u = 0.997
+			f *= 0.80
+		elif r == 2:
+			u = 0.955
+			f *= 0.96
+		for i in NU + 1:
+			var b := TAU * (i % NU) / NU + 0.2
+			var q := Vector2(cos(b), sin(b))
+			q *= 0.88 / maxf(maxf(absf(q.x), absf(q.y)), 0.74 * (absf(q.x) + absf(q.y)))      # chữ nhật vát góc
+			var dir := (x * q.x + z * q.y)
+			var s := Vector3(dir.x * wide * 1.6 + sd, h * u * 0.35, dir.z * wide * 1.6 + sd * 0.4)
 			var big := t._cell.get_noise_3dv(s)
-			var gap := clampf((t._gap.get_noise_3dv(s) + 1.0) * 1.6, 0.0, 1.0)
-			var small := t._cell.get_noise_3dv(s * 2.4)
-			var col := t._cell.get_noise_3dv(Vector3(q.x * w * 4.2 + sd, h * u * 0.10, q.z * w * 4.2))      # thớ cột dọc
-			P.append(c + lean * h * u + q * w * f * (1.0 + 0.24 * big + 0.13 * small + 0.20 * col - 0.26 * (1.0 - gap)) + Vector3(0, h * u + (big * 0.10 + small * 0.05 + col * 0.20) * h * smoothstep(0.25, 0.95, u), 0))
-			K.append(Color(clampf(0.40 + 0.45 * gap + 0.12 * small, 0.0, 1.0), 1.0, 0.0))
-	k.sheet(P, 24, 16, K, Vector2.ONE, false, true)
-	for j in 3:
-		_tops.append(t._put(P[_g.randi_range(1, 3) * 25 + _g.randi_range(0, 23)] - Vector3(0, 0.3, 0), _g.randf_range(0.9, 1.6)))
+			var small := t._cell.get_noise_3dv(s * 2.6)
+			var col := t._cell.get_noise_3dv(Vector3(q.x * 7.0 + sd, h * u * 0.06, q.y * 7.0))
+			var m := 1.0 + 0.15 * big + 0.08 * small + 0.13 * col
+			var y := h * u + q.x * wide * f * cut * 4.0 * smoothstep(0.62, 1.0, u)
+			P.append(c + lean * h * u + (x * q.x * wide + z * q.y * thin) * f * m + Vector3(0, y, 0))
+			K.append(Color(clampf(0.50 + 0.95 * col + 0.45 * small + (0.25 if r < 3 else 0.0), 0.0, 1.0), 1.0, 0.0))
+	k.sheet(P, NU, NV, K, Vector2.ONE, false, true)
+	var pts := PackedVector3Array()
+	for r: int in [1, 4, 7, NV]:
+		for i in range(0, NU, 2):
+			pts.append(P[r * (NU + 1) + i])
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = pts
+	_hulls.append(hull)
 
 
 var _tops := []
+var _hulls: Array[ConvexPolygonShape3D] = []
 var _thin := []
 var _tick := 0
 
@@ -562,7 +758,7 @@ func _bamboo() -> void:
 		var x := _g.randf_range(-74.0, -35.0)
 		var z := _g.randf_range(5.2, 20.0) * (1.0 if _g.randf() < 0.5 else -1.0)
 		var p := Vector2(x, z)
-		if p.length() > 75.0 or put.size() >= 46:
+		if p.length() > 75.0 or put.size() >= 46 or ar.dong.lane(x, z):
 			continue
 		var tight := lerpf(2.6, 4.4, clampf((absf(z) - 5.0) / 12.0, 0.0, 1.0))      # sát đường thì dày
 		if put.any(func(q: Vector2) -> bool: return q.distance_to(p) < tight):
@@ -611,7 +807,7 @@ func _peak() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.use_colors = true
-	mm.mesh = sword(5, 0, 2)
+	mm.mesh = Nhe.lod(sword(5, 0, 2))
 	mm.instance_count = 108
 	for i in 108:
 		var ring := i % 3

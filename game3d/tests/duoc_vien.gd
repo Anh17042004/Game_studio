@@ -24,7 +24,7 @@ func _go() -> void:
 func alone() -> Bot:
 	m.duel.start(); await fr(200)
 	while m.duel.bots.size() > 1: var x: Bot = m.duel.bots.pop_back(); ar.targets.erase(x); x.queue_free()
-	var b: Bot = m.duel.bots[0]; b.set_physics_process(false); await put(b, 0, -40); ar.live = true; return b
+	var b: Bot = m.duel.bots[0]; b.solo_ = true; b.set_physics_process(false); await put(b, 0, -40); ar.live = true; return b
 
 func rules() -> void:
 	for o in ld.herbs:
@@ -51,7 +51,7 @@ func rules() -> void:
 
 func bridge() -> void:
 	var b := await alone(); b.set_physics_process(true); b.slots = {}; b.skill = 0.0; b.thirst = false; b.quest = false; b.alchemy = true
-	var low := 0.0; var t := 0; ar.lt.rocks.clear(); await put(p, -50, -40); await put(b, -14, 30)
+	var low := 0.0; var t := 0; ar.lt.rocks.clear(); await put(p, -50, 0); await put(b, -14, 30)
 	while t < 4200 and not b.elixir:
 		t += 1
 		if t % 600 == 0: print("ĐO bot ở ", b.global_position.snapped(Vector3.ONE * 0.1), " đích ", b._want, " gom ", b.herbs, " lò ", snappedf(ld.brew, 0.1))
@@ -80,8 +80,8 @@ func bridge() -> void:
 	m.duel.stop(); await fr(5)
 
 func run() -> void:
-	m.duel.start(); var t := 0; p.set_physics_process(false); var made := 0; var saved := 0; var had := {}; var low := 0.0
-	while m.duel.result == "" and t < 15000:
+	BiCanh.rush = 5.0; m.duel.start(); var t := 0; p.set_physics_process(false); var made := 0; var saved := 0; var had := {}; var low := 0.0
+	while m.duel.result == "" and t < 19800:
 		t += 1; await physics_frame
 		if t == 200: ar.targets.erase(p); p.global_position = Vector3(0, 60, 0)
 		for b: Bot in m.duel.bots:
@@ -90,5 +90,5 @@ func run() -> void:
 			had[b] = b.elixir; low = minf(low, b.global_position.y)
 		if m.duel.left() <= 2: break
 	print("ĐO trận: %.0f giây, luyện được %d viên đan, cứu mạng %d lần, thấp nhất %.1f" % [t / 60.0, made, saved, low])
-	ok(t < 15000 and low > -14.5, "trận chạy trọn vẹn")
+	ok(t < 19800 and low > -14.5, "trận chạy trọn vẹn")
 	m.duel.stop(); await fr(5)

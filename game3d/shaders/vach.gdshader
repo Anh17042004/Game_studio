@@ -10,6 +10,8 @@ uniform float sea = -17.0;
 uniform float grain = 1.0;             // đá tảng nhỏ thì vân dày hơn
 uniform float dim = 1.0;
 uniform float ash = 0.0;               // đá núi lửa đen của Huyết Trì: không cỏ, khe âm ỉ đỏ
+uniform vec3 tint = vec3(1.0);         // đá ngả màu khác cho từng vùng
+uniform float calm = 0.0;              // dịu mảng loang cho hợp với các tấm vách quét thật ghép ngoài
 uniform bool nhe = false;
 varying vec3 wp;
 varying vec3 wn;
@@ -19,9 +21,12 @@ void fragment() {
 	float side = step(abs(n.x), abs(n.z));
 	vec2 uv = mix(wp.zy, wp.xy, side) * grain;
 	vec2 q = bend(noise, uv);
-	vec3 c = stone(noise, cells, uv, q) * mix(0.66, 1.06, COLOR.r);
+	vec3 c = stone(noise, cells, uv, q) * mix(0.66, 1.06, COLOR.r) * tint;
 	float big = texture(noise, uv * 0.017 + 0.2).r;
+	c = mix(c, mix(vec3(0.255, 0.230, 0.236), vec3(0.500, 0.415, 0.355), smoothstep(0.30, 0.68, texture(noise, uv / max(grain, 0.01) * vec2(0.16, 0.030)).r)) * mix(0.70, 1.02, COLOR.r) * tint, calm);
 	c = mix(c, c * vec3(0.74, 0.80, 0.98), smoothstep(6.0, 34.0, UV.y) * 0.55 * step(COLOR.g, 0.5));
+	c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(0.94, 0.99, 1.06), 0.72 * smoothstep(-90.0, -104.0, wp.x) * smoothstep(70.0, 60.0, abs(wp.z)));      // Kiếm Trủng: đá xám lạnh
+	c *= mix(1.0, mix(0.58, 1.22, COLOR.r), smoothstep(-90.0, -104.0, wp.x) * smoothstep(70.0, 60.0, abs(wp.z)));
 	vec3 g = meadow(noise, wp.xz);
 	float moss = smoothstep(0.46, 0.60, n.y + (big - 0.5) * 0.75);
 	float hang = texture(noise, vec2(UV.x * 0.041, 0.37)).r * 0.65 + texture(noise, vec2(UV.x * 0.21, 0.71)).r * 0.45;
@@ -38,7 +43,7 @@ void fragment() {
 		hot = smoothstep(0.030, 0.0, texture(cells, q * vec2(0.0125, 0.0065)).r) * smoothstep(0.46, 0.60, big);
 	}
 	if (!nhe) {
-		vec2 k = slope(cells, q) * (1.0 - cover);
+		vec2 k = slope(cells, q) * (1.0 - cover) * (1.0 - calm * 0.5);
 		n = normalize(n - mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), side) * k.x - vec3(0.0, k.y, 0.0));
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

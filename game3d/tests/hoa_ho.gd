@@ -65,7 +65,7 @@ func roam() -> void:
 	m.hud.stick = Vector2.ZERO; ok(high > 8.5, "leo qua vách cao 9 mét, lên tới %.1f" % high)
 
 func run() -> void:
-	m.duel.start(); await fr(200); var seen := {}; var t := 0; var worst := 0.0
+	BiCanh.rush = 5.0; m.duel.start(); await fr(200); var seen := {}; var t := 0; var worst := 0.0
 	for b: Bot in m.duel.bots: ar.tu.set_realm(b, 3); b.hp = b.top * 0.6
 	p.global_position = ar.spells.ground(Vector3(0, 0, 60))
 	while m.duel.running and m.duel.result == "" and t < 60 * 100:

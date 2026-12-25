@@ -24,3 +24,13 @@ Hắc Diệm Hổ: dùng lại khối Bạch Hổ tự dựng
 assets/env/tex/bi_ngan.png, thao_ve.png, truc_ve.png: tự vẽ bằng tools/ve_la.js
 ui/ban_do.png: vẽ từ chính bản đồ trong game bằng tools/ve_ban_do.gd
 Tiếng từng vùng: tự tổng hợp bằng tools/tieng_vung.js
+
+Thân cây và vỏ cây (assets/env/cay): nặn lại bằng tools/nan_cay.gd từ Stylized Nature MegaKit của Quaternius, giấy phép CC0, tải qua opengameart.org 25/12/2026
+Đá tảng (assets/env/da/tang_*_dac.res, tang_in.png): từ Mossy Rock Environment Pack, giấy phép CC0, https://opengameart.org/content/mossy-rock-environment-pack , tải 25/12/2026, chuyển bằng tools/da_that.gd
+Vách đá (assets/env/da/vach_*_dac*.res, vach_*_in.png, tru_dac.res), chuyển bằng tools/vach_that.gd, tải 25/12/2026 qua Objaverse. Giấy phép CC-BY 4.0, BẮT BUỘC ghi tên tác giả trong game khi phát hành:
+  "Cliff 1" của DJMaesen, https://sketchfab.com/3d-models/45b563714993463ebf23eb4c4fb74973 (đã cắt mặt sau, rút gọn, tô lại màu)
+  "Rockcliff" của DJMaesen, https://sketchfab.com/3d-models/3e3b2d1cfda0493da4e1ec150f046c41 (đã cắt mặt sau, rút gọn, tô lại màu) Mục Poly Haven ở trên chỉ nói về các file cũ trong cùng thư mục
+Tiểu Thế Giới, Huyền Thiên Động Phủ, khinh công, Kim Tiền Báo: hình dựng bằng mã tự viết, 25/12/2026
+Tiếng thác, hạc, hang (sounds/thac.wav, hac.wav, nen_hang.wav): tổng hợp bằng tools/tieng_vung.js, 25/12/2026
+Bản đồ đại lục ui/dai_luc.jpg: tự vẽ bằng tools/ve_dai_luc.gd, 25/12/2026
+Thủy Liêm Động (scripts/thuy_liem.gd, shaders/hang.gdshader): hình dựng bằng mã tự viết, 25/12/2026

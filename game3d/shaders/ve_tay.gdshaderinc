@@ -1,9 +1,13 @@
 // Màu vẽ tay dùng chung cho mặt đất, cỏ, vách đá. Cỏ và đất lấy cùng một công thức nên chân cỏ tan vào nền.
 vec3 meadow(sampler2D n, vec2 g) {
 	float a = texture(n, g * 0.0042).r, b = texture(n, g * 0.017 + 0.3).r;
-	vec3 c = mix(vec3(0.15, 0.225, 0.095), vec3(0.29, 0.345, 0.125), smoothstep(0.34, 0.64, a * 0.55 + b * 0.45));
-	c = mix(c, vec3(0.46, 0.42, 0.19), smoothstep(0.56, 0.76, b) * 0.50);
-	return mix(c, vec3(0.085, 0.175, 0.11), smoothstep(0.46, 0.26, b) * 0.5);
+	vec3 c = mix(vec3(0.225, 0.325, 0.180), vec3(0.385, 0.465, 0.225), smoothstep(0.34, 0.64, a * 0.55 + b * 0.45));
+	c = mix(c, vec3(0.58, 0.545, 0.30), smoothstep(0.56, 0.76, b) * 0.38);
+	c = mix(c, vec3(0.155, 0.275, 0.205), smoothstep(0.46, 0.26, b) * 0.5);
+	// Kiếm Trủng: cỏ úa màu tro bạc, từng vạt ngả rơm, từng vạt lam sẫm
+	vec3 ash = mix(vec3(0.200, 0.255, 0.250), vec3(0.385, 0.415, 0.360), smoothstep(0.32, 0.66, a * 0.45 + b * 0.55));
+	ash = mix(ash, vec3(0.50, 0.455, 0.345), smoothstep(0.54, 0.74, b) * 0.55);
+	return mix(c, ash, smoothstep(-90.0, -104.0, g.x));
 }
 // Đá mảng: mặt phẳng đẽo lớn, gờ sáng, khe sẫm lạnh. uv tính bằng mét.
 vec2 bend(sampler2D n, vec2 uv) { return uv + (vec2(texture(n, uv * 0.031).r, texture(n, uv * 0.031 + 0.5).r) - 0.5) * 3.2; }

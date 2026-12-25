@@ -18,11 +18,11 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(tex, UV);
 	float hot = smoothstep(0.35, 0.8, t.g);
-	vec3 leaf = mix(vec3(0.035, 0.115, 0.085), vec3(0.17, 0.33, 0.15), smoothstep(0.45, 1.0, t.r)) * (0.8 + 0.4 * own);
-	vec3 a = vec3(0.32, 0.80, 0.52), b = mix(vec3(0.16, 0.50, 0.95), vec3(0.46, 0.36, 0.95), step(0.6, own)), c = vec3(1.0, 0.58, 0.10);
+	vec3 leaf = mix(vec3(0.115, 0.235, 0.180), vec3(0.32, 0.47, 0.24), smoothstep(0.45, 1.0, t.r)) * (0.8 + 0.4 * own);
+	vec3 a = vec3(0.32, 0.80, 0.52), b = mix(vec3(0.16, 0.50, 0.95), vec3(0.46, 0.36, 0.95), step(0.6, own)), c = vec3(1.0, 0.60, 0.26);
 	vec3 tip = COLOR.b < 0.25 ? a : (COLOR.b < 0.75 ? b : c);
-	tip = mix(tip * 0.60, mix(tip, vec3(1.0), COLOR.b > 0.75 ? 0.22 : 0.40), smoothstep(0.62, 1.0, t.r));
-	ALBEDO = mix(leaf, tip * 0.55, hot);
+	tip = mix(tip * vec3(0.84, 0.74, 0.80), mix(tip, vec3(1.0), COLOR.b > 0.75 ? 0.22 : 0.40), smoothstep(0.62, 1.0, t.r));
+	ALBEDO = mix(leaf, tip * 0.72, hot);
 	EMISSION = tip * hot * beat * (COLOR.b < 0.25 ? 0.28 : (COLOR.b < 0.75 ? 0.62 : 0.42));
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.38;

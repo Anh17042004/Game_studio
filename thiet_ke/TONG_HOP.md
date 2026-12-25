@@ -201,4 +201,73 @@ Người dùng gửi bản GDD thứ hai cùng tài liệu đồ họa và bộ 
 
 **Thời gian tải:** lúc hâm nóng chiêu, cây đá nhà cửa được tạm cất khỏi khung hình nên tải nhanh hơn. Trên máy dựng game (vẽ bằng phần mềm): 0.12 mất 95 giây, 0.13 trước khi sửa 168 giây, bản cuối 62 giây. Chưa đo trên điện thoại.
 
+## Mở rộng thế giới: Nam Cương (đang chờ duyệt góc mẫu)
+
+Người chơi thấy thế giới còn nhỏ: bản 0.13 rộng khoảng 370 mét, mới là một phần Đông Thổ. Hướng đề xuất:
+
+- Mỗi vực là một bản đồ riêng, chọn trước trận trên bản đồ đại lục; chỉ nạp vực đang chơi nên máy không nặng thêm theo số vực.
+- Vực tiếp theo là **Nam Cương – Vạn Yêu Cổ Lâm**, dự tính rộng khoảng gấp hai lần rưỡi Đông Thổ hiện nay, đông người hơn. Ba địa danh: Thế Giới Thụ Tàn Khô ở giữa, Yêu Hoàng Di Tích phía bắc, Vạn Độc Quật phía đông nam.
+- Làm góc mẫu trước, duyệt rồi mới dựng cả vực, như đã làm với Tiên Sơn.
+
+Góc mẫu nằm ở `game3d/scripts/nam_cuong.gd`, ảnh ở `thiet_ke/dai_luc/goc_mau_nam_cuong.jpg`. Chưa nối vào game, chưa có đường đi, bot hay bảo vật. Số tam giác một khung hình: Cao 483 nghìn, Thấp 359 nghìn (góc mẫu Tiên Sơn là 393 và 267 nghìn), nên phải giảm thêm khi dựng cả vực.
+
 **Nên làm tiếp:** đo trên điện thoại thật, chấm lại 32 chiêu mới và hình hóa Bạch Hổ, hợp kỹ cho 20 tuyệt kỹ mới, rồi các chiêu cấp K tiếp theo ở Đợt 4 (Càn Khôn Đảo Ngược, Huyết Hải Thao Thiên, Thiên Địa Đồng Quy).
+
+## Làm nhẹ cho điện thoại (bản 0.14, 25/12/2026)
+
+Điện thoại người chơi chỉ được 11–15 hình/giây ở bản 0.13. Đã tra cách các game lớn làm rồi đối chiếu với game mình. Không tìm được số liệu chính thức của miHoYo; phần về Genshin lấy từ các bài phân tích của người ngoài, phần còn lại từ tài liệu Google và mã nguồn Godot 4.8.
+
+| Cách làm | Nguồn | Game mình trước đây | Bản 0.14 |
+|---|---|---|---|
+| Trời tính vào ảnh nhỏ, không tính lại nhiều lần | Phân tích Genshin: ảnh trời 128 x 128 | Mây trôi làm Godot dựng lại ánh trời sáu mặt ở mọi khung hình | Đồ họa Thấp: trời đứng yên, chỉ dựng lại khi đổi vùng. Ở máy làm việc nhẹ 15–19% |
+| Cảnh 3D trên Android không quá 1280 điểm cạnh dài | Phân tích Genshin | 70% màn hình, có thể tới 1680 | Thấp 1120, Vừa 1280, Cao 1600 |
+| Vật xa dùng bản ít tam giác | Google, Godot | Không có | Tự tạo lúc dựng cảnh, giảm 16–65% tam giác tùy góc |
+| Gộp vật để giảm lệnh vẽ | PUBG New State giảm 48% lệnh vẽ | Cổng, bệ đá, đèn lồng vẽ rời; nút bấm và chữ vẽ xen kẽ | Khối rời quanh sân gộp lại; riêng nút và chữ từ 112 xuống 32 lệnh |
+| Chỉ vẽ phần gần và trong tầm nhìn, xa thì bản sơ sài | Game thế giới mở nói chung | Đường, cầu, vách là những khối dài 280–400 mét, đứng đâu cũng vẽ đủ | Cắt thành ô 120 mét: ngoài khung hình thì bỏ, xa thì bản nhẹ. Bớt thêm 14–22% tam giác |
+| Tránh `discard` trên vật đặc | Google | Mọi thân cây | Chỉ bật khi máy quay phim bay sát cây |
+| Nén dữ liệu đỉnh | Google: nhẹ một nửa | Không nén | Nén, trừ khối lớn hơn 160 mét |
+| Người ở xa cử động thưa nhịp | Godot | Đủ nhịp | Xa hơn 24 mét hoặc sau lưng máy quay thì thưa dần (Thấp và Vừa) |
+
+Chưa làm: hiệu ứng trong suốt vẽ ở nửa độ nét (Genshin có), Godot không có sẵn.
+
+**Khi thế giới to ra:** Đông Thổ rộng khoảng 370 mét nên cứ nạp hết vào bộ nhớ, chỉ hạn chế phần phải vẽ. Mỗi vực mới là một bản đồ riêng, vào vực nào nạp vực ấy. Vực nào rộng hơn khoảng 1 km thì mới cần nạp dần từng ô theo bước chân, và ô xa phải có sẵn bản sơ sài để không thấy cảnh bật ra trước mặt.
+
+**Đo máy:** chạm vào số hình/giây ở góc trái trên (hoặc F4), đứng yên khoảng 20 giây. Game đứng hình, tắt thử từng nhóm rồi hiện bảng thứ nào tốn nhất. Đây là cách biết đúng nguyên nhân trên chính điện thoại, không đoán.
+
+## Thứ tự làm tiếp, theo đúng hai tài liệu (25/12/2026)
+
+Khám phá nằm trong trận, không làm chế độ thế giới mở riêng. Xong Đông Thổ rồi mới sang vực khác.
+
+1. Đo bản 0.14 trên điện thoại thật bằng Đo máy, sửa đúng thứ tốn nhất.
+2. Kéo dài trận từ khoảng 3 phút rưỡi lên 15–20 phút, vòng bo đầu tới muộn để có thời gian săn thú, tìm đồ, tu luyện.
+3. Đông Thổ lên 500 x 500 mét, thêm yêu thú nhỏ, hang động, Bí Tàng ẩn; số đối thủ tăng dần từ 5 theo sức điện thoại.
+4. Tiểu Thế Giới đầu tiên: Huyền Thiên Động Phủ sau thác bảy màu.
+5. Màn hình bản đồ lục địa kiểu tranh thủy mặc, rồi mới quay lại Nam Cương (góc mẫu chưa được duyệt).
+
+## Bản 0.15: đi khám phá trong trận (25/12/2026)
+
+Theo bản mô tả trải nghiệm người chơi (chủ dự án gửi 25/12/2026). Đối chiếu từng nhóm hành vi:
+
+| Trong bản mô tả | Đang có | Còn thiếu |
+|---|---|---|
+| Vận động | Chạy, lướt, nhảy, Ngự Kiếm từ Trúc Cơ, đánh trên không, hóa rồng, hóa hổ; khinh công: đạp không, chạy trên vách, đạp nước, đạp thân trúc, lướt hóa khói hoặc hóa sét | |
+| Tu hành | Ngồi thiền, linh mạch, Độ Kiếp, luyện đan ở Dược Viên | Luyện khí, vẽ phù ở Động Phủ |
+| Thám hiểm | Thần Thức, di tích tiền bối ẩn (cắm kiếm gãy), Kim Tiền Báo, Bí Tàng, Tiểu Thế Giới có tàn hồn và ba phép thử (Đấu Tâm, Phá Trận, Đấu Pháp), Thủy Liêm Động sau thác cạnh rừng trúc | Bot chưa biết vào Tiểu Thế Giới và Thủy Liêm Động |
+| Đấu pháp | Đấu chiêu, hóa hình, hợp kỹ, chiến trường để lại dấu vết, giữ chiêu 1, 3, 5 giây | |
+| Xã hội | Linh thạch, Động Phủ | Môn phái, Sát Khí, chợ, nhân quả |
+
+Nhịp trận: Kiếp Khí bắt đầu khép ở phút 6:00, 9:30, 12:40, 15:20, 17:30. Dị bảo hạ ở 3:30, 8:00, 13:20. Cổng Truyền Tống mở ở 9:00, 13:00, 16:20. Đầu trận bot lo tu luyện, săn thú, càng về cuối càng hiếu chiến.
+
+**Tiểu Thế Giới Huyền Thiên Động Phủ:** phút 7:20 có ba hồi chuông, khe nứt mở 90 giây ở chân Tiên Sơn. Truyền thừa nhận được một trong bốn: Huyền Thiên Kiếm Kinh, Trường Xuân Quyết và hai quyển nữa, có tác dụng tới hết trận. Ra không kịp thì mất 35% máu.
+
+**Làm lại hình ảnh:** đá và thân cây nặn thành khối tròn có gờ thay cho khối ghép, mây tích, ánh sáng, màu cỏ và đất theo từng vùng. Kiếm Trủng có tông bạc lạnh với bốn chậu lửa ấm, vách là từng cụm phiến đá nứt dọc cao thấp như lưỡi kiếm (theo dáng núi Trương Gia Giới).
+
+**Mở game** (scripts/mo_canh.gd): vào thẳng mỏm đá nhìn sang Tiên Sơn, chữ Đông Thổ, Thanh Vân Tiên Cảnh hiện rồi tan. Sân tập ở sau lưng, theo đường đá.
+
+**Âm thanh không gian** (scripts/tieng_vung.gd, tổng hợp bằng tools/tieng_vung.js): thác vọng từ xa, hạc gọi đôi lúc yên, giọt nước trong hang. Đã sửa nhạc nền và tiếng vùng bị tắt hẳn khi hết bài.
+
+**Ngắm cảnh** (phần 1 của bản mô tả trải nghiệm): đứng yên 5 giây, không có địch trong 26 mét thì Bạch y chắp tay sau lưng, áo tóc bay theo gió. Tư thế Ngam trong scripts/vo.gd, điều kiện ở Player._gaze_out.
+
+**Bản đồ Ngũ Vực Đại Lục** (nút Đại lục ở bãi tập, phím N): tranh thủy mặc do tools/ve_dai_luc.gd tự vẽ, màn hình là scripts/dai_luc.gd. Bảy nơi: năm vực, Bất Tử Sơn, Vô Tận Hải. Chỉ Đông Thổ vào được; mở vực mới thì đổi tình trạng trong bảng LANDS.
+
+Việc tiếp theo, đúng thứ tự: đo trên điện thoại thật; Đông Thổ rộng hơn; rồi mới tới Nam Cương và phần xã hội.

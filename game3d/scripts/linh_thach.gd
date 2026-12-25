@@ -4,7 +4,7 @@ extends Node3D
 
 const FIELD := 34                          # chùm mọc sẵn, còn lại dành cho linh thạch rơi ra khi có người gục
 const MOST := 90
-const OPEN := [[104.0, 45.0], [172.0, 30.0]]      # cổng mở lúc nào, trong bao lâu
+const OPEN := [[540.0, 70.0], [780.0, 60.0], [980.0, 45.0]]      # cổng mở lúc nào, trong bao lâu
 const HERALD := 7.0                        # chân trận hiện ra trước khi cổng mở
 const CROSS := 6.0                         # đứng trong cổng bấy nhiêu giây thì đi được
 const NEAR := 3.4
@@ -187,7 +187,7 @@ func _spot(i: int) -> Vector3:
 func _physics_process(dt: float) -> void:
 	if not on or not arena.live:
 		return
-	t += dt
+	t += dt * BiCanh.rush
 	var alive: Array = arena.targets.filter(func(p: Node3D) -> bool: return p is Player and (p as Player).alive())
 	for o in rocks:
 		if not o["live"]:
@@ -240,7 +240,10 @@ func spill(p: Player) -> void:
 func _gate(dt: float, alive: Array) -> void:
 	if gate == Vector3.INF:
 		if _done < OPEN.size() and t > OPEN[_done][0] - HERALD:
-			gate = arena.su.clear_spot(3.0)
+			for n in 12:                       # tránh ổ báo, kẻo đứng mở lối cứ bị cắn đứt đoạn
+				gate = arena.su.clear_spot(3.0)
+				if gate != Vector3.INF and not arena.bay.beasts.any(func(b: YeuThu) -> bool: return b.alive() and b.home.distance_to(gate) < b.yard + 6.0):
+					break
 			if gate == Vector3.INF:
 				return
 			warn = HERALD

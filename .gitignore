@@ -14,3 +14,5 @@ export_credentials.cfg
 *.apk
 *.aab
 ban_dung/
+# tài liệu thiết kế gốc của chủ dự án: giữ riêng trên máy
+thiet_ke/tai_lieu_goc/

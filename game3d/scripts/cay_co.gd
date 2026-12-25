@@ -4,11 +4,12 @@ extends RefCounted
 
 const INK := {
 	"truc": [Color(0.055, 0.125, 0.065), Color(0.20, 0.325, 0.115), Color(0.50, 0.56, 0.22)],
-	"thong": [Color(0.055, 0.10, 0.075), Color(0.20, 0.285, 0.13), Color(0.52, 0.53, 0.24)],
+	"thong": [Color(0.12, 0.205, 0.175), Color(0.25, 0.365, 0.235), Color(0.54, 0.59, 0.33)],
 	"leo": [Color(0.05, 0.11, 0.06), Color(0.14, 0.20, 0.085), Color(0.30, 0.33, 0.14)],
 	"than": [Color(0.022, 0.105, 0.095), Color(0.085, 0.275, 0.185), Color(0.46, 0.60, 0.27)],
-	"co_thu": [Color(0.035, 0.105, 0.070), Color(0.130, 0.265, 0.120), Color(0.42, 0.50, 0.19)],
-	"la": [Color(0.08, 0.18, 0.10), Color(0.23, 0.33, 0.125), Color(0.50, 0.52, 0.22)],
+	"co_thu": [Color(0.09, 0.20, 0.17), Color(0.20, 0.38, 0.25), Color(0.50, 0.62, 0.31)],
+	"yeu": [Color(0.014, 0.070, 0.066), Color(0.060, 0.205, 0.120), Color(0.40, 0.54, 0.17)],      # cổ thụ Nam Cương
+	"la": [Color(0.15, 0.275, 0.185), Color(0.32, 0.445, 0.205), Color(0.60, 0.635, 0.30)],
 	"phong": [Color(0.13, 0.022, 0.035), Color(0.47, 0.070, 0.050), Color(0.88, 0.29, 0.12)],
 	"hoa": [Color(0.46, 0.27, 0.35), Color(0.74, 0.48, 0.52), Color(0.95, 0.78, 0.76)]}
 
@@ -26,13 +27,14 @@ var _ink := {}
 func _init(a: Arena) -> void:
 	ar = a
 	rock = _mat("vach", {"grain": 3.2, "sea": -60.0})
-	bark = _mat("than_cay")
+	bark = _mat("than_cay", {"vo": load("res://assets/env/cay/vo_xoan.jpg")})
 	for n: String in ["vach_khoi", "vach_lop", "tang_1", "tang_2", "tang_4", "tang_5", "tang_6"]:
 		var skin: String = n if n.begins_with("vach") else "tang"
-		var m: ShaderMaterial = stones["tang_1"][1] if skin == "tang" and n != "tang_1" else _mat("da", {"mau": load("res://assets/env/da/%s_mau.jpg" % skin), "noi": load("res://assets/env/da/%s_noi.jpg" % skin)})
-		stones[n] = [load("res://assets/env/da/%s.res" % n), m]
+		var m: ShaderMaterial = stones["tang_1"][1] if skin == "tang" and n != "tang_1" else _mat("da_dac", {"nan": load("res://assets/env/da/%s_in.png" % skin), "moss": 1.0 if skin == n else 0.62})
+		stones[n] = [load("res://assets/env/da/%s_dac.res" % n), m]
 		if skin == n:                      # vách có thêm bản nhẹ cho lúc ở xa
-			far[n] = [load("res://assets/env/da/%s_xa.res" % n), _mat("da", {"mau": load("res://assets/env/da/%s_xa.jpg" % n), "xa": true, "soft": 0.4})]
+			far[n] = [load("res://assets/env/da/%s_dac_xa.res" % n), m]
+	stones["tru"] = [load("res://assets/env/da/tru_dac.res"), stones["vach_khoi"][1]]
 	ar._barks.append(bark)
 	cane = _mat("than_truc")
 	ar._barks.append(cane)
@@ -40,7 +42,7 @@ func _init(a: Arena) -> void:
 	ar._leaves.append(grass_mat)
 	for k: String in INK:
 		var c: Array = INK[k]
-		_ink[k] = _mat("leaf", {"tex": load("res://assets/env/tex/%s_ve.png" % ("truc" if k == "truc" else "la")), "low": c[0], "mid": c[1], "high": c[2], "gust": {"thong": 0.07, "truc": 0.20, "than": 0.22, "co_thu": 0.16}.get(k, 0.11)})
+		_ink[k] = _mat("leaf", {"tex": load("res://assets/env/tex/%s_ve.png" % ("truc" if k == "truc" else "la")), "low": c[0], "mid": c[1], "high": c[2], "gust": {"thong": 0.07, "truc": 0.20, "than": 0.22, "co_thu": 0.16, "yeu": 0.30}.get(k, 0.11)})
 		ar._leaves.append(_ink[k])
 
 
@@ -85,7 +87,9 @@ func _join(wood: TienCanh.Khoi, leaf: TienCanh.Khoi, ink: String) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	m.surface_set_material(m.get_surface_count() - 1, _ink[ink])
 	m.custom_aabb = m.get_aabb().grow(1.2)
-	light[m] = _sparse(m)
+	var thin := _sparse(m)
+	m = Nhe.lod(m)
+	light[m] = Nhe.lod(thin)
 	return m
 
 
@@ -123,12 +127,13 @@ func pine(sd: int, h: float, big := 1.0) -> ArrayMesh:
 	var wood := TienCanh.Khoi.new()
 	var pts := PackedVector3Array()
 	for i in 12:
-		pts.append(path.call(i / 11.0) - Vector3(0, 0.6 if i == 0 else 0.0, 0))
-	wood.tube(pts, lerpf(0.36, 0.56, old) * big, 0.10 * big, 9 if big < 1.5 else 12, Color.WHITE)
+		pts.append(path.call(i / 11.0) - Vector3(0, 0.35 + 0.45 * big if i == 0 else 0.0, 0))
+	limb(wood, pts, lerpf(0.36, 0.56, old) * big, 0.10 * big, 12 if big < 1.5 else 20, Color.WHITE)
 	for r in 5:
 		var a := TAU * r / 5.0 + g.randf()
 		var d := Vector3(sin(a), 0, cos(a))
-		wood.tube([d * 0.12 * big + Vector3(0, 0.6, 0) * big, d * 0.55 * big + Vector3(0, 0.16, 0) * big, d * 1.25 * big - Vector3(0, 0.35, 0) * big], 0.24 * big, 0.07 * big, 5, Color.WHITE)
+		var e := Vector3(d.z, 0, -d.x) * g.randf_range(-0.22, 0.22)          # rễ uốn chứ không chìa thẳng
+		limb(wood, [d * 0.06 * big + path.call(0.62 / h), d * 0.52 * big + Vector3(0, 0.13, 0) * big, (d * 0.95 + e) * big - Vector3(0, 0.12, 0) * big, (d * 1.45 + e * 2.2) * big - Vector3(0, 0.75, 0) * big], 0.24 * big, 0.08 * big, 6 if big < 1.5 else 10, Color.WHITE)
 	var leaf := TienCanh.Khoi.new()
 	if old > 0.5:
 		_pads(g, wood, leaf, path, big)
@@ -143,7 +148,7 @@ func pine(sd: int, h: float, big := 1.0) -> ArrayMesh:
 		var l := lerpf(3.0, 0.15, pow(t, 2.0)) * g.randf_range(0.8, 1.1)
 		var d := Vector3(sin(a), 0, cos(a))
 		var tip := root + d * l + Vector3(0, 0.35, 0)
-		wood.tube([root, root + d * l * 0.45 + Vector3(0, -0.12, 0), tip], 0.16 * (1.25 - t * 0.7), 0.04, 5, Color.WHITE)
+		limb(wood, [root, root + d * l * 0.45 + Vector3(0, -0.12, 0), tip], 0.16 * (1.25 - t * 0.7), 0.04, 5, Color.WHITE)
 		var wide := lerpf(1.75, 1.05, t) * g.randf_range(0.85, 1.15)
 		for q in 17:
 			var u := sqrt((q + 0.5) / 17.0)
@@ -172,13 +177,13 @@ func _pads(g: RandomNumberGenerator, wood: TienCanh.Khoi, leaf: TienCanh.Khoi, p
 		for i in 5:
 			var u := i / 4.0
 			line.append(root + d * l * u + bow * sin(u * PI) + Vector3(0, -0.28 * sin(u * PI * 0.9) + 0.42 * u * u, 0) * big)
-		wood.tube(line, 0.20 * (1.2 - t * 0.6) * big, 0.05 * big, 6, Color.WHITE)
+		limb(wood, line, 0.20 * (1.2 - t * 0.6) * big, 0.05 * big, 6, Color.WHITE)
 		for p in (3 if l > 1.8 * big else (2 if l > 0.9 * big else 1)) + (2 if big > 1.5 and l > 1.8 * big else 0):
 			var u := 1.0 - p * (0.34 if big < 1.5 else 0.19)
 			var side: Vector3 = Vector3(d.z, 0, -d.x) * [0.0, 0.85, -0.8, 0.95, -0.9][p] * big
 			var c: Vector3 = root + d * l * u + side + Vector3(0, 0.30 + 0.42 * u * u - (0.2 if big < 1.5 else 0.1) * p, 0) * big
 			if p > 0:
-				wood.tube([root + d * l * u * 0.8, c - Vector3(0, 0.18, 0)], 0.07 * big, 0.03 * big, 4, Color.WHITE)
+				limb(wood, [root + d * l * u * 0.8, c - Vector3(0, 0.18, 0)], 0.07 * big, 0.03 * big, 4, Color.WHITE)
 			var wide := g.randf_range(0.95, 1.35) * (1.0 if p == 0 else 0.78) * lerpf(1.0, big, 0.62)
 			var many := 15 if big < 1.5 else 24
 			for q in many:
@@ -193,44 +198,78 @@ func _pads(g: RandomNumberGenerator, wood: TienCanh.Khoi, leaf: TienCanh.Khoi, p
 				_card(leaf, g, at, n, g.randf_range(0.62, 0.92), 1, 0.05 if low else clampf(0.30 + lift * 2.1 + g.randf_range(-0.14, 0.14), 0.0, 1.0), 0.4, g.randf_range(-0.45, 0.45))
 
 
+## Cành hay thân gỗ uốn mềm: đường cong mịn, thân to có thớ nổi xoắn dần lên và xòe ra ở gốc.
+static func limb(k: TienCanh.Khoi, pts: PackedVector3Array, r0: float, r1: float, seg: int, _col := Color.WHITE) -> void:
+	var line := PackedVector3Array()
+	var cut := 2 if pts.size() > 2 else 1
+	for i in pts.size() - 1:
+		var a := pts[maxi(i - 1, 0)]
+		var d := pts[mini(i + 2, pts.size() - 1)]
+		for j in cut:
+			line.append(pts[i].cubic_interpolate(pts[i + 1], a, d, j / float(cut)))
+	line.append(pts[pts.size() - 1])
+	var n := line.size()
+	var P := PackedVector3Array()
+	var U := PackedVector2Array()
+	var C := PackedColorArray()
+	var thick := r0 > 0.30
+	var turns := maxf(1.0, roundf(TAU * r0 / 2.4))
+	var way := 0.0
+	var side := Vector3.ZERO
+	for i in n:
+		var d := (line[mini(i + 1, n - 1)] - line[maxi(i - 1, 0)]).normalized()
+		if i == 0:
+			side = d.cross(Vector3(0.21, 0.1, 0.97)).normalized()
+		else:
+			side = (side - d * side.dot(d)).normalized()          # giữ thớ gỗ không bị vặn đột ngột
+			way += line[i].distance_to(line[i - 1])
+		var b := d.cross(side)
+		var t := i / float(n - 1)
+		var r := lerpf(r0, r1, pow(t, 0.85))
+		if thick:
+			r *= 1.0 + 0.50 * pow(maxf(1.0 - t / 0.16, 0.0), 2.0)
+		for s in seg + 1:
+			var a := TAU * (s % seg) / seg
+			var f := 1.0
+			if thick:
+				f += (0.115 * sin(a * 3.0 + t * 5.5) + 0.06 * sin(a * 5.0 - t * 3.0 + 1.0)) * (1.0 - 0.6 * t)
+			P.append(line[i] + (side * cos(a) + b * sin(a)) * r * f)
+			U.append(Vector2(TAU * 0.0 + s / float(seg) * turns, way / 2.4))
+			C.append(Color(clampf((0.80 if thick else 0.88) + (f - 1.0) * 1.9, 0.0, 1.0) * (smoothstep(-0.10, 0.14, t) if thick else 1.0), 1, 1))
+	k.sheet(P, seg, n - 1, C, Vector2.ONE, true, true, U)
+
+
 ## Cây tán tròn bồng bềnh: xanh ("la") hoặc hoa đào ("hoa").
 func tree(sd: int, ink: String) -> ArrayMesh:
 	var g := RandomNumberGenerator.new()
 	g.seed = sd
-	var h := 4.6 if ink != "hoa" else 3.9
-	var bend := Vector3(g.randf_range(-0.7, 0.7), 0, g.randf_range(-0.7, 0.7))
+	var src: Mesh = load("res://assets/env/cay/than_%d.res" % (sd % 5 + 1))
+	var spots: PackedVector3Array = src.get_meta("la")
+	var small := 0.90 if ink == "hoa" else 1.0
+	var arr := src.surface_get_arrays(0)
 	var wood := TienCanh.Khoi.new()
-	var pts := PackedVector3Array()
-	for i in 8:
-		var t := i / 7.0
-		pts.append(Vector3(0, h * t - (0.6 if i == 0 else 0.0), 0) + bend * sin(t * 2.6))
-	wood.tube(pts, 0.44, 0.20, 8, Color.WHITE)
-	for r in 5:
-		var a := TAU * r / 5.0 + g.randf()
-		var d := Vector3(sin(a), 0, cos(a))
-		wood.tube([d * 0.12 + Vector3(0, 0.55, 0), d * 0.55 + Vector3(0, 0.14, 0), d * 1.2 - Vector3(0, 0.35, 0)], 0.24, 0.06, 5, Color.WHITE)
-	var fork := pts[6]
-	var crown := pts[7] + Vector3(0, 1.0, 0)
+	wood.v = arr[Mesh.ARRAY_VERTEX]
+	for i in wood.v.size():
+		wood.v[i] = wood.v[i] * small - Vector3(0, 0.12, 0)
+	wood.n = arr[Mesh.ARRAY_NORMAL]
+	wood.uv = arr[Mesh.ARRAY_TEX_UV]
+	wood.c = arr[Mesh.ARRAY_COLOR]
+	wood.ix = arr[Mesh.ARRAY_INDEX]
 	var leaf := TienCanh.Khoi.new()
-	var balls := []
-	for b in 11:
-		var y := 1.0 - 1.35 * (b + 0.5) / 11.0
-		var w := b * 2.39996 + g.randf_range(-0.3, 0.3)
-		var q := sqrt(maxf(1.0 - y * y, 0.0))
-		balls.append([crown + Vector3(sin(w) * q * 2.5, y * 1.75, cos(w) * q * 2.5) * g.randf_range(0.82, 1.08), g.randf_range(1.15, 1.55)])
-	for b: Array in balls:
-		var c: Vector3 = b[0]
-		var r: float = b[1]
-		if c.y < crown.y + 0.7:
-			wood.tube([fork, fork.lerp(c, 0.5) - Vector3(0, 0.15, 0), c], 0.15, 0.05, 5, Color.WHITE)
-		var out := (c - crown) / 2.6
-		for q in 17:
-			var y := 1.0 - 1.72 * (q + 0.5) / 17.0
-			var w := q * 2.39996 + r * 9.0
-			var f := sqrt(maxf(1.0 - y * y, 0.0))
-			var d := Vector3(sin(w) * f, y, cos(w) * f)
-			var ao := clampf(0.50 + 0.36 * d.y + 0.24 * out.y + 0.12 * d.dot(out), 0.0, 1.0)
-			_card(leaf, g, c + d * r * 0.78, (d * 0.9 + out * 0.9 + Vector3(0, 0.15, 0)).normalized(), g.randf_range(1.35, 1.75), 0 if ink != "hoa" else 2, ao, 0.55, g.randf() * TAU)
+	var mid := Vector3.ZERO
+	for p in spots:
+		mid += p / spots.size()
+	var far_ := 0.1
+	for p in spots:
+		far_ = maxf(far_, (p - mid).length())
+	var many := mini(spots.size(), 190)
+	for q in many:                         # mỗi chùm lá mọc đúng chỗ cành của cây mẫu
+		var p := spots[int(q * spots.size() / float(many))]
+		var out := (p - mid) / far_
+		var up := clampf((p.y - mid.y) / 2.4, -1.0, 1.0)
+		var lump := sin(p.x * 2.3 + sd) * sin(p.y * 2.7) * sin(p.z * 2.5 + 1.3)      # tán chia khối sáng tối
+		var ao := clampf(0.44 + 0.30 * up + 0.34 * out.length() + 0.16 * lump, 0.0, 1.0)
+		_card(leaf, g, (p + Vector3(0, 0.15, 0)) * small, (out * 1.5 + Vector3(0, 0.55, 0) + Vector3(g.randf_range(-0.2, 0.2), 0, g.randf_range(-0.2, 0.2))).normalized(), g.randf_range(1.30, 1.75) * small, 0 if ink != "hoa" else 2, ao, 0.55, g.randf() * TAU)
 	return _join(wood, leaf, ink)
 
 
@@ -250,7 +289,7 @@ func bamboo(sd: int) -> ArrayMesh:
 		var pts := PackedVector3Array()
 		for i in 9:
 			pts.append(way.call(i / 8.0) - Vector3(0, 0.4 if i == 0 else 0.0, 0))
-		wood.tube(pts, g.randf_range(0.085, 0.12), 0.018, 5, Color(g.randf(), 1, 1))
+		limb(wood, pts, g.randf_range(0.085, 0.12), 0.018, 5, Color(g.randf(), 1, 1))
 		for q in 15:
 			var t := lerpf(0.34, 1.0, pow(q / 14.0, 0.8))
 			var w := q * 2.39996 + s

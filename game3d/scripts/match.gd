@@ -6,7 +6,7 @@ signal changed
 
 const NAMES := ["Vân Hạc", "Mặc Trần", "Lục Viễn", "Thạch Sinh", "Tô Khải"]
 const ROBES := [Color(0.95, 0.42, 0.38), Color(0.45, 0.80, 0.62), Color(0.62, 0.52, 0.92), Color(0.95, 0.74, 0.38), Color(0.42, 0.62, 0.95)]
-const RING := 34.0                 # khoảng cách xuất phát tới tâm
+const RING := 58.0                 # khoảng cách xuất phát tới tâm
 const SKILLS := [0.25, 0.4, 0.5, 0.65, 0.85]
 
 ## Mỗi người một cặp chiêu, để trận nào cũng gặp đủ năm hệ.
@@ -69,6 +69,7 @@ func start() -> void:
 		b.face = atan2(-p.x, -p.z)
 		b.rig.yaw = b.face + PI
 		b.fallen.connect(_fallen)
+		b._calm = 99.0                     # chưa bị ai đánh, vào trận là đi khám phá ngay
 		arena.add_child(b)
 		arena.targets.append(b)
 		bots.append(b)
@@ -78,6 +79,10 @@ func start() -> void:
 		arena.lt.open(arena.targets)
 		arena.ld.open(arena.targets)
 		arena.bt.stage(true, true)
+		arena.bay.open()
+		arena.ky.open()
+		arena.tg.open()
+		arena.dong.open()
 		_equip()
 		var keen: Array = bots.duplicate()
 		keen.shuffle()
@@ -85,6 +90,10 @@ func start() -> void:
 		keen[3 % keen.size()].hunter = true      # kẻ thứ tư lên Tiên Sơn săn Hắc Diệm Hổ
 		keen[2 % keen.size()].alchemy = true    # kẻ thứ ba sang Cổ Dược Viên luyện đan
 		keen[0].quest = true               # mỗi trận có một tu sĩ rủ nhau sang Kiếm Trủng tìm Phi Kiếm
+		# ai có ý đi đâu thì xuất phát gần phía đó, đầu trận mỗi người một phương
+		for e: Array in [[keen[0], Vector2(-1, 0.25)], [keen[1 % keen.size()], Vector2(1, 0.25)], [keen[2 % keen.size()], Vector2(-0.75, 1)], [keen[3 % keen.size()], Vector2(0.3, -1)], [keen[4 % keen.size()], Vector2(-0.8, -0.9)]]:
+			var q: Vector2 = (e[1] as Vector2).normalized() * RING
+			(e[0] as Bot).position = Vector3(q.x, arena.height(q.x, q.y) + 0.1, q.y)
 	changed.emit()
 
 
@@ -241,6 +250,10 @@ func stop() -> void:
 	arena.su.close()
 	arena.lt.close()
 	arena.ld.close()
+	arena.bay.close()
+	arena.ky.close()
+	arena.tg.close()
+	arena.dong.close()
 	player.pill = false
 	for b in bots:
 		b.queue_free()
@@ -293,7 +306,7 @@ func _process(dt: float) -> void:
 
 
 func _fallen(who: Player, by: Node3D) -> void:
-	var killer: String = (by as Player).title if by is Player else "Bí cảnh"
+	var killer: String = (by as Player).title if by is Player else (by as YeuThu).title if by is YeuThu else "Bí cảnh"
 	feed.append(["%s hạ %s" % [killer, who.title], 5.0])
 	if by == player:
 		kills += 1

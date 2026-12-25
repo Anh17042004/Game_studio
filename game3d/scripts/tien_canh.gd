@@ -144,12 +144,18 @@ func lane(x: float, z: float) -> bool:
 
 ## Vùng trời bay được: trên bí cảnh chính và khoảng không quanh Tiên Sơn.
 static func inside(p: Vector2) -> bool:
+	if HuyenThien.inside(p):
+		if p.y < 800.0:
+			return p.is_equal_approx(ThuyLiem.hold(p))
+		return (p - HuyenThien.C).length() < HuyenThien.R - 3.4
 	return p.length() <= Arena.LIMIT or KiemTrung.inside(p) or HuyetTri.inside(p) or DuocVien.inside(p) or (p.y < -52.0 and p.y > -192.0 and absf(p.x) < 76.0)
 
 
 static func clamp_in(p: Vector2) -> Vector2:
 	if inside(p):
 		return p
+	if HuyenThien.inside(p):
+		return HuyenThien.hold(p)
 	var a := p.limit_length(Arena.LIMIT)
 	var b := Vector2(clampf(p.x, -75.9, 75.9), clampf(p.y, -191.9, -52.1))
 	var c := KiemTrung.hold(p) if p.x < 0.0 else HuyetTri.hold(p)
@@ -163,7 +169,7 @@ static func clamp_in(p: Vector2) -> Vector2:
 
 func build() -> void:
 	_sun = ar.sun.global_basis.z.normalized()
-	cliff = _mat("vach", {"sea": SEA})
+	cliff = _mat("vach", {"sea": SEA, "calm": 0.8})
 	mats.append(cliff)
 	mats.append(ar.veg.rock)
 	_sea()
@@ -202,7 +208,7 @@ func _mat(shader: String, set_up := {}) -> ShaderMaterial:
 
 func _show(mesh: Mesh, mat: Material, shadow := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
+	mi.mesh = Nhe.lod(mesh, mat)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -271,7 +277,7 @@ class Khoi:
 			var r := lerpf(r0, r1, i / float(pts.size() - 1))
 			for s in seg + 1:
 				P.append(pts[i] + (a * cos(TAU * s / seg) + b * sin(TAU * s / seg)) * r)
-		sheet(P, seg, pts.size() - 1, col, Vector2(0.3, 0.4))
+		sheet(P, seg, pts.size() - 1, col, Vector2(0.3, 0.4), true, true)
 
 	## Tấm lưới cong: nu ô ngang, nv ô dọc. Nhìn từ mặt ngoài: ngang sang phải, dọc xuống dưới.
 	func sheet(P: PackedVector3Array, nu: int, nv: int, col: Variant, scale: Vector2, flip := false, ring := false, U := PackedVector2Array()) -> void:
@@ -376,7 +382,9 @@ func _clouds() -> void:
 		if Vector2(sin(a) * d, cos(a) * d).distance_to(DuocVien.C) < DuocVien.R + 6.0 + s * 0.5:
 			continue
 		far.append([Vector3(sin(a) * d, SEA + s * 0.16, cos(a) * d), s, 0.92, 0.10])
-	_cloud_mesh(far, AABB(Vector3(-520, -60, -520), Vector3(1040, 260, 1040)))
+	for k: Array in [[2.55, 300.0, 430.0], [2.72, 240.0, 470.0], [2.38, 250.0, 480.0], [-1.95, 320.0, 460.0], [-2.12, 250.0, 490.0], [-1.78, 240.0, 450.0], [-1.62, 260.0, 500.0]]:      # hai khối mây tích thật lớn, lệch hai bên Tiên Sơn
+		far.append([Vector3(sin(k[0]) * k[2], SEA + k[1] * 0.28, cos(k[0]) * k[2]), k[1], 0.97, 0.10])
+	_cloud_mesh(far, AABB(Vector3(-560, -60, -560), Vector3(1120, 420, 1120)))
 	var close := []
 	for i in 40:                       # mây ôm chân vách bí cảnh
 		var a := TAU * (i + _g.randf()) / 40.0
@@ -482,25 +490,24 @@ func _dress(c: Vector3, deep: float, rad: Callable, lip: Callable, wet: Array[Ve
 			var box: Vector3 = (ar.veg.stones[kind][0] as Mesh).get_aabb().size
 			var s := w / box.x * _g.randf_range(0.95, 1.25)
 			var tall := s * _g.randf_range(1.0, 1.35) * (1.25 if kind != "vach_lop" else 0.85)
-			var up := kind == "vach_khoi" and _g.randf() < 0.6                   # dựng đứng khối đá cho ra thớ cột
-			if up:
-				tall = s * _g.randf_range(1.1, 1.4)
-				s *= 1.15
+			if kind == "vach_khoi":
+				_g.randf()                         # giữ nguyên dãy số ngẫu nhiên của cảnh
 			var q := Vector3(sin(a), 0, cos(a))
 			var top: float = lip.call(a)
 			var y := top - deep * t
-			var half := (box.x if up else box.y) * tall * 0.5
+			var half := box.y * tall * 0.5
 			if row == 0:
 				y = top - half - 0.35
 			elif y + half < SEA + 4.0:         # đã chìm trong mây, không ai thấy
 				continue
+			y = minf(y, top - half * 1.08 - 0.35)      # tấm nào cũng nằm dưới mép, không chọc lên mặt đất
 			var front := 0.7 if row == 0 else _g.randf_range(-0.3, 0.09 * w)
 			for f: Vector2 in wet:
-				if absf(angle_difference(a, f.x)) < f.y / r0 and row > 0:
+				if absf(angle_difference(a, f.x)) < f.y / r0 * (0.6 if row == 0 else 1.0):
 					front = -1.8
 			var at := c + q * (float(rad.call(a)) * _taper(t if row == 0 else minf(t + half * 0.35 / deep, 0.93)) + front - box.z * s * 0.5) + Vector3(0, y, 0)
-			var b := _facing(q) * Basis(Vector3.RIGHT, 0.04 + 0.62 * t + _g.randf_range(-0.10, 0.10)) * Basis(Vector3.BACK, _g.randf_range(-0.16, 0.16) + (PI if _g.randf() < 0.4 else 0.0) + (PI / 2 if up else 0.0))
-			_piece(kind, Transform3D(b * Basis.from_scale(Vector3(tall, s, s) if up else Vector3(s, tall, s)), at), "%d_%d_%d" % [c.x, c.z, int(a / TAU * 7.999)])
+			var b := _facing(q) * Basis(Vector3.RIGHT, 0.04 + 0.62 * t + _g.randf_range(-0.10, 0.10)) * Basis(Vector3.BACK, _g.randf_range(-0.16, 0.16) + _g.randf() * 0.06 + (PI if row == 0 else 0.0))
+			_piece(kind, Transform3D(b * Basis.from_scale(Vector3(s, tall, s)), at), "%d_%d_%d" % [c.x, c.z, int(a / TAU * 7.999)])
 
 
 ## Mỏm đá đứng ngắm Tiên Sơn: phiến đá nứt lát mặt, đá tảng hai bên, vách dựng phía vực.
@@ -537,7 +544,9 @@ func _lay() -> void:
 	for n: String in _kit:
 		var far := _kit[n].filter(func(t: Transform3D) -> bool: return t.origin.z < -96.0 or absf(t.origin.x) > 30.0) as Array
 		var near := _kit[n].filter(func(t: Transform3D) -> bool: return not (t.origin.z < -96.0 or absf(t.origin.x) > 30.0)) as Array
-		for list: Array in [far, near]:
+		var low := near.filter(func(t: Transform3D) -> bool: return t.basis.y.length() < t.basis.x.length() * 0.5) as Array      # phiến lát nằm bẹt: không đổ bóng, kẻo bóng in sọc lên chính nó
+		near = near.filter(func(t: Transform3D) -> bool: return t.basis.y.length() >= t.basis.x.length() * 0.5)
+		for list: Array in [far, near, low]:
 			if not list.is_empty():
 				_many(ar.veg.stones[n][0], list, list == near).material_override = ar.veg.stones[n][1]
 		var m: ShaderMaterial = ar.veg.stones[n][1]
@@ -690,6 +699,8 @@ func _put(at: Vector3, s: float) -> Transform3D:
 
 
 func _many(mesh: Mesh, list: Array, shadow := false) -> MultiMeshInstance3D:
+	if not ar.veg.light.has(mesh):         # cây có lá đã tạo bản xa ngay lúc dựng
+		mesh = Nhe.lod(mesh)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -841,9 +852,9 @@ func _trim() -> void:
 	_show(iron.mesh(), _mat("cung", {"stone": ar._tex("rock_face_03"), "wood": ar._tex("oak_wood_planks")}))
 	var tops := []
 	for p: Array in [["tang_5", -21.0, -8.5, -103.0, 5.2, 0.4], ["tang_1", 27.0, -9.0, -97.0, 4.6, 1.2], ["tang_5", -38.0, -10.0, -92.0, 4.4, 2.4], ["tang_1", 16.0, -13.0, -101.0, 3.4, 2.0]]:
-		var b := Basis(Vector3.UP, p[5]) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(p[4], p[4] * 1.2, p[4] * 1.25))
+		var box: Vector3 = (ar.veg.stones["tru"][0] as Mesh).get_aabb().size
 		var at := Vector3(p[1], p[2], p[3])
-		_piece(p[0], Transform3D(b, at))
+		_piece("tru", Transform3D(Basis(Vector3.UP, p[5]) * Basis.from_scale(Vector3(p[4] * 2.1 / box.x, p[4] * 3.9 / box.y, p[4] * 1.9 / box.z)), at))
 		tops.append(_put(at + Vector3(0, 1.55 * p[4] * 1.25 - 0.9, 0), 0.9))
 	_many(ar.veg.bush(4), tops)
 

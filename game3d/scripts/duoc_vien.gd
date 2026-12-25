@@ -334,7 +334,7 @@ func _elder() -> void:
 			var x := TREE.x + d.x
 			var z := TREE.y + d.y
 			pts.append(Vector3(x, top(x, z) + 2.4 * pow(1.0 - u, 3.0) + 0.55 * absf(sin(u * 9.0 + i)) * (1.0 - u) - 0.35 * u, z))
-		wood.tube(pts, _g.randf_range(1.25, 1.7), 0.24, 9, Color.WHITE)
+		CayCo.limb(wood, pts, _g.randf_range(1.25, 1.7), 0.24, 14, Color.WHITE)
 	var hull := wood.mesh()
 	t._solid(hull.create_trimesh_shape())
 	var balls := []
@@ -350,16 +350,16 @@ func _elder() -> void:
 		for j in 7:
 			var u := j / 6.0
 			pts.append(from + d * l * u + bow * sin(u * PI) + Vector3(0, lift * (0.35 * u + 0.65 * u * u) - 1.2 * sin(u * PI), 0))
-		wood.tube(pts, 1.7, 0.32, 9, Color.WHITE)
+		CayCo.limb(wood, pts, 1.7, 0.32, 14, Color.WHITE)
 		balls.append([pts[6] + Vector3(0, 1.0, 0), _g.randf_range(6.4, 7.8)])
 		balls.append([pts[4] + bow.normalized() * 4.5 + Vector3(0, 3.4, 0), _g.randf_range(5.8, 7.0)])
 		balls.append([pts[5] - bow.normalized() * 5.6 + Vector3(0, 0.8, 0), _g.randf_range(4.8, 6.0)])
 		for s: float in [-1.0, 1.0]:       # cành nhánh
 			var e: Vector3 = pts[3].lerp(pts[4], 0.5) + (d * 0.6 + Vector3(d.z, 0, -d.x) * s).normalized() * 8.0 + Vector3(0, 3.0, 0)
-			wood.tube([pts[3], pts[3].lerp(e, 0.5) - Vector3(0, 0.5, 0), e], 0.48, 0.12, 6, Color.WHITE)
+			CayCo.limb(wood, [pts[3], pts[3].lerp(e, 0.5) - Vector3(0, 0.5, 0), e], 0.48, 0.12, 6, Color.WHITE)
 			balls.append([e + Vector3(0, 0.5, 0), _g.randf_range(4.2, 5.4)])
 	var peak: Vector3 = axis.call(31.0)
-	wood.tube([peak - Vector3(0, 1, 0), peak + Vector3(0.8, 4, 0.4), peak + Vector3(0.2, 9, 1.0)], 2.8, 0.4, 9, Color.WHITE)
+	CayCo.limb(wood, [peak - Vector3(0, 1, 0), peak + Vector3(0.8, 4, 0.4), peak + Vector3(0.2, 9, 1.0)], 2.8, 0.4, 9, Color.WHITE)
 	for i in 6:
 		var a := TAU * i / 6.0
 		balls.append([peak + Vector3(sin(a) * 9.5, 6.5 + 2.0 * (i % 2), cos(a) * 9.5), _g.randf_range(6.6, 8.0)])
@@ -439,7 +439,7 @@ func _giant(sd: int) -> ArrayMesh:
 	for i in 5:
 		var a := TAU * i / 5.0 + g.randf()
 		var d := Vector3(sin(a), 0, cos(a))
-		wood.tube([d * 1.0 + Vector3(0, 0.8, 0), d * 1.9 + Vector3(0, 0.1, 0), d * 2.9 - Vector3(0, 1.3, 0)], 0.42, 0.14, 6, Color.WHITE)
+		CayCo.limb(wood, [d * 0.45 + Vector3(0, 0.9, 0), d * 1.7 + Vector3(0, 0.12, 0), d * 2.9 - Vector3(0, 1.3, 0)], 0.44, 0.14, 8, Color.WHITE)
 	var crown := Vector3(0, h, 0) + lean * sin(2.2)
 	var mid := crown + Vector3(0, 1.0, 0)
 	var balls := [[crown + Vector3(0, 3.6, 0), 3.4]]
@@ -448,7 +448,7 @@ func _giant(sd: int) -> ArrayMesh:
 		var d := Vector3(sin(a), 0, cos(a))
 		var e := crown + d * g.randf_range(4.0, 6.2) + Vector3(0, g.randf_range(-0.6, 2.6), 0)
 		var root := Vector3(0, h * (0.66 + 0.04 * i), 0) + lean * sin((0.66 + 0.04 * i) * 2.2)
-		wood.tube([root, root.lerp(e, 0.5) - Vector3(0, 0.5, 0), e], 0.34, 0.09, 6, Color.WHITE)
+		CayCo.limb(wood, [root, root.lerp(e, 0.5) - Vector3(0, 0.5, 0), e], 0.34, 0.09, 6, Color.WHITE)
 		balls.append([e + Vector3(0, 0.5, 0), g.randf_range(2.5, 3.3)])
 	for b: Array in balls:
 		_ball(leaf, b[0], b[1], 20, mid, 7.5, 2.5)

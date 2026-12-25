@@ -11,13 +11,15 @@ var panel := BangChieu.new()
 var net := Mang.new()
 var room := BangPhong.new()
 var cave := BangDongPhu.new()
+var lands := DaiLuc.new()
 var guide := CamNang.new()
+var meter := DoMay.new()
 var home := DongPhu.new()
 var music := Nhac.new()
 var cinema := CanhPhim.new()
 var sounds := TiengVung.new()
 const SAVE := "user://cai_dat.cfg"
-const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap", KEY_F: &"thien", KEY_G: &"long", KEY_V: &"form"}
+const KEYS := {KEY_SPACE: &"jump", KEY_SHIFT: &"dash", KEY_Q: &"skill1", KEY_E: &"skill2", KEY_R: &"skill3", KEY_X: &"swap", KEY_F: &"thien", KEY_G: &"long", KEY_V: &"form", KEY_C: &"scan"}
 
 
 func _ready() -> void:
@@ -67,11 +69,19 @@ func _ready() -> void:
 	cave.hud = hud
 	cave.player = player
 	hud.cave = cave
+	lands.hud = hud
+	hud.lands = lands
 	guide.hud = hud
 	guide.player = player
 	hud.guide = guide
 	layer.add_child(cave)
+	layer.add_child(lands)
 	layer.add_child(guide)
+	meter.hud = hud
+	meter.player = player
+	meter.map = map
+	hud.meter = meter
+	layer.add_child(meter)
 	player.robe = DongPhu.ROBES[home.robe][2]
 	player.hero.dye(player.robe)
 	add_child(layer)
@@ -105,7 +115,17 @@ func _ready() -> void:
 	hud.film_changed.connect(func(k: int) -> void:
 		saved.set_value("hinh", "dau_chieu", k)
 		saved.save(SAVE))
-	if not hud.touch_mode:
+	if DisplayServer.get_name() != "headless" and not OS.has_environment("NO_DAWN"):      # chạy thử không màn hình thì đứng ở sân tập
+		var first := MoCanh.new()
+		first.player = player
+		first.hud = hud
+		if not hud.touch_mode and not OS.has_feature("mobile"):
+			first.tip = "Sân tập ở sau lưng, đi theo đường đá.   H: cẩm nang   Tab: chiêu   B: vào trận   N: đại lục"
+		else:
+			first.tip = "Sân tập ở sau lưng, đi theo đường đá"
+		layer.add_child(first)
+		first.place()
+	elif not hud.touch_mode:
 		hud.note("H: cẩm nang   Tab: chiêu   B: đấu bot   P: đấu bạn   O: Động Phủ   F: độ kiếp   G: hóa hình   M: bản đồ", 5.0)
 
 
@@ -129,8 +149,12 @@ func _notification(what: int) -> void:
 			room.toggle()
 		elif cave.visible:
 			cave.toggle()
+		elif lands.visible:
+			lands.toggle()
 		elif guide.visible:
 			guide.toggle()
+		elif meter.visible:
+			meter.toggle()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -141,7 +165,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.release_jump()
 		if not e.pressed and KEYS.has(e.keycode):
 			player.release(KEYS[e.keycode])
-		if guide.visible:
+		if meter.visible:
+			if e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_F4):
+				meter.toggle()
+		elif e.pressed and e.keycode == KEY_F4 and not duel.solo:
+			meter.toggle()
+		elif guide.visible:
 			if e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_H):
 				guide.toggle()
 			elif e.pressed and (e.keycode == KEY_LEFT or e.keycode == KEY_RIGHT):
@@ -152,6 +181,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif cave.visible:
 			if e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_O):
 				cave.toggle()
+		elif lands.visible:
+			if e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_N):
+				lands.toggle()
+		elif e.pressed and e.keycode == KEY_N and not duel.running and not panel.visible:
+			lands.toggle()
 		elif e.pressed and e.keycode == KEY_H and not duel.running and not panel.visible:
 			guide.toggle()
 		elif e.pressed and e.keycode == KEY_O and not duel.running:
